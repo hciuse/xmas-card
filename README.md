@@ -32,6 +32,7 @@ About once a minute one of these starts, cast from the tags in `team.js`:
 - **Flood drill:** Antonia sounds the alarm, water rises on one side and everyone evacuates while Philipp's dashboard counts who is safe. A SAR elf fetches whoever is missing. It also starts when a snowman melts.
 - **Water rescue:** sometimes someone misses the flood warning (headphones on, or napping) and ends up in the water. If Marthe and Toni are both on dry ground, Marthe tells Toni to call 124 124 (the DGzRS from a mobile phone). Either the DGzRS sends a rescue boat that takes the elf to dry ground, or the rescue coordination centre requests the NH90 of the Navy's MFG 5, which winches the elf to the assembly point.
 - **USB stick:** an elf finds a USB stick in the snow and wants to see what's on it. Toni stops them just in time (otherwise the screen goes red).
+- **Bench press:** Lilian now and then lies down on a bench and presses a barbell (also on request in the chat: "Training", "Bankdrücken").
 - **Pair dialogues:** every pair of team members has its own short dialogue about their work (`pairs` in `team.js`), played now and then when those two meet for a chat.
 - **Template dialogues:** on top of those, `dialogues.js` holds templates with gaps that are filled from each person's `facts` in `team.js` (topics, methods, a one-sentence pitch, pet peeves, favourite snacks, hobbies, …). Any two people with facts can talk, and a template switches on once both people have the facts it needs. More facts mean more, and more personal, dialogues.
 

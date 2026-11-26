@@ -157,3 +157,6 @@ build/
 # Deployment credentials (FTP) – never commit
 .env
 .env.*
+
+# Raw questionnaire answers from the team (the facts go into team.js)
+assets/responses/

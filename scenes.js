@@ -1470,6 +1470,73 @@
     yield* photograph(elf, mushroom);
   }
 
+
+  // ---- Bench press with a barbell (Lilian's wish) ---------------------------------
+  /** A training bench on the ground and a barbell (seen end-on: a weight plate). */
+  const gymKit = (w, elf) => {
+    const s = elf.scale;
+    const ground = elf.groundY;
+    const bench = document.createElement("div");
+    bench.className = "bench";
+    bench.setAttribute("aria-hidden", "true");
+    bench.style.transform = `translate3d(${(elf.x - 95 * s).toFixed(1)}px, ${(ground - 34 * s).toFixed(1)}px, 0) scale(${s.toFixed(3)})`;
+    bench.style.zIndex = String(Number(elf.el.style.zIndex || 15) - 1);
+    const bar = document.createElement("div");
+    bar.className = "barbell";
+    bar.setAttribute("aria-hidden", "true");
+    bar.style.zIndex = String(Number(elf.el.style.zIndex || 15) + 1);
+    w.container.append(bench, bar);
+    let t = 0;
+    let gone = false;
+    w.every((dt) => {
+      // tidy up if the elf was dragged off or the training ended
+      if (gone || elf.task !== "bench") {
+        bench.remove();
+        bar.remove();
+        return false;
+      }
+      t += dt;
+      const up = 0.5 - 0.5 * Math.cos((Math.PI * t) / 1.2); // in step with the arms (CSS, 1.2 s each way)
+      const x = elf.x + 12 * s;
+      const y = ground - (96 + 12 * up) * s;
+      bar.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%) scale(${s.toFixed(3)})`;
+      return true;
+    });
+    return {
+      remove() {
+        gone = true;
+      },
+    };
+  };
+
+  function* benchPress(elf) {
+    const w = elf.world;
+    elf.face(elf.x + 10); // lies with the head to the left, arms pushing up
+    elf.say(elf.own("benchStart"), 2.6);
+    yield* wait(0.8);
+    const kit = gymKit(w, elf);
+    elf.setAnim("bench");
+    const reps = 4 + Math.floor(Math.random() * 3);
+    const cheerer = pick(w.elves.filter((e) => e !== elf && e.visible && !e.sleeping && !e.dragging));
+    try {
+      for (let i = 1; i <= reps; i++) {
+        yield* wait(2.4); // one push up and down
+        const head = elf.headPoint();
+        w.floater(elf.x + 12 * elf.scale, w.groundY(elf.depth) - 130 * elf.scale, String(i), "floater--big");
+        if (i === 2 && cheerer) remark(cheerer, L(cheerer, "benchCheer", { name: elf.name }), 2.8);
+        if (i === reps - 1) remark(elf, "Uff … 😤", 1.6);
+        void head;
+      }
+    } finally {
+      kit.remove();
+    }
+    elf.setAnim("idle");
+    yield* hop(elf, 380);
+    elf.setAnim("cheer");
+    elf.say(elf.own("benchDone"), 3);
+    yield* wait(1.6);
+  }
+
   // ---- A USB stick in the snow ------------------------------------------------------
   /** A small USB stick lying on the ground, with a glint now and then. */
   const dropStick = (w, x, depth) => {
@@ -1586,6 +1653,14 @@
         warmup: 30,
         weight: (elf, w) => (w.elves.some((e) => e !== elf && e.has("epidemic")) ? 0.3 + elf.snow * 0.8 : 0),
         start: (elf) => elf.run(sneeze(elf), "sneeze"),
+      },
+      {
+        name: "benchPress",
+        solo: true,
+        cooldown: 120,
+        warmup: 50,
+        weight: (elf, w) => (elf.persona.benchStart && !w.water ? 0.7 : 0),
+        start: (elf) => elf.run(benchPress(elf), "bench"),
       },
       {
         name: "mushroom",
