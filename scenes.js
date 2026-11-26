@@ -1,0 +1,1739 @@
+/**
+ * Scenes – the team's personalities on the snow.
+ *
+ * Elves are cast by the `tags` in team.js, and their lines come from their
+ * own `lines` (falling back to `shared`). Nothing here names a person, so the
+ * scenes keep working when the team changes. Solo scenes (muse, sneeze) are
+ * picked by each elf; about once a minute the world starts one group
+ * scene that is off cooldown and can be cast.
+ *
+ *   muse        anyone with `musing` lines says one now and then, holding their prop
+ *   rwth        anything said about the RWTH → the `aachen` elves agree (agreeRwth),
+ *               someone else may sigh (rwthSigh)
+ *   streusel    an `aachen` elf calls a Streuselbrötchen break (streuselCall,
+ *               agreeStreusel, streuselWhat, streuselAnswer)
+ *   sneeze      someone sneezes → the `epidemic` elf hands out masks
+ *               (mask, encourage, compliance, maskOff); `abm` and `disinfo` chime in
+ *               (outbreak, maskMyth), and a `flood` elf with `jointModel` too
+ *   bake        the `baker` bakes and hands out cookies (bake, cookieThanks)
+ *   help        the `helper` runs over when an elf falls or is knocked over (help, helped)
+ *   sar         two `sar` elves search with AI highlighting; the `ai` one runs the model
+ *               (search, detect, found, falseAlarm, rescueDone, retrain)
+ *   rumour      a rumour spreads from elf to elf until `disinfo` debunks it and
+ *               `factcheck` checks it (rumours, whisper, believe, debunk, factcheck,
+ *               corrected, explain)
+ *   lecture     the `teacher` quizzes a few students (quiz, quizRight, quizWrong)
+ *   calibrate   the `abm` elf calibrates a model with the others
+ *               (calibrate, feedbackAsk, feedbackGood, feedbackBad)
+ *   flood       the `flood` elf runs an evacuation drill (also when a snowman melts);
+ *               the `vis` elf shows the dashboard; a `sar` elf fetches whoever is missing
+ *               (drill, melt, dashStart, dashboard, missing, floodSar, stock, dashDone, done)
+ *   santa       when the sleigh flies by, the `ai` elf's model sometimes detects it with an
+ *               AI box – right or wrong; a `sar` elf corrects a wrong label (objectDetect,
+ *               santaCheck, shared santaLabel / santaWrong). Otherwise the `security`
+ *               elf may have concerns (santa)
+ *   sky         birds, drones and shooting stars fly by; elves comment (shared birds,
+ *               drone, star; personal drone, wish); the `ai` elf sometimes boxes a drone
+ *               (objectDetect, shared droneLabel / droneWrong)
+ *   heli/boat   during a flood drill someone misses the warning and stands in the water;
+ *               if the `sar` elves are on dry ground, one asks the other to call 124 124
+ *               (DGzRS). Either a DGzRS rescue boat comes, or the NH90 of MFG 5 winches
+ *               the elf out (mayday {name}, maydaySelf, boatCall, heliCall, boatThanks,
+ *               heliThanks; shared help, aboard, savedBoat, winched, saved). The admin
+ *               buttons "heli" and "boat" force one of them.
+ *   usb         an elf finds a USB stick and wants to see what's on it; the `security`
+ *               elf stops it (shared usbFind, usbLabel, usbSorry, usbOops; usbStop,
+ *               usbExplain, usbAway)
+ *   mushroom    an elf with `mushroom` lines finds a fly agaric in the snow and
+ *               photographs it (mushroom, mushroomPhoto; shared mushroomWarn)
+ */
+(() => {
+  const { wait, waitUntil, walkTo, hop, stepToward, lookAround, rand, pick, clamp, chance, shuffle, ELF_W, ELF_H } =
+    window.XmasElves.kit;
+
+  // ---- Helpers ------------------------------------------------------------------
+  /** A personal line, or the shared default. */
+  const L = (elf, key, vars) => elf.own(key, vars) || elf.world.sharedLine(key, vars);
+
+  const nearestTo = (list, x) => list.slice().sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x));
+
+  /** A random available elf with this tag. */
+  const withTag = (world, tag, except = []) =>
+    shuffle(world.elves.filter((e) => e.has(tag) && e.available && !except.includes(e)))[0] || null;
+
+  const othersAvailable = (world, except) => world.elves.filter((e) => e.available && !except.includes(e));
+
+  // An actor is an elf taken over by a scene. It runs a "puppet" script that
+  // works through the jobs the scene gives it. Dragging, tapping or hitting
+  // an actor takes it out of the scene ("lost"); the scene carries on without it.
+  function* puppet(elf, tie) {
+    while (!tie.cancelled && !tie.over) {
+      const job = elf.jobs.shift();
+      if (job) {
+        elf.jobBusy = true;
+        yield* job;
+        elf.jobBusy = false;
+      } else {
+        yield;
+      }
+    }
+  }
+
+  const enlist = (elves) => {
+    for (const elf of elves) {
+      elf.stop();
+      const tie = { kind: "scene", cancelled: false, over: false };
+      elf.social = tie;
+      elf.tie = tie;
+      elf.jobs = [];
+      elf.jobBusy = false;
+      elf.run(puppet(elf, tie), "scene");
+    }
+  };
+
+  const lost = (elf) => !elf.tie || elf.tie.cancelled || elf.tie.over || elf.social !== elf.tie;
+
+  /** Ends the scene for every actor still in it. */
+  const wrap = (elves) => {
+    for (const elf of elves) {
+      if (lost(elf)) continue;
+      elf.hold(null);
+      elf.setAnim("idle");
+      elf.tie.over = true;
+    }
+  };
+
+  const go = (elf, job) => {
+    if (!lost(elf)) elf.jobs.push(job);
+  };
+
+  const idle = (elf) => lost(elf) || (!elf.jobs.length && !elf.jobBusy);
+
+  function* sync(elves, timeout = 12) {
+    yield* waitUntil(() => elves.every(idle), timeout);
+  }
+
+  /** An actor speaks (nothing happens if it left the scene or has no line). */
+  const speak = (elf, text, secs = 2.6, listen = false) => {
+    if (text && !lost(elf)) elf.say(text, secs, "", listen);
+  };
+
+  const anim = (elf, name) => {
+    if (!lost(elf)) elf.setAnim(name);
+  };
+
+  /** A bystander says something without stopping what it does. */
+  const remark = (elf, text, secs = 2.6) => {
+    if (elf && text && elf.visible && !elf.dragging) elf.say(text, secs, "", false);
+  };
+
+  const emojiAbove = (elf, emoji) => {
+    const head = elf.headPoint();
+    elf.world.floater(head.x, head.y - 62 * elf.scale, emoji, "floater--big");
+  };
+
+  /** A short reaction: face the speaker, say the line, maybe cheer. */
+  function* reaction(elf, speaker, line, mood, emoji) {
+    elf.face(speaker.x);
+    if (mood) elf.setAnim(mood);
+    elf.say(line, 2.6, "", false);
+    if (emoji) emojiAbove(elf, emoji);
+    if (mood === "cheer") yield* hop(elf, 380);
+    yield* wait(1.4);
+    elf.setAnim("idle");
+  }
+
+  const respond = (elf, speaker, line, mood, emoji) => {
+    if (!line || !elf.visible || elf.dragging || elf.airborne) return;
+    if (elf.available) {
+      elf.stop();
+      elf.run(reaction(elf, speaker, line, mood, emoji), "react");
+    } else {
+      elf.say(line, 2.4, "", false);
+    }
+  };
+
+  /** Wakes an elf up and brushes the snow off ("Rescued!"). */
+  function* rescued(elf) {
+    elf.sleeping = false;
+    elf.setAnim("idle");
+    yield* hop(elf, 380);
+    elf.shakeOffSnow();
+    elf.setAnim("cheer");
+    elf.say(elf.world.sharedLine("rescued"), 2.4, "", false);
+    yield* wait(1.4);
+  }
+
+  const canBeRescued = (elf) =>
+    elf.visible && !elf.dragging && !elf.airborne && !(elf.social && elf.social.kind === "scene");
+
+  // ---- Visual effects ------------------------------------------------------------
+  /** A pulsing AI detection box that follows `frame()` ({x, bottom, w, h}). */
+  const highlight = (world, frame, label) => {
+    const el = document.createElement("div");
+    el.className = "ai-box";
+    const tag = document.createElement("span");
+    tag.className = "ai-box__label";
+    tag.textContent = label;
+    el.appendChild(tag);
+    world.container.appendChild(el);
+    let removed = false;
+    world.every(() => {
+      if (removed) return false;
+      const f = frame();
+      if (f) {
+        el.style.width = `${f.w.toFixed(0)}px`;
+        el.style.height = `${f.h.toFixed(0)}px`;
+        el.style.transform = `translate3d(${(f.x - f.w / 2).toFixed(1)}px, ${(f.bottom - f.h).toFixed(1)}px, 0)`;
+      }
+      return true;
+    });
+    return {
+      remove() {
+        removed = true;
+        el.remove();
+      },
+    };
+  };
+
+  const elfFrame = (elf) => () => {
+    const s = elf.scale;
+    return { x: elf.x, bottom: elf.groundY - elf.y + 6, w: ELF_W * s + 16, h: ELF_H * s + 14 };
+  };
+
+  /** Water rising on one side of the screen. */
+  const makeWater = (world, left) => {
+    const el = document.createElement("div");
+    el.className = `flood flood--${left ? "left" : "right"}`;
+    world.container.appendChild(el);
+    return {
+      rise() {
+        requestAnimationFrame(() => {
+          el.classList.add("is-up");
+          el.style.height = `${(22 + 34 * world.baseScale).toFixed(0)}px`;
+        });
+      },
+      recede() {
+        el.style.height = "0px";
+      },
+      remove() {
+        el.classList.remove("is-up");
+        el.classList.add("is-gone");
+        setTimeout(() => el.remove(), 3200);
+      },
+    };
+  };
+
+  // ---- Solo ------------------------------------------------------------------------
+  function* muse(elf) {
+    const line = elf.own("musing");
+    if (!line) return;
+    if (elf.prop) elf.hold(elf.prop);
+    elf.setAnim("talk");
+    elf.say(line, 3.6);
+    yield* wait(2.6);
+    elf.setAnim("idle");
+    yield* wait(1.2);
+    elf.hold(null);
+  }
+
+  function* sneeze(elf) {
+    elf.setAnim("shiver");
+    yield* wait(0.5);
+    const head = elf.headPoint();
+    elf.world.snow.burst(head.x + elf.facing * 24 * elf.scale, head.y, { count: 8, speed: 120 });
+    elf.say(elf.world.sharedLine("sneeze"), 1.8);
+    elf.setAnim("idle");
+    yield* wait(1);
+  }
+
+  // ---- Streuselbrötchen ------------------------------------------------------------
+  function* streuselStory(w, lead, guests) {
+    const cast = [lead, ...guests];
+    enlist(cast);
+    try {
+      lead.hold("streusel");
+      lead.setAnim("cheer");
+      speak(lead, L(lead, "streuselCall"), 2.8);
+      yield* wait(0.8);
+      guests.forEach((g, i) => {
+        const side = i % 2 ? 1 : -1;
+        const x = lead.x + side * (58 + Math.floor(i / 2) * 46) * w.baseScale;
+        go(
+          g,
+          (function* join() {
+            yield* wait(i * 0.3);
+            yield* walkTo(g, x, 150);
+            g.face(lead.x);
+          })()
+        );
+      });
+      yield* sync(guests, 10);
+      for (const g of guests) {
+        if (lost(g)) continue;
+        g.hold("streusel");
+        g.setAnim("cheer");
+        speak(g, L(g, "agreeStreusel"), 2.4);
+        yield* wait(0.8);
+      }
+      cast.forEach((e) => anim(e, "talk"));
+      for (const e of cast) {
+        if (lost(e)) continue;
+        const hand = e.handPoint();
+        w.snow.burst(hand.x, hand.y, { count: 4, speed: 60 });
+      }
+      yield* wait(0.8);
+      const outsider = shuffle(w.elves.filter((e) => e.available && !e.has("aachen") && !cast.includes(e)))[0];
+      if (outsider) {
+        outsider.face(lead.x);
+        remark(outsider, w.sharedLine("streuselWhat"), 2.6);
+        yield* wait(2.4);
+        const local = pick(cast.filter((e) => !lost(e)));
+        if (local) {
+          local.face(outsider.x);
+          speak(local, L(local, "streuselAnswer"), 2.8);
+        }
+      }
+      yield* wait(2);
+      cast.forEach((e) => anim(e, "cheer"));
+      yield* wait(0.8);
+    } finally {
+      wrap(cast);
+    }
+  }
+
+  // ---- Masks -----------------------------------------------------------------------
+  function* maskStory(w, lead, sneezer) {
+    const targets = nearestTo(othersAvailable(w, [lead]), sneezer.x).slice(0, 3);
+    const cast = [lead, ...targets];
+    enlist(cast);
+    const masked = [];
+    try {
+      yield* wait(0.5);
+      lead.face(sneezer.x);
+      lead.setMask(true);
+      masked.push(lead);
+      lead.setAnim("talk");
+      speak(lead, L(lead, "mask"), 3);
+      yield* wait(2.6);
+      let yes = 0;
+      let asked = 0;
+      for (const t of targets) {
+        if (lost(lead)) return;
+        if (lost(t)) continue;
+        const side = t.x > lead.x ? -1 : 1;
+        go(lead, walkTo(lead, t.x + side * 62 * w.baseScale, 110));
+        yield* sync([lead], 8);
+        if (lost(lead)) return;
+        if (lost(t)) continue;
+        lead.face(t.x);
+        t.face(lead.x);
+        lead.setAnim("talk");
+        speak(lead, L(lead, "encourage"), 2.2);
+        yield* wait(1.7);
+        lead.setAnim("idle");
+        if (lost(t)) continue;
+        asked += 1;
+        if (chance(0.7)) {
+          yes += 1;
+          t.setMask(true);
+          masked.push(t);
+          t.setAnim("cheer");
+          speak(t, w.sharedLine("maskYes"), 2);
+        } else {
+          speak(t, w.sharedLine("maskNo"), 2);
+          const myth = w.elves.find((e) => e.has("disinfo") && e.own("maskMyth") && !cast.includes(e) && e.visible);
+          if (myth && chance(0.7)) w.later(1.2, () => remark(myth, L(myth, "maskMyth"), 3));
+        }
+        yield* wait(1.6);
+        anim(t, "idle");
+      }
+      if (asked && !lost(lead)) {
+        lead.setAnim("talk");
+        speak(lead, L(lead, "compliance", { p: Math.round((yes / asked) * 100) }), 3.2);
+        yield* wait(2.8);
+        const modeller = w.elves.find((e) => e.has("abm") && !cast.includes(e) && e.visible);
+        if (modeller) w.later(0.2, () => remark(modeller, L(modeller, "outbreak"), 3));
+        const partner = w.elves.find((e) => e.own("jointModel") && !cast.includes(e) && e.visible);
+        if (partner) w.later(2.8, () => remark(partner, L(partner, "jointModel"), 3));
+      }
+    } finally {
+      wrap(cast);
+      if (masked.length) {
+        w.later(14, () => {
+          masked.forEach((e) => e.setMask(false));
+          remark(lead, L(lead, "maskOff"), 2.8);
+        });
+      }
+    }
+  }
+
+  // ---- Baking & helping ------------------------------------------------------------
+  function* bakeStory(w, baker, guests) {
+    const cast = [baker, ...guests];
+    enlist(cast);
+    try {
+      baker.hold("🥣");
+      baker.setAnim("work");
+      for (let i = 0; i < 3; i++) {
+        yield* wait(0.8);
+        if (lost(baker)) return;
+        const hand = baker.handPoint();
+        w.floater(hand.x, hand.y - 20 * baker.scale, pick(["♨️", "✨", "🧈", "🥚"]));
+      }
+      baker.hold(chance(0.6) ? "🍪" : "🍰");
+      baker.setAnim("cheer");
+      speak(baker, L(baker, "bake"), 3);
+      yield* hop(baker, 420);
+      guests.forEach((g, i) => {
+        const side = i % 2 ? 1 : -1;
+        go(g, walkTo(g, baker.x + side * (60 + Math.floor(i / 2) * 46) * w.baseScale, 160));
+      });
+      yield* sync(guests, 10);
+      for (const g of guests) {
+        if (lost(baker)) return;
+        if (lost(g)) continue;
+        baker.face(g.x);
+        g.face(baker.x);
+        g.hold("🍪");
+        g.setAnim("cheer");
+        speak(g, L(g, "cookieThanks", { name: baker.name }), 2.8, true);
+        yield* wait(1.2);
+        anim(g, "talk");
+      }
+      yield* wait(2);
+      cast.forEach((e) => anim(e, "cheer"));
+      yield* wait(0.8);
+    } finally {
+      wrap(cast);
+    }
+  }
+
+  function* helpStory(w, helper, fallen) {
+    enlist([helper]);
+    try {
+      yield* wait(0.5);
+      const side = fallen.x > helper.x ? -1 : 1;
+      go(helper, walkTo(helper, fallen.x + side * 58 * w.baseScale, 170));
+      yield* sync([helper], 8);
+      if (lost(helper)) return;
+      helper.face(fallen.x);
+      helper.setAnim("talk");
+      speak(helper, L(helper, "help"), 2.6);
+      yield* wait(1.3);
+      if (fallen.visible && !fallen.dragging) {
+        fallen.shakeOffSnow();
+        fallen.face(helper.x);
+        remark(fallen, w.sharedLine("helped"), 2.2);
+      }
+      anim(helper, "cheer");
+      yield* wait(1.2);
+    } finally {
+      wrap([helper]);
+    }
+  }
+
+  // ---- Search and rescue with AI highlighting ------------------------------------
+  function* sarStory(w, spotter, model) {
+    const cast = [spotter, model];
+    enlist(cast);
+    let box = null;
+    try {
+      spotter.hold("🔭");
+      speak(spotter, L(spotter, "search"), 2.4);
+      go(spotter, lookAround(spotter));
+      yield* wait(1.2);
+      model.hold("💻");
+      model.setAnim("work");
+      speak(model, L(model, "search"), 2.4);
+      yield* wait(2.4);
+      if (lost(spotter) || lost(model)) return;
+
+      const others = w.elves.filter((e) => !cast.includes(e) && e.visible && !e.airborne && !e.dragging);
+      const sleepers = others.filter((e) => e.sleeping);
+      const target = sleepers.length ? pick(sleepers) : pick(others);
+      const real = Boolean(target) && chance(sleepers.length ? 0.85 : 0.6);
+      const conf = Math.round(real ? rand(81, 97) : rand(52, 71));
+      if (real) {
+        box = highlight(w, elfFrame(target), `${conf} %`);
+      } else {
+        // A false positive: the snowman, or just a lumpy bit of snow
+        const sm = w.snowman && !w.snowman.removed ? w.snowman : null;
+        const spotX = sm ? sm.x : rand(0.15, 0.85) * w.width;
+        const frame = () => {
+          const s = w.baseScale * (sm ? 1 - sm.depth * 0.2 : 0.9);
+          const bottom = sm ? w.groundY(sm.depth) + 4 : w.groundY(0.5) + 4;
+          return { x: spotX, bottom, w: (sm ? 110 : 80) * s, h: (sm ? 160 : 60) * s };
+        };
+        box = highlight(w, frame, `${conf} %`);
+      }
+      model.setAnim("cheer");
+      speak(model, L(model, "detect", { c: conf }), 2.6);
+      yield* wait(2.2);
+      if (lost(spotter)) return;
+
+      if (real) {
+        speak(spotter, L(spotter, "found"), 2.2);
+        const side = spotter.x < target.x ? -1 : 1;
+        go(spotter, walkTo(spotter, target.x + side * 62 * w.baseScale, 160));
+        go(model, walkTo(model, target.x + side * 110 * w.baseScale, 150));
+        yield* sync(cast, 9);
+        if (lost(spotter)) return;
+        spotter.face(target.x);
+        if (!lost(model)) model.face(target.x);
+        if (canBeRescued(target)) {
+          target.stop();
+          target.run(rescued(target), "react");
+        }
+        yield* wait(1.6);
+        box.remove();
+        box = null;
+        spotter.setAnim("cheer");
+        speak(spotter, L(spotter, "rescueDone"), 2.8);
+        yield* wait(1.8);
+      } else {
+        yield* wait(0.4);
+        if (!lost(model)) spotter.face(model.x);
+        spotter.setAnim("talk");
+        speak(spotter, L(spotter, "falseAlarm"), 3.6);
+        yield* wait(3.2);
+        box.remove();
+        box = null;
+        anim(spotter, "idle");
+        anim(model, "work");
+        speak(model, L(model, "retrain"), 2.6);
+        yield* wait(2.2);
+      }
+    } finally {
+      if (box) box.remove();
+      wrap(cast);
+    }
+  }
+
+  // ---- A rumour spreads ------------------------------------------------------------
+  function* rumourStory(w, spreader, believers, debunker, checker) {
+    const chain = [spreader, ...believers];
+    const cast = [...chain, debunker, ...(checker ? [checker] : [])];
+    enlist(cast);
+    const fooled = [];
+    const fool = (e) => {
+      e.el.classList.add("is-misinformed");
+      fooled.push(e);
+      emojiAbove(e, "❗");
+    };
+    try {
+      debunker.hold("📰");
+      spreader.setAnim("talk");
+      speak(spreader, w.sharedLine("rumours"), 3.4);
+      fool(spreader);
+      yield* wait(3);
+      for (let i = 1; i < chain.length; i++) {
+        const from = chain[i - 1];
+        const to = chain[i];
+        if (lost(from) || lost(to)) break;
+        from.setAnim("idle");
+        const side = from.x < to.x ? -1 : 1;
+        go(from, walkTo(from, to.x + side * 58 * w.baseScale, 100));
+        yield* sync([from], 9);
+        if (lost(from) || lost(to)) break;
+        from.face(to.x);
+        to.face(from.x);
+        from.setAnim("talk");
+        speak(from, w.sharedLine("whisper"), 1.6);
+        yield* wait(1.5);
+        anim(from, "idle");
+        if (lost(to)) break;
+        to.setAnim("cheer");
+        speak(to, w.sharedLine("believe"), 2.2);
+        fool(to);
+        yield* wait(1.9);
+        anim(to, "idle");
+        if (i === 1) {
+          const modeller = w.elves.find((e) => e.has("abm") && !cast.includes(e) && e.visible);
+          if (modeller && chance(0.6)) remark(modeller, L(modeller, "outbreak"), 3);
+        }
+      }
+
+      if (lost(debunker)) return;
+      const group = chain.filter((e) => !lost(e));
+      if (!group.length) return;
+      const cx = group.reduce((sum, e) => sum + e.x, 0) / group.length;
+      const side = debunker.x < cx ? -1 : 1;
+      const edge = side < 0 ? Math.min(...group.map((e) => e.x)) : Math.max(...group.map((e) => e.x));
+      go(debunker, walkTo(debunker, edge + side * 62 * w.baseScale, 150));
+      if (checker) go(checker, walkTo(checker, edge + side * 112 * w.baseScale, 140));
+      yield* sync(checker ? [debunker, checker] : [debunker], 10);
+      if (lost(debunker)) return;
+      debunker.face(cx);
+      group.forEach((e) => !lost(e) && e.face(debunker.x));
+      debunker.setAnim("talk");
+      speak(debunker, L(debunker, "debunk"), 3);
+      yield* wait(2.8);
+      anim(debunker, "idle");
+      if (checker && !lost(checker)) {
+        checker.face(cx);
+        checker.hold("💻");
+        checker.setAnim("work");
+        yield* wait(1.3);
+        checker.setAnim("cheer");
+        speak(checker, L(checker, "factcheck"), 3);
+        fooled.forEach((e) => !lost(e) && emojiAbove(e, "✅"));
+        yield* wait(2.4);
+      }
+      for (const e of fooled) {
+        e.el.classList.remove("is-misinformed");
+        if (lost(e)) continue;
+        speak(e, w.sharedLine("corrected"), 2.2);
+        yield* wait(0.7);
+      }
+      yield* wait(1.4);
+      anim(debunker, "talk");
+      speak(debunker, L(debunker, "explain"), 3.2);
+      yield* wait(2.8);
+    } finally {
+      fooled.forEach((e) => e.el.classList.remove("is-misinformed"));
+      wrap(cast);
+    }
+  }
+
+  // ---- Lecture & model calibration -------------------------------------------------
+  function* lectureStory(w, teacher, students, quiz) {
+    const cast = [teacher, ...students];
+    enlist(cast);
+    try {
+      const [intro, question] = quiz;
+      teacher.hold("📋");
+      teacher.setAnim("wave");
+      speak(teacher, intro, 3);
+      const dir = teacher.x < w.width / 2 ? 1 : -1; // students sit on the roomier side
+      students.forEach((st, i) => go(st, walkTo(st, teacher.x + dir * (78 + i * 48) * w.baseScale, 140)));
+      yield* sync(students, 10);
+      if (lost(teacher)) return;
+      students.forEach((st) => {
+        if (lost(st)) return;
+        st.face(teacher.x);
+        st.setAnim("crouch");
+      });
+      teacher.face(teacher.x + dir * 10);
+      teacher.setAnim("talk");
+      speak(teacher, question, 3.4);
+      yield* wait(3.2);
+      let wrong = null;
+      for (const st of students) {
+        if (lost(st)) continue;
+        const yes = chance(0.3);
+        st.setAnim(yes ? "cheer" : "idle");
+        speak(st, w.sharedLine(yes ? "studentYes" : "studentNo"), 2);
+        if (yes && !wrong) wrong = st;
+        yield* wait(1);
+      }
+      yield* wait(0.6);
+      if (lost(teacher)) return;
+      if (wrong) {
+        teacher.face(wrong.x);
+        teacher.setAnim("hit");
+        speak(teacher, L(teacher, "quizWrong"), 3);
+      } else {
+        teacher.setAnim("cheer");
+        speak(teacher, L(teacher, "quizRight"), 2.8);
+        students.forEach((st) => anim(st, "cheer"));
+      }
+      yield* wait(2.6);
+    } finally {
+      wrap(cast);
+    }
+  }
+
+  function* calibrateStory(w, modeller, agents) {
+    const cast = [modeller, ...agents];
+    enlist(cast);
+    try {
+      modeller.hold("📈");
+      modeller.setAnim("talk");
+      speak(modeller, L(modeller, "calibrate"), 3.2);
+      yield* wait(2.2);
+      agents.forEach((a) =>
+        go(
+          a,
+          (function* roam() {
+            yield* walkTo(a, rand(0.1, 0.9) * w.width, rand(60, 110));
+            yield* walkTo(a, rand(0.1, 0.9) * w.width, rand(60, 110));
+          })()
+        )
+      );
+      anim(modeller, "work");
+      let t = 0;
+      let gear = 0.4;
+      while (t < 12 && !agents.every(idle)) {
+        const dt = yield;
+        t += dt;
+        gear -= dt;
+        if (gear <= 0 && !lost(modeller)) {
+          emojiAbove(modeller, pick(["⚙️", "📊", "🧮"]));
+          gear = 0.9;
+        }
+      }
+      if (lost(modeller)) return;
+      modeller.setAnim("talk");
+      speak(modeller, L(modeller, "feedbackAsk"), 3);
+      yield* wait(1.8);
+      let up = 0;
+      let down = 0;
+      for (const a of agents) {
+        if (lost(a)) continue;
+        a.face(modeller.x);
+        const good = chance(0.6);
+        if (good) up += 1;
+        else down += 1;
+        const emoji = w.sharedLine(good ? "thumbsUp" : "thumbsDown");
+        speak(a, emoji, 1.6);
+        emojiAbove(a, emoji);
+        yield* wait(0.6);
+      }
+      yield* wait(1);
+      if (lost(modeller)) return;
+      modeller.setAnim(up >= down ? "cheer" : "idle");
+      speak(modeller, L(modeller, up >= down ? "feedbackGood" : "feedbackBad"), 2.8);
+      yield* wait(2.4);
+    } finally {
+      wrap(cast);
+    }
+  }
+
+
+  // ---- NH90 rescue helicopter ------------------------------------------------------
+  // German Navy SAR NH90, side view facing right (mirrored when flying left).
+  const HELI_SVG = `<svg viewBox="0 0 180 70">
+      <path class="heli__body" d="M30 30 L4 24 L4 31 L30 41 Z" />
+      <path class="heli__body" d="M4 25 L0 8 L9 8 L14 27 Z" />
+      <circle class="heli__tail" cx="6" cy="13" r="7" />
+      <path class="heli__body" d="M30 32 Q34 18 62 18 L122 18 Q150 18 158 34 Q160 47 146 50 L46 50 Q30 50 30 38 Z" />
+      <path class="heli__glass" d="M130 22 Q148 22 154 34 L130 34 Z" />
+      <rect class="heli__glass" x="70" y="24" width="12" height="9" rx="2" />
+      <rect class="heli__glass" x="88" y="24" width="12" height="9" rx="2" />
+      <rect class="heli__door" x="104" y="22" width="18" height="26" rx="2" />
+      <rect class="heli__band" x="46" y="38" width="52" height="7" />
+      <text class="heli__text" x="52" y="44.5">SAR</text>
+      <path class="heli__winch" d="M112 22 L124 16 L124 24" />
+      <circle class="heli__wheel" cx="62" cy="54" r="3.5" />
+      <circle class="heli__wheel" cx="132" cy="54" r="3.5" />
+      <rect class="heli__body" x="88" y="10" width="7" height="9" />
+      <ellipse class="heli__rotor" cx="91" cy="9" rx="82" ry="2.4" />
+    </svg>`;
+
+  /** A helicopter the scene steers with flyTo(); its winch cable can lift an elf. */
+  const makeHeli = (w, fromLeft) => {
+    const s = w.baseScale * 1.15;
+    const el = document.createElement("div");
+    el.className = "heli";
+    el.setAttribute("aria-hidden", "true");
+    el.innerHTML = HELI_SVG;
+    const cable = document.createElement("div");
+    cable.className = "winch-cable";
+    w.container.append(cable, el);
+    const heli = { s, x: fromLeft ? -120 * s : w.width + 120 * s, y: w.height * 0.42, dir: fromLeft ? 1 : -1, cable: 0, gone: false };
+    /** Where the winch cable leaves the door. */
+    heli.hook = () => ({ x: heli.x + heli.dir * (124 - 90) * s, y: heli.y + (24 - 35) * s });
+    w.every(() => {
+      if (heli.gone) {
+        el.remove();
+        cable.remove();
+        return false;
+      }
+      const flip = heli.dir < 0 ? " scaleX(-1)" : "";
+      const tilt = heli.moving ? ` rotate(${heli.dir * 4}deg)` : "";
+      el.style.transform = `translate3d(${(heli.x - 90).toFixed(1)}px, ${(heli.y - 35).toFixed(1)}px, 0) scale(${s.toFixed(3)})${flip}${tilt}`;
+      const hook = heli.hook();
+      cable.style.transform = `translate3d(${hook.x.toFixed(1)}px, ${hook.y.toFixed(1)}px, 0)`;
+      cable.style.height = `${Math.max(0, heli.cable).toFixed(1)}px`;
+      return true;
+    });
+    heli.flyTo = function* flyTo(tx, ty, speed = 260) {
+      heli.moving = true;
+      while (true) {
+        const dt = yield;
+        const dx = tx - heli.x;
+        const dy = ty - heli.y;
+        const dist = Math.hypot(dx, dy);
+        if (Math.abs(dx) > 2) heli.dir = Math.sign(dx);
+        const step = Math.min(dist, Math.max(40, Math.min(speed, dist * 2.2)) * dt);
+        if (dist < 2) break;
+        heli.x += (dx / dist) * step;
+        heli.y += (dy / dist) * step;
+      }
+      heli.moving = false;
+    };
+    return heli;
+  };
+
+  /** An elf in the water: waves its arms and calls for help, bobbing a little. */
+  function* drowning(elf) {
+    const w = elf.world;
+    elf.sleeping = false;
+    elf.hold(null);
+    elf.setAnim("wave");
+    elf.say(w.sharedLine("help"), 2.4, "", false);
+    let t = 0;
+    let next = 2.8;
+    while (t < 40) {
+      const dt = yield;
+      t += dt;
+      elf.y = 4 + Math.sin(t * 3) * 3;
+      next -= dt;
+      if (next <= 0) {
+        elf.say(w.sharedLine("help"), 2.2, "", false);
+        next = rand(2.6, 3.6);
+      }
+    }
+    elf.y = 0;
+  }
+
+
+  // ---- DGzRS rescue boat -------------------------------------------------------------
+  const BOAT_SVG = `<svg viewBox="0 0 140 60">
+      <path class="boat__hull" d="M6 34 L134 30 Q128 48 112 52 L22 52 Q10 50 6 34 Z" />
+      <path class="boat__stripe" d="M9 40 L131 37 L127 44 L13 46 Z" />
+      <rect class="boat__cabin" x="44" y="14" width="50" height="18" rx="3" />
+      <rect class="boat__glass" x="50" y="18" width="38" height="6" rx="1.5" />
+      <rect class="boat__mast" x="66" y="3" width="3" height="12" />
+      <circle class="boat__light" cx="67.5" cy="3" r="2.6" />
+      <text class="boat__text" x="30" y="44">SEENOTRETTER</text>
+    </svg>`;
+
+  /** A rescue boat on the flood water; sailTo() moves it, deckY() is where elves stand. */
+  const makeBoat = (w, fromLeft, surface) => {
+    const s = w.baseScale * 1.1;
+    const el = document.createElement("div");
+    el.className = "boat";
+    el.setAttribute("aria-hidden", "true");
+    el.innerHTML = BOAT_SVG;
+    w.container.appendChild(el);
+    const boat = { s, x: fromLeft ? -90 * s : w.width + 90 * s, y: surface + 4 - 12 * s, dir: fromLeft ? 1 : -1, t: 0, gone: false, moving: false };
+    boat.deckY = () => boat.y + 4 * s + Math.sin(boat.t * 2) * 2;
+    let spray = 0;
+    w.every((dt) => {
+      if (boat.gone) {
+        el.remove();
+        return false;
+      }
+      boat.t += dt;
+      const rock = Math.sin(boat.t * 2.4) * 2;
+      const flip = boat.dir < 0 ? " scaleX(-1)" : "";
+      el.style.transform = `translate3d(${(boat.x - 70).toFixed(1)}px, ${(boat.y - 30 + Math.sin(boat.t * 2) * 2).toFixed(1)}px, 0) rotate(${rock.toFixed(1)}deg) scale(${s.toFixed(3)})${flip}`;
+      spray -= dt;
+      if (boat.moving && spray <= 0) {
+        w.snow.burst(boat.x - boat.dir * 58 * s, surface + 4, { count: 3, speed: 70 });
+        spray = 0.15;
+      }
+      return true;
+    });
+    boat.sailTo = function* sailTo(tx, speed = 120) {
+      boat.moving = true;
+      while (true) {
+        const dt = yield;
+        const dx = tx - boat.x;
+        if (Math.abs(dx) < 2) break;
+        boat.dir = Math.sign(dx);
+        boat.x += Math.sign(dx) * Math.min(Math.abs(dx), Math.max(30, Math.min(speed, Math.abs(dx) * 1.8)) * dt);
+      }
+      boat.moving = false;
+    };
+    return boat;
+  };
+
+  /** The boat picks up each elf in the water and drops it at the water's edge. */
+  function* boatRescue(w, victims, caller, safeX, waterLeft) {
+    const surface = w.height - (22 + 34 * w.baseScale);
+    const boat = makeBoat(w, waterLeft, surface);
+    const shore = waterLeft ? 1 : -1; // direction of dry land
+    const dropX = waterLeft ? w.width * 0.4 : w.width * 0.6;
+    try {
+      for (const v of victims) {
+        if (!v.visible || v.dragging || v.airborne) continue;
+        yield* boat.sailTo(v.x - boat.dir * 12 * boat.s, 130);
+        // Climb aboard
+        v.stop();
+        v.dragging = true;
+        v.setAnim("cheer");
+        v.say(w.sharedLine("aboard"), 2, "", false);
+        const ride = () => {
+          v.x = boat.x - boat.dir * 14 * boat.s;
+          return Math.max(0, v.groundY - boat.deckY());
+        };
+        const y0 = v.y;
+        for (let t = 0; t < 0.45; ) {
+          t += yield;
+          const k = Math.min(1, t / 0.45);
+          v.y = y0 + (ride() - y0) * k + Math.sin(k * Math.PI) * 30;
+        }
+        // Ride to the edge of the water
+        const sail = boat.sailTo(dropX - shore * 50 * boat.s, 110);
+        sail.next();
+        while (!sail.next(yield).done) v.y = ride();
+        v.y = ride();
+        // Jump ashore and walk to the assembly point
+        v.dragging = false;
+        v.airborne = true;
+        v.vx = shore * 170;
+        v.vy = 520;
+        v.face(v.x + shore * 10);
+        v.run(
+          (function* ashore() {
+            yield;
+            while (v.airborne) yield;
+            v.vx = 0;
+            v.setAnim("cheer");
+            v.say(w.sharedLine("savedBoat"), 2.6, "", false);
+            yield* wait(1.2);
+            yield* walkTo(v, safeX + rand(-40, 40) * w.baseScale, 120);
+          })(),
+          "react"
+        );
+        yield* wait(0.8);
+      }
+      if (!lost(caller)) {
+        caller.hold(null);
+        caller.setAnim("cheer");
+        speak(caller, L(caller, "boatThanks"), 3);
+      }
+      yield* boat.sailTo(waterLeft ? -120 * boat.s : w.width + 120 * boat.s, 140);
+    } finally {
+      victims.forEach((v) => {
+        if (v.dragging && !v.airborne) {
+          v.dragging = false;
+          v.y = 0;
+        }
+      });
+      boat.gone = true;
+    }
+  }
+
+  /**
+   * The SAR elves call the DGzRS (124 124 from a mobile phone reaches the
+   * Seenotleitung Bremen). Either the DGzRS sends a rescue boat, or the NH90
+   * of the Navy's MFG 5 is requested and winches the elves out of the water.
+   */
+  function* waterRescue(w, victims, callers, safeX, mode, waterLeft) {
+    const [caller, second] = callers;
+    victims.forEach((v) => {
+      v.stop();
+      v.run(drowning(v), "drowning");
+    });
+    yield* wait(1);
+    caller.face(victims[0].x);
+    caller.hold("📻");
+    caller.setAnim("talk");
+    const helper = second && !lost(second) ? second : null;
+    speak(caller, helper ? L(caller, "mayday", { name: helper.name }) : L(caller, "maydaySelf"), 3.6);
+    yield* wait(3.2);
+    anim(caller, "idle");
+    const phone = helper || caller;
+    if (!lost(phone)) {
+      phone.hold("📱");
+      phone.setAnim("talk");
+      speak(phone, L(phone, mode === "boat" ? "boatCall" : "heliCall"), 3.6);
+      yield* wait(3);
+      anim(phone, "idle");
+    }
+    if (mode === "boat") {
+      yield* boatRescue(w, victims, caller, safeX, waterLeft);
+      return;
+    }
+    const heli = makeHeli(w, victims[0].x > w.width / 2);
+    const hoverY = (v) => v.groundY - 300 * v.scale;
+    try {
+      for (const v of victims) {
+        if (!v.visible || v.dragging || v.airborne) continue;
+        yield* heli.flyTo(v.x - heli.dir * 34 * heli.s, hoverY(v), 300);
+        // Lower the cable to the elf's hat
+        const top = () => v.groundY - v.y - ELF_H * v.scale + 8;
+        while (heli.cable < top() - heli.hook().y) {
+          heli.cable += (yield) * 140;
+        }
+        // Hook on and winch up
+        v.stop();
+        v.dragging = true;
+        v.y = Math.max(0, v.y);
+        v.setAnim("dangle");
+        v.say(w.sharedLine("winched"), 2.4, "", false);
+        const lift = () => {
+          const hook = heli.hook();
+          v.x = hook.x;
+          v.y = Math.max(0, v.groundY - (hook.y + heli.cable) - ELF_H * v.scale + 8);
+        };
+        while (heli.cable > 46 * heli.s) {
+          heli.cable -= (yield) * 70;
+          lift();
+        }
+        // Fly to the assembly point and set the elf down there
+        const target = safeX + rand(-40, 40) * w.baseScale;
+        heli.moving = true;
+        const fly = heli.flyTo(target - heli.dir * 34 * heli.s, hoverY(v), 220);
+        fly.next();
+        while (!fly.next(yield).done) lift();
+        while (v.y > 0.5) {
+          heli.cable += (yield) * 110;
+          lift();
+        }
+        v.y = 0;
+        v.dragging = false;
+        v.run(
+          (function* saved() {
+            v.setAnim("cheer");
+            v.say(w.sharedLine("saved"), 2.6, "", false);
+            yield* hop(v, 380);
+            yield* wait(1.4);
+          })(),
+          "react"
+        );
+        while (heli.cable > 0) heli.cable -= (yield) * 160;
+        heli.cable = 0;
+      }
+      if (!lost(caller)) {
+        caller.hold(null);
+        caller.setAnim("cheer");
+        speak(caller, L(caller, "heliThanks"), 3);
+      }
+      const exit = heli.dir > 0 ? w.width + 200 : -200;
+      yield* heli.flyTo(exit, w.height * 0.1, 320);
+    } finally {
+      victims.forEach((v) => {
+        if (v.dragging && !v.airborne) {
+          v.dragging = false;
+          v.y = 0;
+        }
+      });
+      heli.gone = true;
+    }
+  }
+
+  // ---- Flood drill -----------------------------------------------------------------
+  /**
+   * Starts the drill. Sometimes (or always with forceVictim) one elf misses
+   * the warning and ends up in the water – then the NH90 may come.
+   */
+  const startFlood = (w, lead, opener, rescue = null) => {
+    const forceVictim = Boolean(rescue);
+    // Staged (admin) rescues: wake the nappers, so only the chosen elf ends up in the water
+    if (forceVictim) w.elves.forEach((e) => e.sleeping && !e.airborne && !e.dragging && e.stop());
+    const vis = withTag(w, "vis", [lead]);
+    const evacuees = othersAvailable(w, [lead, vis]);
+    if (evacuees.length < 2) return false;
+    w.sceneAt.flood = w.time;
+    const pool = evacuees.filter((e) => !e.has("sar"));
+    const victim = pool.length && (forceVictim || chance(0.3)) ? pick(pool) : null;
+    w.story(floodStory(w, lead, vis, evacuees, opener, victim, rescue));
+    return true;
+  };
+
+  function* floodStory(w, lead, vis, evacuees, opener, victim, rescue) {
+    const staff = vis ? [lead, vis] : [lead];
+    const everyone = [...evacuees, ...staff];
+    const cast = everyone;
+    enlist(cast);
+    const waterLeft = chance(0.5);
+    const point = waterLeft ? w.width * 0.8 : w.width * 0.2;
+    const water = makeWater(w, waterLeft);
+    const total = w.elves.filter((e) => e.visible).length;
+    const gap = Math.min(50 * w.baseScale, (w.width * 0.45) / everyone.length);
+    const slot = (i) => clamp(point + (i - everyone.length / 2) * gap, 40, w.width - 40);
+    const near = (e) => Math.abs(e.x - point) < (everyone.length / 2 + 2) * gap + 30;
+    const board = vis || lead;
+    try {
+      lead.hold("📣");
+      lead.setAnim("wave");
+      speak(lead, L(lead, opener), 3);
+      water.rise();
+      yield* wait(1.4);
+      if (vis) {
+        vis.hold("📊");
+        speak(vis, L(vis, "dashStart"), 2.6);
+      }
+      const inWater = (e) => (waterLeft ? e.x < w.width * 0.46 : e.x > w.width * 0.54);
+      evacuees.forEach((e, i) =>
+        go(
+          e,
+          e === victim
+            ? (function* missesTheWarning() {
+                // Headphones on, dancing – didn't hear a thing
+                e.hold("🎧");
+                yield* walkTo(e, (waterLeft ? rand(0.12, 0.34) : rand(0.66, 0.88)) * w.width, 90);
+                e.setAnim("dance");
+                yield* wait(14);
+              })()
+            : (function* evacuate() {
+            yield* wait(rand(0, 1));
+            if (chance(0.35)) e.say(w.sharedLine("evacuate"), 1.6, "", false);
+            yield* walkTo(e, slot(i), 165);
+            e.face(waterLeft ? 0 : w.width);
+          })()
+        )
+      );
+      staff.forEach((e, j) => go(e, walkTo(e, slot(evacuees.length + j), 120)));
+
+      // Live dashboard
+      let shown = -1;
+      let t = 0;
+      while (t < 12) {
+        const dt = yield;
+        t += dt;
+        const n = w.elves.filter((e) => e.visible && !e.airborne && near(e)).length;
+        if (n !== shown && t > 2) {
+          shown = n;
+          speak(board, L(board, "dashboard", { n, total }) || `📊 ${n}/${total}`, 1.8);
+        }
+        if (cast.every(idle)) break;
+      }
+      if (lost(lead)) return;
+
+      // Someone in the water? If the SAR elves are safe on dry ground, they call
+      // MRCC Bremen and the NH90 winches them out. Otherwise someone fetches them.
+      const missing = w.elves.filter((e) => e.visible && !near(e) && !e.airborne && !e.dragging);
+      const drowningElves = missing.filter(inWater).slice(0, 2);
+      const sars = w.elves.filter((e) => e.has("sar") && e.visible);
+      const callers = sars
+        .filter((e) => cast.includes(e) && !lost(e))
+        .sort((a, b) => (b.own("mayday") ? 1 : 0) - (a.own("mayday") ? 1 : 0));
+      if (drowningElves.length && callers.length && sars.every((e) => !inWater(e))) {
+        lead.setAnim("talk");
+        speak(lead, L(lead, "missing", { name: drowningElves[0].name }), 2.8);
+        yield* wait(1.8);
+        const mode = rescue || (chance(0.5) ? "boat" : "heli");
+        yield* waterRescue(w, drowningElves, callers, point, mode, waterLeft);
+      } else {
+        for (const m of missing.slice(0, 2)) {
+          if (lost(lead)) return;
+          lead.setAnim("talk");
+          speak(lead, L(lead, "missing", { name: m.name }), 2.8);
+          yield* wait(1.8);
+          const sar = cast.find((e) => e.has("sar") && !lost(e));
+          const rescuer = sar || lead;
+          if (sar) speak(sar, L(sar, "floodSar"), 2.2);
+          go(rescuer, walkTo(rescuer, m.x + (m.x < point ? 1 : -1) * 55 * w.baseScale, 170));
+          yield* sync([rescuer], 10);
+          if (lost(rescuer)) continue;
+          if (canBeRescued(m) || (m.social && m.social === m.tie)) {
+            m.stop();
+            m.run(
+              (function* fetched() {
+                yield* rescued(m);
+                yield* walkTo(m, slot(everyone.length), 160);
+              })(),
+              "react"
+            );
+          }
+          go(rescuer, walkTo(rescuer, slot(everyone.indexOf(rescuer)), 160));
+          yield* sync([rescuer], 10);
+        }
+      }
+      if (lost(lead)) return;
+      lead.setAnim("talk");
+      speak(lead, L(lead, "stock"), 3.2);
+      yield* wait(3);
+      water.recede();
+      if (vis && !lost(vis)) {
+        vis.setAnim("cheer");
+        speak(vis, L(vis, "dashDone", { total }), 2.6);
+        yield* wait(1.8);
+      }
+      anim(lead, "cheer");
+      speak(lead, L(lead, "done"), 2.8);
+      cast.forEach((e) => {
+        if (lost(e)) return;
+        e.setAnim("cheer");
+        e.jump(rand(380, 480));
+      });
+      yield* wait(1.6);
+    } finally {
+      water.remove();
+      wrap(cast);
+    }
+  }
+
+  // ---- AI detection of Santa's sleigh -------------------------------------------
+  const detectSanta = (w, sleigh, model) => {
+    const right = chance(0.55);
+    const label = w.sharedLine(right ? "santaLabel" : "santaWrong") || "?";
+    const conf = Math.round(right ? rand(88, 99) : rand(51, 74));
+    w.later(1.8, () => {
+      if (sleigh.gone) return;
+      const frame = () => ({
+        x: sleigh.x,
+        bottom: sleigh.y + 35 * sleigh.s + 8,
+        w: 220 * sleigh.s + 16,
+        h: 70 * sleigh.s + 16,
+      });
+      const box = highlight(w, frame, `${label} · ${conf} %`);
+      w.every(() => {
+        if (!sleigh.gone) return true;
+        box.remove();
+        return false;
+      });
+      remark(model, L(model, "objectDetect", { label, c: conf }), 3);
+      if (right) return;
+      const checker = w.elves.find((e) => e !== model && e.has("sar") && e.visible && e.own("santaCheck"));
+      if (checker) w.later(2.6, () => remark(checker, L(checker, "santaCheck", { label }), 3.6));
+    });
+  };
+
+  // ---- Things in the sky: birds, drones, shooting stars ------------------------
+  const easeOut = (k) => 1 - (1 - k) * (1 - k);
+  const easeIn = (k) => k * k;
+
+  /** An elf that can look up; prefers elves with their own line for `key`. */
+  const skyWatcher = (w, key, x, except = null) => {
+    const watchers = w.elves.filter((e) => e !== except && e.visible && !e.dragging && !e.airborne && !e.sleeping);
+    if (!watchers.length) return null;
+    const own = watchers.filter((e) => e.own(key));
+    const pool = own.length && chance(0.6) ? own : watchers;
+    return pick(nearestTo(pool, x).slice(0, 3));
+  };
+
+  const lookUp = (w, key, x, except) => {
+    const elf = skyWatcher(w, key, x, except);
+    if (!elf) return null;
+    if (!elf.script) elf.face(x);
+    remark(elf, L(elf, key), 3);
+    return elf;
+  };
+
+  /**
+   * Adds an element that `step(t)` moves every frame; step returns
+   * {x, y, s, r?, o?, flip?} (x/y = centre) or null when it is done.
+   */
+  const flyer = (w, html, className, width, height, step) => {
+    const el = document.createElement("div");
+    el.className = className;
+    el.setAttribute("aria-hidden", "true");
+    el.innerHTML = html;
+    w.container.appendChild(el);
+    let t = 0;
+    w.every((dt) => {
+      t += dt;
+      const pos = step(t);
+      if (!pos) {
+        el.remove();
+        return false;
+      }
+      const rotate = pos.r ? ` rotate(${pos.r.toFixed(1)}deg)` : "";
+      const flip = pos.flip ? " scaleX(-1)" : "";
+      el.style.transform = `translate3d(${(pos.x - width / 2).toFixed(1)}px, ${(pos.y - height / 2).toFixed(1)}px, 0)${rotate} scale(${pos.s.toFixed(3)})${flip}`;
+      if (pos.o !== undefined) el.style.opacity = Math.max(0, pos.o).toFixed(2);
+      return true;
+    });
+    return el;
+  };
+
+  const BIRD_SVG = '<svg viewBox="0 0 24 10"><path d="M1 8 Q6 1 12 7 Q18 1 23 8" /></svg>';
+
+  const birds = (w) => {
+    const dir = chance(0.5) ? 1 : -1;
+    const n = 2 + Math.floor(Math.random() * 4);
+    const y0 = rand(0.06, 0.22) * w.height;
+    const speed = rand(80, 130) * (w.width < 600 ? 0.8 : 1);
+    const s = w.baseScale * rand(0.9, 1.3);
+    for (let i = 0; i < n; i++) {
+      const lag = i * rand(26, 44) * s;
+      const dy = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * rand(10, 18) * s;
+      const phase = Math.random() * 6;
+      const start = dir > 0 ? -40 - lag : w.width + 40 + lag;
+      const el = flyer(w, BIRD_SVG, "bird", 24, 10, (t) => {
+        const x = start + dir * speed * t;
+        if ((dir > 0 && x > w.width + 60) || (dir < 0 && x < -60)) return null;
+        return { x, y: y0 + dy + Math.sin(t * 1.6 + phase) * 6, s, flip: dir < 0 };
+      });
+      el.firstChild.style.animationDelay = `${(-Math.random()).toFixed(2)}s`;
+    }
+    w.later(1.6, () => lookUp(w, "birds", w.width / 2));
+  };
+
+  const DRONE_SVG = `<svg viewBox="0 0 64 30">
+      <path class="drone__frame" d="M8 10 H56 M10 10 V6 M54 10 V6" />
+      <ellipse class="drone__rotor" cx="10" cy="5" rx="9" ry="1.6" />
+      <ellipse class="drone__rotor" cx="54" cy="5" rx="9" ry="1.6" />
+      <rect class="drone__body" x="22" y="8" width="20" height="10" rx="4" />
+      <circle class="drone__cam" cx="32" cy="21" r="3.4" />
+      <circle class="drone__led" cx="38" cy="11.5" r="1.6" />
+    </svg>`;
+
+  const drone = (w) => {
+    const dir = chance(0.5) ? 1 : -1;
+    const s = w.baseScale * 1.2;
+    const hoverX = rand(0.25, 0.75) * w.width;
+    const y0 = rand(0.12, 0.26) * w.height;
+    const start = dir > 0 ? -80 : w.width + 80;
+    const end = dir > 0 ? w.width + 80 : -80;
+    const arrive = Math.abs(hoverX - start) / 150;
+    const hover = 4.5;
+    const leave = Math.abs(end - hoverX) / 190;
+    const state = { x: start, y: y0, gone: false };
+    flyer(w, DRONE_SVG, "drone", 64, 30, (t) => {
+      let x;
+      if (t < arrive) x = start + (hoverX - start) * easeOut(t / arrive);
+      else if (t < arrive + hover) x = hoverX + Math.sin((t - arrive) * 1.3) * 6;
+      else if (t < arrive + hover + leave) x = hoverX + (end - hoverX) * easeIn((t - arrive - hover) / leave);
+      else {
+        state.gone = true;
+        return null;
+      }
+      state.x = x;
+      state.y = y0 + Math.sin(t * 2.2) * 4;
+      return { x, y: state.y, s };
+    });
+    w.later(arrive + 0.4, () => {
+      if (state.gone) return;
+      const model = w.elves.find((e) => e.has("ai") && e.visible && !e.dragging && e.own("objectDetect"));
+      if (!model || !chance(0.45)) {
+        lookUp(w, "drone", state.x);
+        return;
+      }
+      const right = chance(0.7);
+      const label = w.sharedLine(right ? "droneLabel" : "droneWrong") || "?";
+      const conf = Math.round(right ? rand(86, 99) : rand(52, 73));
+      const frame = () => ({ x: state.x, bottom: state.y + 15 * s + 8, w: 64 * s + 16, h: 30 * s + 16 });
+      const box = highlight(w, frame, `${label} · ${conf} %`);
+      w.every(() => {
+        if (!state.gone) return true;
+        box.remove();
+        return false;
+      });
+      remark(model, L(model, "objectDetect", { label, c: conf }), 3);
+      w.later(2.8, () => !state.gone && lookUp(w, "drone", state.x, model));
+    });
+  };
+
+  const star = (w) => {
+    const dir = chance(0.5) ? 1 : -1;
+    const x0 = rand(0.15, 0.85) * w.width;
+    const y0 = rand(0.03, 0.15) * w.height;
+    const len = rand(260, 420) * (w.width < 600 ? 0.6 : 1);
+    const angle = (rand(18, 32) * Math.PI) / 180;
+    const dx = Math.cos(angle) * len * dir;
+    const dy = Math.sin(angle) * len;
+    const deg = ((dir > 0 ? angle : Math.PI - angle) * 180) / Math.PI;
+    const T = 1.1;
+    // The element is the tail; its head (right end) sits on the path point.
+    flyer(w, "", "shooting-star", 0, 0, (t) => {
+      if (t > T) return null;
+      const k = t / T;
+      const o = Math.min(k / 0.12, 1 - Math.max(0, (k - 0.6) / 0.4));
+      return { x: x0 + dx * k, y: y0 + dy * k, s: 1, r: deg, o };
+    });
+    w.later(0.9, () => {
+      const seer = lookUp(w, "star", x0);
+      if (!seer) return;
+      w.later(2.8, () => {
+        const wisher = skyWatcher(w, "wish", seer.x, seer);
+        if (wisher) remark(wisher, L(wisher, "wish"), 3);
+      });
+    });
+  };
+
+  // ---- A mushroom under the snow ---------------------------------------------------
+  /**
+   * A small fly agaric that pops out of the snow. Falling flakes land on its
+   * cap and the snow around its stem rises, until it is snowed in and sinks.
+   */
+  const sprout = (w, x, depth) => {
+    const s = w.baseScale * (1 - depth * 0.2) * 1.4;
+    const ground = w.groundY(depth);
+    const el = document.createElement("div");
+    el.className = "mushroom";
+    el.setAttribute("aria-hidden", "true");
+    el.innerHTML = '<span class="mushroom__inner"><span class="mushroom__stem"></span><span class="mushroom__cap"></span></span>';
+    el.style.transform = `translate3d(${(x - 15).toFixed(1)}px, ${(ground - 30).toFixed(1)}px, 0) scale(${s.toFixed(3)})`;
+    el.style.zIndex = String(9 + Math.round((1 - depth) * 10));
+    w.container.appendChild(el);
+    w.snow.burst(x, ground - 6, { count: 8, speed: 90 });
+    let snow = 0;
+    let shown = -1;
+    let age = 0;
+    let gone = false;
+    const surface = () =>
+      gone || age < 1.2
+        ? null
+        : {
+            x1: x - 15 * s,
+            x2: x + 15 * s,
+            y: ground - (27 + snow * 8) * s,
+            onCatch: (r) => {
+              snow = Math.min(1, snow + r * 0.012);
+            },
+          };
+    w.surfaces.push(surface);
+    w.every((dt) => {
+      age += dt;
+      snow = Math.min(1, snow + dt * 0.011); // a little extra, so it also works in light snow
+      const q = Math.round(snow * 30) / 30;
+      if (q !== shown) {
+        el.style.setProperty("--snow", String(q));
+        shown = q;
+      }
+      if (snow < 1 && age < 100) return true;
+      gone = true;
+      w.surfaces = w.surfaces.filter((f) => f !== surface);
+      el.classList.add("is-hiding");
+      w.later(2, () => el.remove());
+      return false;
+    });
+    return { x, top: ground - 30 * s };
+  };
+
+  const photoFlash = (w, x, y) => {
+    const el = document.createElement("span");
+    el.className = "photo-flash";
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
+    el.addEventListener("animationend", () => el.remove());
+    w.container.appendChild(el);
+  };
+
+  function* findMushroom(elf) {
+    const w = elf.world;
+    let dir = elf.facing;
+    let spot = elf.x + dir * rand(130, 220) * w.baseScale;
+    if (w.clampX(spot, elf) !== spot) {
+      dir = -dir;
+      spot = w.clampX(elf.x + dir * rand(130, 220) * w.baseScale, elf);
+    }
+    const stopAt = spot - dir * 34 * elf.scale;
+    let mushroom = null;
+    elf.setAnim("walk");
+    let t = 0;
+    while (true) {
+      const dt = yield;
+      t += dt;
+      if (!mushroom && Math.abs(spot - elf.x) < 110 * elf.scale) mushroom = sprout(w, spot, elf.depth);
+      if (stepToward(elf, stopAt, 65 * w.baseScale, dt) || t > 10) break;
+    }
+    if (!mushroom) mushroom = sprout(w, spot, elf.depth);
+    elf.setAnim("idle");
+    elf.face(spot);
+    yield* wait(0.6);
+    elf.setAnim("crouch");
+    elf.say(elf.own("mushroom"), 3);
+    yield* wait(2);
+    elf.setAnim("idle");
+    elf.face(spot);
+    elf.hold("📱");
+    yield* wait(0.9);
+    photoFlash(w, spot, mushroom.top + 10 * elf.scale);
+    yield* wait(0.5);
+    elf.say(elf.own("mushroomPhoto"), 2.8);
+    const warner = nearestTo(w.elves.filter((e) => e !== elf && e.visible && !e.sleeping && !e.dragging), spot)[0];
+    if (warner && chance(0.5)) w.later(1.6, () => remark(warner, w.sharedLine("mushroomWarn"), 2.4));
+    yield* wait(1.6);
+    elf.hold(null);
+  }
+
+  // ---- A USB stick in the snow ------------------------------------------------------
+  /** A small USB stick lying on the ground, with a glint now and then. */
+  const dropStick = (w, x, depth) => {
+    const s = w.baseScale * (1 - depth * 0.2);
+    const ground = w.groundY(depth);
+    const el = document.createElement("div");
+    el.className = "usb-stick";
+    el.setAttribute("aria-hidden", "true");
+    el.style.transform = `translate3d(${(x - 15).toFixed(1)}px, ${(ground - 9).toFixed(1)}px, 0) scale(${s.toFixed(3)})`;
+    el.style.zIndex = String(9 + Math.round((1 - depth) * 10));
+    w.container.appendChild(el);
+    let gone = false;
+    let glint = 0.3;
+    w.every((dt) => {
+      if (gone) return false;
+      glint -= dt;
+      if (glint <= 0) {
+        w.floater(x + 6 * s, ground - 16 * s, "✨", "floater--sparkle");
+        glint = 1.2;
+      }
+      return true;
+    });
+    return {
+      remove() {
+        gone = true;
+        el.remove();
+      },
+    };
+  };
+
+  function* usbStory(w, finder, guard) {
+    const cast = guard ? [finder, guard] : [finder];
+    enlist(cast);
+    let stick = null;
+    try {
+      let dir = finder.facing;
+      let spot = finder.x + dir * rand(120, 180) * w.baseScale;
+      if (w.clampX(spot, finder) !== spot) {
+        dir = -dir;
+        spot = w.clampX(finder.x + dir * rand(120, 180) * w.baseScale, finder);
+      }
+      stick = dropStick(w, spot, finder.depth);
+      yield* wait(1);
+      finder.face(spot);
+      go(finder, walkTo(finder, spot - dir * 26 * finder.scale, 75));
+      yield* sync([finder], 8);
+      if (lost(finder)) return;
+      finder.setAnim("crouch");
+      yield* wait(0.6);
+      stick.remove();
+      stick = null;
+      finder.hold("usb");
+      finder.setAnim("cheer");
+      speak(finder, w.sharedLine("usbFind"), 3.8);
+      yield* wait(3);
+      if (lost(finder)) return;
+      finder.hold("💻");
+      finder.setAnim("work");
+      if (guard && !lost(guard)) {
+        speak(guard, L(guard, "usbStop"), 2.4);
+        const side = guard.x < finder.x ? -1 : 1;
+        go(guard, walkTo(guard, finder.x + side * 58 * w.baseScale, 190));
+        yield* sync([guard], 8);
+        if (lost(guard) || lost(finder)) return;
+        guard.face(finder.x);
+        finder.face(guard.x);
+        finder.setAnim("idle");
+        finder.hold("usb");
+        speak(finder, w.sharedLine("usbLabel"), 3);
+        yield* wait(2.6);
+        guard.setAnim("talk");
+        speak(guard, L(guard, "usbExplain"), 3.6);
+        yield* wait(3.2);
+        finder.hold(null);
+        anim(guard, "idle");
+        if (!lost(guard)) guard.hold("usb");
+        speak(finder, w.sharedLine("usbSorry"), 2.4);
+        yield* wait(2.2);
+        speak(guard, L(guard, "usbAway"), 2.6);
+        yield* wait(2.2);
+      } else {
+        yield* wait(2);
+        if (lost(finder)) return;
+        emojiAbove(finder, "💀");
+        finder.setAnim("hit");
+        speak(finder, w.sharedLine("usbOops"), 3.2);
+        yield* wait(2.8);
+      }
+    } finally {
+      if (stick) stick.remove();
+      wrap(cast);
+    }
+  }
+
+  // ---- Registration ----------------------------------------------------------------
+  const story = (fn) => (elf, w, ...args) => {
+    w.story(fn(w, elf, ...args));
+  };
+
+  window.XmasElves.register({
+    scenes: [
+      {
+        name: "muse",
+        solo: true,
+        cooldown: 0,
+        warmup: 6,
+        weight: (elf) => (elf.persona.musing ? elf.museWeight : 0),
+        start: (elf) => elf.run(muse(elf), "muse"),
+      },
+      {
+        name: "sneeze",
+        solo: true,
+        cooldown: 80,
+        warmup: 30,
+        weight: (elf, w) => (w.elves.some((e) => e !== elf && e.has("epidemic")) ? 0.3 + elf.snow * 0.8 : 0),
+        start: (elf) => elf.run(sneeze(elf), "sneeze"),
+      },
+      {
+        name: "mushroom",
+        solo: true,
+        cooldown: 100,
+        warmup: 40,
+        weight: (elf) => (elf.persona.mushroom ? 0.9 : 0),
+        start: (elf) => elf.run(findMushroom(elf), "mushroom"),
+      },
+      {
+        name: "streusel",
+        cooldown: 150,
+        weight: (elf, w) => (elf.has("aachen") && withTag(w, "aachen", [elf]) ? 1 : 0),
+        start(elf, w) {
+          const guests = w.elves.filter((e) => e !== elf && e.has("aachen") && e.available);
+          if (!guests.length) return false;
+          story(streuselStory)(elf, w, guests);
+        },
+      },
+      {
+        name: "bake",
+        cooldown: 150,
+        weight: (elf, w) => (elf.has("baker") && elf.persona.bake && othersAvailable(w, [elf]).length >= 2 ? 1 : 0),
+        start(elf, w) {
+          const guests = shuffle(othersAvailable(w, [elf])).slice(0, 4);
+          if (guests.length < 2) return false;
+          story(bakeStory)(elf, w, guests);
+        },
+      },
+      {
+        name: "sar",
+        cooldown: 120,
+        weight: (elf, w) => (elf.has("sar") && withTag(w, "sar", [elf]) ? 1.2 : 0),
+        start(elf, w) {
+          const partner = withTag(w, "sar", [elf]);
+          if (!partner) return false;
+          const [spotter, model] = elf.has("ai") && !partner.has("ai") ? [partner, elf] : [elf, partner];
+          w.story(sarStory(w, spotter, model));
+        },
+      },
+      {
+        name: "rumour",
+        cooldown: 150,
+        weight: (elf, w) => (!elf.has("disinfo") && withTag(w, "disinfo", [elf]) ? 1 : 0),
+        start(elf, w) {
+          const debunker = withTag(w, "disinfo", [elf]);
+          if (!debunker) return false;
+          const pool = nearestTo(
+            othersAvailable(w, [elf, debunker]).filter((e) => !e.has("disinfo") && !e.has("factcheck")),
+            elf.x
+          );
+          const believers = pool.slice(0, pool.length >= 2 && chance(0.6) ? 2 : 1);
+          if (!believers.length) return false;
+          const checker = withTag(w, "factcheck", [elf, debunker, ...believers]);
+          w.story(rumourStory(w, elf, believers, debunker, checker));
+        },
+      },
+      {
+        name: "lecture",
+        cooldown: 180,
+        weight: (elf, w) => (elf.has("teacher") && elf.persona.quiz && othersAvailable(w, [elf]).length >= 2 ? 1 : 0),
+        start(elf, w) {
+          const students = nearestTo(othersAvailable(w, [elf]), elf.x).slice(0, 3);
+          if (students.length < 2) return false;
+          story(lectureStory)(elf, w, students, elf.own("quiz"));
+        },
+      },
+      {
+        name: "calibrate",
+        cooldown: 180,
+        weight: (elf, w) => (elf.has("abm") && elf.persona.calibrate && othersAvailable(w, [elf]).length >= 2 ? 1 : 0),
+        start(elf, w) {
+          const agents = shuffle(othersAvailable(w, [elf])).slice(0, 3);
+          if (agents.length < 2) return false;
+          story(calibrateStory)(elf, w, agents);
+        },
+      },
+      {
+        name: "usb",
+        cooldown: 180,
+        weight: (elf) => (elf.has("security") ? 0 : 0.8),
+        start(elf, w) {
+          w.story(usbStory(w, elf, withTag(w, "security", [elf])));
+        },
+      },
+      {
+        name: "flood",
+        cooldown: 180,
+        weight: (elf) => (elf.has("flood") && elf.persona.drill ? 1 : 0),
+        start: (elf, w) => startFlood(w, elf, "drill"),
+      },
+      {
+        // Admin only (weight 0): a flood drill where someone ends up in the water
+        name: "heli",
+        cooldown: 0,
+        weight: (elf) => (elf.has("flood") && elf.persona.drill ? 0.0001 : 0),
+        auto: false,
+        start: (elf, w) => startFlood(w, elf, "drill", "heli"),
+      },
+      {
+        // Admin only: as above, but the DGzRS sends a rescue boat
+        name: "boat",
+        cooldown: 0,
+        weight: (elf) => (elf.has("flood") && elf.persona.drill ? 0.0001 : 0),
+        auto: false,
+        start: (elf, w) => startFlood(w, elf, "drill", "boat"),
+      },
+    ],
+
+    topics: [
+      {
+        name: "rwth",
+        pattern: /RWTH/,
+        cooldown: 9,
+        react(w, speaker) {
+          let delay = 0.7;
+          let sighed = false;
+          const listeners = w.elves.filter((e) => e !== speaker && e.visible && !e.dragging && !e.airborne && !e.sleeping);
+          for (const e of shuffle(listeners)) {
+            if (e.has("aachen")) {
+              if (!chance(0.85)) continue;
+              const line = L(e, "agreeRwth");
+              w.later(delay, () => respond(e, speaker, line, "cheer", "👍"));
+              delay += rand(0.6, 1);
+            } else if (!sighed && chance(0.3)) {
+              sighed = true;
+              w.later(delay + 0.8, () => respond(e, speaker, w.sharedLine("rwthSigh"), null));
+            }
+          }
+        },
+      },
+      {
+        name: "streusel",
+        pattern: /Streusel/,
+        cooldown: 30,
+        react(w, speaker) {
+          const fans = shuffle(w.elves.filter((e) => e !== speaker && e.has("aachen") && e.visible && !e.sleeping)).slice(0, 2);
+          fans.forEach((e, i) => w.later(0.8 + i * 0.9, () => respond(e, speaker, L(e, "agreeStreusel"), "cheer", "🥯")));
+        },
+      },
+      {
+        name: "sneeze",
+        pattern: /Hatschi|Achoo|🤧/,
+        cooldown: 60,
+        react(w, speaker) {
+          const lead = w.elves.find((e) => e !== speaker && e.has("epidemic") && e.available);
+          if (lead && !speaker.el.classList.contains("has-mask")) {
+            w.story(maskStory(w, lead, speaker));
+          } else {
+            const near = nearestTo(w.elves.filter((e) => e !== speaker && e.visible && !e.sleeping), speaker.x)[0];
+            if (near) w.later(0.6, () => remark(near, w.sharedLine("bless"), 1.8));
+          }
+        },
+      },
+    ],
+
+    /** Things the admin panel (?admin) can start directly. */
+    actions: { birds, drone, star },
+
+    hooks: {
+      /** Birds, drones and shooting stars, now and then (not while the sleigh is out). */
+      start(w) {
+        let next = rand(14, 24);
+        w.every((dt) => {
+          next -= dt;
+          if (next > 0 || w.sleigh) return true;
+          next = rand(24, 44);
+          pick([birds, birds, drone, star, star])(w);
+          return true;
+        });
+      },
+      fell(w, elf) {
+        if (w.time - (w.helpAt ?? -1e9) < 14 || !chance(0.55)) return;
+        const helper = withTag(w, "helper", [elf]);
+        if (!helper) return;
+        w.helpAt = w.time;
+        w.story(helpStory(w, helper, elf));
+      },
+      snowmanMelting(w) {
+        if (w.stories > 0 || w.time - (w.sceneAt.flood ?? -1e9) < 60) return;
+        const lead = w.elves.find((e) => e.has("flood") && e.persona.melt && e.available) || withTag(w, "flood");
+        if (lead) startFlood(w, lead, "melt");
+      },
+      sleigh(w, sleigh, talker) {
+        const model = w.elves.find((e) => e.has("ai") && e.visible && !e.dragging && e.own("objectDetect"));
+        if (model && chance(0.45)) {
+          detectSanta(w, sleigh, model);
+          return;
+        }
+        const worrier = w.elves.find((e) => e.has("security") && e !== talker && e.visible && e.own("santa"));
+        if (worrier && chance(0.4)) w.later(2.6, () => remark(worrier, L(worrier, "santa"), 3.2));
+      },
+    },
+  });
+})();

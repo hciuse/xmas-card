@@ -3,7 +3,7 @@
 Place your background image here.
 
 ## Recommended:
-- **Filename:** `background.jpg` (or update the path in `index.html`)
+- **Filename:** `background.jpg` (referenced in `styles.css`; `og-image.jpg` is the 1200×630 link preview)
 - **File size:** Under 1MB for fast loading
 - **Dimensions:** 1920x1080 or higher for high-resolution displays
 - **Formats supported:** JPG, PNG, GIF, WebP

@@ -1,9 +1,102 @@
-// Default Christmas Card Messages
-const DEFAULT_MESSAGES = {
-  title: "Frohe Weihnachten!",
-  subtitle: "Erholsame Feiertage und ein glückliches neues Jahr.",
-  message:
-    "Wir hoffen, dass Eure Weihnachtszeit voller Wärme, Lachen und Freude ist und wünschen Euch und Euren Lieben eine wundervolle Weihnachtszeit und ein glückliches, gesundes neues Jahr!",
-  closing: "Herzliche Grüße,",
-  signature: "Euer HCIUSE-Team",
+/**
+ * Christmas card configuration.
+ *
+ * Everything you are likely to change each year lives here:
+ * texts (German + English) and what the elves say when tapped.
+ * The team (photos, personalities, personal lines) is in team.js.
+ *
+ * Placeholders: "{nextYear}" is replaced with the upcoming new year
+ * (e.g. 2027 in December 2026, 2027 in January 2027).
+ */
+const CARD_CONFIG = {
+  /** Language used when a link does not specify one. */
+  defaultLang: "de",
+
+  /** Default card texts per language. Links can override every field. */
+  messages: {
+    de: {
+      title: "Frohe Weihnachten!",
+      subtitle: "Erholsame Feiertage und ein glückliches Jahr {nextYear}.",
+      message:
+        "Wir hoffen, dass Eure Weihnachtszeit voller Wärme, Lachen und Freude ist, und wünschen Euch und Euren Lieben eine wundervolle Weihnachtszeit und ein glückliches, gesundes neues Jahr!",
+      closing: "Herzliche Grüße,",
+      signature: "Euer HCIUSE-Team",
+    },
+    en: {
+      title: "Merry Christmas!",
+      subtitle: "Restful holidays and a happy {nextYear}.",
+      message:
+        "We hope your holiday season is full of warmth, laughter and joy, and we wish you and your loved ones a wonderful Christmas and a happy, healthy new year!",
+      closing: "Warm wishes,",
+      signature: "The HCIUSE Team",
+    },
+  },
+
+  /** Interface texts per language. */
+  ui: {
+    de: {
+      envelopeFor: "Für",
+      envelopeDefault: "Weihnachtspost",
+      envelopeHint: "Zum Öffnen tippen",
+      envelopeLabel: "Weihnachtskarte öffnen",
+      musicOn: "Musik einschalten",
+      musicOff: "Musik ausschalten",
+      elfHint: "Psst … tipp mich an!",
+      elfLabel: "Elf {name} – antippen",
+      footer: "Mit ❤️ gemacht an der Universität zu Lübeck",
+      countdown: {
+        days: "Noch {n} Tage bis Heiligabend",
+        tomorrow: "Morgen ist Heiligabend!",
+        eve: "Heute ist Heiligabend!",
+        holidays: "Schöne Feiertage!",
+        newYearsEve: "Guten Rutsch ins Jahr {nextYear}!",
+        newYear: "Frohes neues Jahr {year}!",
+      },
+    },
+    en: {
+      envelopeFor: "For",
+      envelopeDefault: "Holiday mail",
+      envelopeHint: "Tap to open",
+      envelopeLabel: "Open the Christmas card",
+      musicOn: "Turn music on",
+      musicOff: "Turn music off",
+      elfHint: "Psst … tap me!",
+      elfLabel: "Elf {name} – tap me",
+      footer: "Made with ❤️ at the University of Lübeck",
+      countdown: {
+        days: "{n} days until Christmas Eve",
+        tomorrow: "Christmas Eve is tomorrow!",
+        eve: "It's Christmas Eve!",
+        holidays: "Happy holidays!",
+        newYearsEve: "Happy {nextYear} – almost there!",
+        newYear: "Happy New Year {year}!",
+      },
+    },
+  },
+
+  /** Things the elves say when you tap them (one is picked at random). */
+  elfPhrases: {
+    de: [
+      "Frohe Weihnachten!",
+      "Ho ho ho!",
+      "Schöne Feiertage!",
+      "Guten Rutsch!",
+      "Safety first – auch beim Plätzchenbacken!",
+      "Geschenke: benutzerfreundlich verpackt.",
+      "Fitts' Law: Der Glühwein steht ganz nah.",
+      "Usability-Test bestanden: Die Kekse sind lecker.",
+      "Bitte keine Kerzen unbeaufsichtigt lassen!",
+    ],
+    en: [
+      "Merry Christmas!",
+      "Ho ho ho!",
+      "Happy holidays!",
+      "See you in the new year!",
+      "Safety first – even when baking cookies!",
+      "Gifts: user-friendly packaging.",
+      "Fitts' law: keep the cocoa close.",
+      "Usability test passed: the cookies are great.",
+      "Never leave candles unattended!",
+    ],
+  },
 };

@@ -1,342 +1,129 @@
-# 🎄 Christmas Card
+# 🎄 HCIUSE Christmas Card
 
-A beautiful, personalized static HTML Christmas card that you can send to friends and family. Features a festive background image and holiday music!
+An interactive Christmas card from the HCIUSE team at the University of Lübeck.
+Plain HTML, CSS and JavaScript: no build step and no dependencies. Open
+`index.html`, or host the folder anywhere that serves static files.
 
-![Christmas Card Preview](https://img.shields.io/badge/Status-Ready%20to%20Use-success)
+## What the recipient sees
 
-## ✨ Features
+1. **An envelope** addressed to them ("Für Anna"). Opening it starts the music and lets the card fly out.
+2. **The card.** It shows the greeting, a snow cap, and a date-aware line ("Noch 28 Tage bis Heiligabend", "Guten Rutsch ins Jahr 2027!", …).
+3. **An elf village** at the bottom of the screen, with the team's faces on the elves. The elves:
+   - wander, dance (more often while the music plays), nap and chat in emoji
+   - high-five, play tag, dance in a conga line and build snowmen together
+   - have snowball fights, and the elf that gets hit often throws back
+   - collect snow on their hats while they stand around. Sleeping elves collect it faster. Once they are snowed in they shake it off with a "Brrr!"
+   - can be **tapped** (they jump and say something), and **dragged and thrown** (they spin, bounce, knock over the elves they hit and land dizzy)
+   - have **personalities**: each team member's elf talks about their own work now and then, and they play short scenes together (see below)
+4. **Santa's sleigh** flies past now and then. The elves run out to wave, and the present it drops starts a race. The winner gives it to the elf who lost. Clicking the sleigh drops another present.
+5. **Snow** that follows the mouse or finger, plus wind that shifts with the pointer position.
 
-- 🖼️ **Customizable Background** - Add your own festive image
-- 🎵 **Holiday Music** - Play your favorite Christmas song
-- 🎅 **Dancing Elves** - Add photos of faces on animated Christmas elves!
-- 🔗 **Personalized URL Links** - Create custom messages via encoded URL parameters ✨ **NEW!**
-- 📱 **Fully Responsive** - Works on desktop, tablet, and mobile
-- ♿ **Accessible** - Keyboard navigation and screen reader support
-- 🚀 **No Build Required** - Pure HTML/CSS/JavaScript
-- 🌐 **Easy to Share** - Host online or send as files
+## The team's scenes
 
-## 🚀 Quick Start
+About once a minute one of these starts, cast from the tags in `team.js`:
 
-### Option 1: View Locally
+- **RWTH:** André often mentions the RWTH, and the Aachen elves (André, Maged, Leonard, Lilian) agree with anything RWTH-related. Someone else may sigh. They also gather for a Streuselbrötchen break.
+- **Search and rescue:** Marthe scans with binoculars while Toni's model puts a pulsing AI box around a "person in the snow" (usually a napping elf). Sometimes it is a false positive, and Marthe brings up automation bias and Parasuraman. Marthe also talks situation awareness when she throws snowballs.
+- **Masks:** when someone sneezes, Lilian puts on a mask and asks the others to join, then reports the compliance rate. Leonard models the outbreak.
+- **Rumour:** a rumour spreads from elf to elf (purple glow) until Marvin debunks it and Maged fact-checks it with his LLM.
+- **Bake sale and help:** Maged bakes cookies for everyone and runs over to help elves that fell.
+- **Lecture:** Toni quizzes a few students on IT security.
+- **Model calibration:** Leonard has the others walk around randomly, then asks for 👍/👎 feedback.
+- **Flood drill:** Antonia sounds the alarm, water rises on one side and everyone evacuates while Philipp's dashboard counts who is safe. A SAR elf fetches whoever is missing. It also starts when a snowman melts.
+- **Water rescue:** sometimes someone misses the flood warning (headphones on, or napping) and ends up in the water. If Marthe and Toni are both on dry ground, Marthe tells Toni to call 124 124 (the DGzRS from a mobile phone). Either the DGzRS sends a rescue boat that takes the elf to dry ground, or the rescue coordination centre requests the NH90 of the Navy's MFG 5, which winches the elf to the assembly point.
+- **USB stick:** an elf finds a USB stick in the snow and wants to see what's on it. Toni stops them just in time (otherwise the screen goes red).
+- **Pair dialogues:** every pair of team members has its own short dialogue about their work (`pairs` in `team.js`), played now and then when those two meet for a chat.
+- **Template dialogues:** on top of those, `dialogues.js` holds templates with gaps that are filled from each person's `facts` in `team.js` (topics, methods, a one-sentence pitch, pet peeves, favourite snacks, hobbies, …). Any two people with facts can talk, and a template switches on once both people have the facts it needs. More facts mean more, and more personal, dialogues.
 
-1. **Clone or download** this repository
-2. **Add your media files** (see Customization below)
-3. **Open `index.html`** in your web browser
-4. Done! Your Christmas card is ready to view
+Smaller things happen in between: birds, drones and shooting stars fly by (Toni's model sometimes boxes a drone, not always correctly), Toni's model sometimes "detects" Santa's sleigh, and André now and then finds a fly agaric in the snow, says "Oh, ein Pilz – den muss ich melden!" and photographs it. The mushroom slowly gets snowed in.
 
-### Option 2: Share with Friends
+Speech bubbles rise slowly and drift away when an elf finishes speaking, so they overlap less.
 
-**Method A: Zip and Send**
-1. Zip the entire folder
-2. Send to friends via email or file sharing
-3. They simply unzip and open `index.html`
+### Admin mode
 
-**Method B: Host Online (Recommended)**
-1. Upload to [Netlify Drop](https://app.netlify.com/drop) (drag & drop, free)
-2. Get a shareable URL instantly
-3. Send the link to friends!
+Add `?admin` to the link (or `&admin` after `?msg=…`) to get a small panel with a button for every scene (including both water rescues and both kinds of dialogue), the sky visitors and the sleigh, plus a switch to pause the automatic scenes. If a button says no elf is free, wait for the running scene to finish.
 
-## 🎨 Customization
+With "reduced motion" turned on in the system settings, the snow is still, the
+elves stand in a row and only answer when tapped.
 
-### 1. Change the Background Image
+## Sending personalised links
 
-1. Find or create a festive Christmas image
-2. Save it as `background.jpg` in the `assets/images/` folder
-3. Or use a different name and update line 58 in `index.html`:
-   ```html
-   background-image: url('./assets/images/your-image-name.jpg');
-   ```
+Open `url-generator.html` (locally or on the hosted site):
 
-**Tips:**
-- Use high-quality images (1920x1080 or larger)
-- Keep file size under 1MB for fast loading
-- Compress with [TinyPNG](https://tinypng.com/) if needed
+1. Enter one name per line. Each name gets its own link, and the name appears on the envelope.
+2. Pick a language (Deutsch / English).
+3. Optionally change the texts. Only fields that differ from the defaults go into the link.
+4. Copy single links, or use "Alle Links kopieren" to copy all of them.
 
-**Free Image Sources:**
-- [Unsplash](https://unsplash.com/s/photos/christmas)
-- [Pexels](https://www.pexels.com/search/christmas/)
-- [Pixabay](https://pixabay.com/images/search/christmas/)
+The text travels Base64-encoded in `?msg=…`, so an e-mail preview doesn't give
+it away. It is encoded, not encrypted. Links made with last year's generator
+still work.
 
-### 2. Add Your Music
+## Changing things
 
-1. Get your favorite Christmas song (MP3 format recommended)
-2. Save it as `music.mp3` in the `assets/audio/` folder
-3. Or use a different name and update line 45 in `index.html`:
-   ```html
-   <source src="./assets/audio/your-song.mp3" type="audio/mpeg">
-   ```
+Card texts are in **`config.js`**:
 
-**Tips:**
-- Keep file size under 5MB
-- Ensure you have rights to use the music
-- MP3 format has the best browser support
+| What | Where |
+| --- | --- |
+| Default texts (German + English) | `messages` (`{nextYear}` becomes the coming year) |
+| Interface texts (envelope, countdown, …) | `ui` |
+| What elves say when tapped | `elfPhrases` |
 
-**Free Music Sources:**
-- [Free Music Archive](https://freemusicarchive.org/)
-- [YouTube Audio Library](https://www.youtube.com/audiolibrary)
-- [Incompetech](https://incompetech.com/music/royalty-free/)
+The **team** is in **`team.js`**: one block per person with their photo, tags
+(roles that cast them in scenes), a prop and their own lines in German and
+English. The comment at the top of `team.js` lists the tags; `scenes.js` lists
+which line keys each scene uses. Lines anyone can say are under `shared`.
+Generic lines for snowball fights, chats and so on are in `LINES` at the top of
+`elves.js`; a person's own version of any of those keys replaces it now and then.
 
-### 3. Add Dancing Elves with Face Photos! 🎅
+**Adding a face:** put a square photo (about 320×320 JPG, under 40 KB) in
+`assets/images/faces/web/` and add a block for them to `members` in `team.js`
+(without a photo, the elf shows their initial). To crop
+a photo with ImageMagick:
 
-Make your card extra fun by adding photos of people's faces on dancing Christmas elves!
-
-**Step 1: Add Face Photos**
-1. Place face photos in the `assets/images/faces/` folder
-2. Supported formats: JPG, PNG, GIF, WebP
-3. Recommended: 200x200 to 500x500 pixels, square images work best
-4. Keep each file under 200KB
-
-**Step 2: Configure the Elf List**
-1. Open `index.html` in a text editor
-2. Find the `FACE_IMAGES` array (around line 70)
-3. Add your image filenames to the array:
-   ```javascript
-   const FACE_IMAGES = [
-       'mom.jpg',
-       'dad.png',
-       'sister.jpg',
-       'friend.png',
-   ];
-   ```
-4. Save and refresh your browser
-
-**Tips:**
-- Use clear, well-lit face photos for best results
-- Square headshots work better than full-body photos
-- PNG with transparent background looks great!
-- Remove background using [Remove.bg](https://www.remove.bg/) (free)
-- Add 3-8 faces for the best effect (too many can clutter the screen)
-
-**How It Works:**
-- Each face photo appears on a Christmas elf body
-- Elves dance and move around the screen
-- Each elf has a red Santa hat, green outfit, and festive shoes
-- Animations include bouncing, wiggling hats, and kicking legs
-
-**Example folder structure:**
-```
-assets/images/faces/
-├── mom.jpg
-├── dad.png
-├── sister.jpg
-└── friend.png
+```bash
+magick photo.png -auto-orient -strip -background white -flatten \
+  -resize '320x320^' -gravity north -extent 320x320 -quality 82 \
+  assets/images/faces/web/name.jpg
 ```
 
-### 4. Personalize the Message
+**Background, music, logo:** replace `assets/images/background.jpg`,
+`assets/audio/music.mp3` or `assets/logo/hciuse-web.png`. Colours are CSS
+variables at the top of `styles.css`.
 
-**Option A: Edit the HTML directly**
+**Link preview image:** `assets/images/og-image.jpg` (1200×630). The address in
+the `og:image` tag in `index.html` must be absolute. Change it if the card is
+not served from `https://hciuse.github.io/xmas-card/`.
 
-Open `index.html` and edit the text:
+## Files
 
-**Line 19-21** - Main greeting:
-```html
-<h1 class="card__title">Merry Christmas!</h1>
-<p class="card__subtitle">Wishing you joy and happiness</p>
+```text
+index.html          Page structure (envelope, card, layers)
+styles.css          All styling and elf animations
+config.js           Card texts and tap phrases  ← edit this
+team.js             Team: photos, personalities, facts, personal lines  ← and this
+dialogues.js        Dialogue templates filled with the team's facts
+card.js             Link parameters, envelope, music, countdown
+snow.js             Canvas snowfall, pointer trail, snow landing on hats
+elves.js            Elf village: behaviours, physics, sleigh, snowman, gifts
+scenes.js           The team's scenes (RWTH, SAR, masks, rumours, flood drill, …)
+url-generator.html  Builds personalised links
+assets/
+  images/background.jpg, og-image.jpg
+  images/faces/web/*.jpg   Optimised faces used by the card
+  images/faces/*           Original photos (not loaded by the card)
+  audio/music.mp3
+  logo/hciuse-web.png
 ```
 
-**Lines 25-30** - Your message:
-```html
-<p>
-    May your holidays be filled with warmth, laughter, and love.
-    [Edit this message to your liking]
-</p>
-```
+## Hosting
 
-**Line 33** - Your signature:
-```html
-<strong>Your Name</strong>
-```
+Every push to `main` deploys to GitHub Pages via `.github/workflows/deploy.yml`
+(Settings → Pages → Source: GitHub Actions). Any static host works as well, for
+example Netlify Drop.
 
-**Option B: Use URL Parameters (Personalized Links!)** ✨ **NEW!**
+## Browser support
 
-Create personalized card links where each recipient gets a unique message - and they can't preview the text in the URL because it's encoded!
-
-**How to use:**
-1. Open `url-generator.html` in your web browser
-2. Fill in your personalized message fields:
-   - Card Title (e.g., "Happy Holidays Sarah!")
-   - Subtitle (e.g., "Wishing you an amazing 2024")
-   - Main Message (your personal message)
-   - Closing Text (e.g., "Love,", "Warmest regards,")
-   - Signature (your name)
-3. Click "🎁 Generate URL"
-4. Copy the generated link and share it!
-
-**Example URL:**
-```
-index.html?msg=eyJ0aXRsZSI6IkhhcHB5IEhvbGlkYXlzISIsInN1YnRpdGxlIjoiVGVzdGluZyB0aGUgZmVhdHVyZSIsIm1lc3NhZ2UiOiJUaGlzIGlzIGEgdGVzdCBvZiB0aGUgVVJMIHBhcmFtZXRlciBlbmNvZGluZy4gSWYgeW91IHNlZSB0aGlzLCBpdCB3b3JrcyEiLCJzaWduYXR1cmUiOiJUaGUgRGV2ZWxvcGVyIn0=
-```
-
-**Benefits:**
-- ✅ Create personalized cards for different recipients
-- ✅ Text is base64-encoded so it can't be easily previewed
-- ✅ No need to edit HTML for each person
-- ✅ Perfect for hosting one card and sharing multiple personalized links
-- ✅ Easy to use with the included URL generator tool
-
-**Tips:**
-- You can customize all fields (title, subtitle, message, closing text, signature)
-- Leave any field blank to use the default text from `index.html`
-- The URL generator includes a preview button to test your card
-- Try different closing texts: "Love,", "Warmest wishes,", "Cheers,", "Best regards,"
-- Works great with GitHub Pages or any hosted version
-
-### 5. Customize Colors and Styling
-
-Open `styles.css` and modify the CSS variables at the top (lines 7-13):
-
-```css
-:root {
-    --primary-red: #c41e3a;      /* Main red color */
-    --primary-green: #0f7f3f;    /* Main green color */
-    --primary-gold: #ffd700;     /* Accent color */
-    --text-dark: #2c3e50;        /* Text color */
-    --text-light: #ffffff;       /* Light text */
-    --card-bg: rgba(255, 255, 255, 0.95);  /* Card background */
-}
-```
-
-## 🌐 Hosting & Deployment
-
-### GitHub Pages (Free) - AUTOMATED! ✨
-
-This repository includes a GitHub Actions workflow that **automatically deploys** to GitHub Pages!
-
-**Setup (One-time):**
-1. Push this repository to GitHub
-2. Go to repository **Settings** → **Pages**
-3. Under "Source", select: **GitHub Actions**
-4. That's it! Your site will auto-deploy on every push to `main`
-
-**Your site will be live at:** `https://username.github.io/xmas-card/`
-
-**How it works:**
-- Every push to the `main` branch triggers automatic deployment
-- You can also manually trigger deployment from the "Actions" tab
-- No build process needed - deploys instantly!
-- The workflow file is at `.github/workflows/deploy.yml`
-
-### Netlify (Free, Easiest)
-
-**Netlify Drop (No account needed):**
-1. Go to [https://app.netlify.com/drop](https://app.netlify.com/drop)
-2. Drag and drop your folder
-3. Get instant URL!
-
-**Netlify with Git:**
-1. Sign up at [Netlify](https://netlify.com)
-2. Connect your GitHub repository
-3. Deploy settings:
-   - Build command: (leave empty)
-   - Publish directory: `/` (root)
-4. Click Deploy!
-
-### Other Options
-
-- **Vercel** - Similar to Netlify, easy deployment
-- **Surge.sh** - Simple command-line deployment
-- **Firebase Hosting** - Google's hosting platform
-- **Any web hosting** - Just upload all files via FTP
-
-## 📁 File Structure
-
-```
-xmas-card/
-├── index.html              # Main HTML file (open this!)
-├── url-generator.html      # URL generator tool for personalized links ✨ NEW
-├── styles.css              # All the styling
-├── README.md               # This file
-├── CLAUDE.md               # AI assistant documentation
-├── .gitignore              # Git ignore rules
-└── assets/
-    ├── images/
-    │   ├── background.jpg  # Your background image (add this)
-    │   ├── faces/          # Face photos for dancing elves
-    │   │   ├── mom.jpg     # Example face photos
-    │   │   ├── dad.png
-    │   │   └── README.md
-    │   └── README.md       # Instructions for images
-    └── audio/
-        ├── music.mp3       # Your Christmas music (add this)
-        └── README.md       # Instructions for audio
-```
-
-## 🔧 Browser Compatibility
-
-Works in all modern browsers:
-- ✅ Chrome/Edge (v90+)
-- ✅ Firefox (v88+)
-- ✅ Safari (v14+)
-- ✅ Mobile browsers (iOS Safari, Chrome Mobile)
-
-## ♿ Accessibility Features
-
-- Semantic HTML5 structure
-- ARIA labels for screen readers
-- Keyboard navigation support
-- Respects reduced motion preferences
-- High contrast mode support
-- Color contrast compliant
-
-## 🐛 Troubleshooting
-
-**Background image not showing?**
-- Check the file exists in `assets/images/`
-- Verify the filename matches in `styles.css` (line 58)
-- Open browser console (F12) to check for errors
-
-**Audio not playing?**
-- Check the file exists in `assets/audio/`
-- Verify the filename matches in `index.html` (line 51)
-- Note: Most browsers require clicking "Play Music" button
-- Try a different audio format if needed
-
-**Elves not appearing?**
-- Make sure you added filenames to the `FACE_IMAGES` array in `index.html`
-- Check that face photos exist in `assets/images/faces/` folder
-- Verify filenames match exactly (including extensions)
-- Open browser console (F12) to check for errors
-- Check the console message: "Created X dancing elves!"
-
-**Card looks broken?**
-- Clear browser cache (Ctrl+F5 or Cmd+Shift+R)
-- Ensure `styles.css` is in the same folder as `index.html`
-- Check browser console for CSS errors
-
-**URL parameter not working?**
-- Check that the URL includes `?msg=` followed by the encoded text
-- Verify the base64 encoding is valid (use the `url-generator.html` tool)
-- Open browser console (F12) to see any decoding errors
-- Make sure you're using the full URL including the parameter
-- Test the URL in a private/incognito window to rule out caching issues
-
-## 📝 License
-
-This project is free to use for personal purposes. Feel free to customize and share!
-
-## 🎁 Credits
-
-Created with ❤️ for spreading holiday cheer.
-
----
-
-## 💡 Tips for Best Results
-
-1. **Test First** - View the card in multiple browsers before sharing
-2. **Optimize Media** - Compress images and audio for faster loading
-3. **Personalize** - Add personal touches to make it special
-4. **Mobile Test** - Check how it looks on a phone
-5. **Backup** - Keep copies of your customized version
-
-## 🤝 Contributing
-
-Have ideas to improve this Christmas card? Feel free to:
-- Open an issue with suggestions
-- Submit a pull request with enhancements
-- Share your customized versions!
-
----
-
-**Happy Holidays! 🎄✨🎅**
-
-Made with love for the festive season.
+Current Chrome, Edge, Firefox and Safari on desktop and mobile. Browsers allow
+audio only after a user action, which is why the music starts when the
+envelope is opened.

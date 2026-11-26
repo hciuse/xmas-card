@@ -1,6 +1,6 @@
 # CLAUDE.md - AI Assistant Guide for xmas-card Repository
 
-**Last Updated:** 2025-11-19
+**Last Updated:** 2026-11-26
 **Repository:** xmas-card
 **Purpose:** Interactive Christmas card application
 
@@ -46,36 +46,37 @@ This is a **simple static HTML Christmas card** that can be sent to friends. It'
 
 ### Directory Layout
 
-```
+```text
 xmas-card/
-├── .github/               # GitHub-specific files
-│   └── workflows/         # GitHub Actions workflows
-│       └── deploy.yml     # Auto-deploy to GitHub Pages
-├── assets/                # Asset files
-│   ├── images/            # Background images
-│   │   ├── background.jpg # Main background image (replace to customize)
-│   │   └── faces/         # Face photos for dancing elves
-│   │       ├── *.jpg/png  # Place face photos here
-│   │       └── README.md  # Instructions for face photos
-│   └── audio/             # Audio files
-│       └── music.mp3      # Christmas music (replace to customize)
-├── styles.css             # All styling for the card
-├── index.html             # Main HTML file (open this in browser)
-├── .gitignore             # Files to exclude from version control
-├── README.md              # User-facing documentation
-└── CLAUDE.md              # This file - AI assistant guide
+├── .github/workflows/deploy.yml   # Auto-deploy to GitHub Pages
+├── index.html                     # Page structure: envelope, card, layers
+├── styles.css                     # All styling + elf animations
+├── config.js                      # Card texts (de/en), UI strings, tap phrases – edit this
+├── team.js                        # Team members: photo, tags, prop, facts, personal lines (de/en), pair dialogues
+├── dialogues.js                   # Dialogue templates + grammar, filled with members' facts
+├── card.js                        # Link params, envelope, music, countdown
+├── snow.js                        # Canvas snow (back/front), pointer trail, hat catching
+├── elves.js                       # Elf village simulation (behaviours, physics, sleigh, gifts)
+├── scenes.js                      # Personality scenes cast by tags (RWTH, SAR, masks, rumour, flood …)
+├── url-generator.html             # Builds personalised ?msg= links (batch, live preview)
+└── assets/
+    ├── images/background.jpg      # Card background (og-image.jpg for link previews)
+    ├── images/faces/web/*.jpg     # Optimised faces used by the card (320px)
+    ├── images/faces/*             # Original photos (not loaded)
+    ├── audio/music.mp3
+    └── logo/hciuse-web.png
 ```
 
 ### Key Files
 
-- **index.html** - Main HTML file containing the Christmas card structure
-- **styles.css** - All CSS styling and animations
-- **.github/workflows/deploy.yml** - GitHub Actions workflow for auto-deployment to GitHub Pages
-- **assets/images/background.jpg** - Background image (replace this file to change background)
-- **assets/images/faces/** - Folder for face photos that appear on dancing elves
-- **assets/audio/music.mp3** - Christmas music (replace this file to change music)
-- **.gitignore** - Excludes large media files from git tracking
-- **README.md** - Instructions for customizing and using the card
+- **config.js** - `CARD_CONFIG`: default texts per language, UI strings, `elfPhrases`. A top-level `const`, so other scripts reference `CARD_CONFIG` directly (not `window.CARD_CONFIG`).
+- **team.js** - `CARD_TEAM = { members, shared }`. Each member: `name`, `file`, `tags`, `prop`, `museWeight`, `lines.{de,en}`. Personal versions of `LINES` keys override the generic line now and then (`Elf.line()`); `Elf.own(key)` returns a personal line.
+- **scenes.js** - Registers scenes, topics and hooks with `XmasElves.register()`. Scenes are cast by tag, never by name. Group scenes run as `world.story()` generators; actors are taken over with `enlist()` and given jobs (`go`, `sync`); `lost(elf)` is true once an actor was dragged, tapped or otherwise pulled out. Topics react to text said via `Elf.say()` (e.g. `/RWTH/`). `World.directScene()` starts one group scene about once a minute. Also: sky visitors (birds, drone, shooting star) via the `start` hook, the mushroom and USB-stick scenes, and the water rescue inside the flood drill (`waterRescue`: DGzRS boat or NH90 of MFG 5, only if no `sar` elf is in the water). Pair dialogues (`CARD_TEAM.pairs`, lines `"Name[prop]: text"`) are played from the chat behaviour in elves.js, alternating with `CARD_DIALOGUES` templates (`fillTemplate()`: `{A.field}`, `{#rule}`, `^` capitalises; a template is skipped if a needed fact is missing). Speech bubbles are world-level elements positioned by `World.updateBubbles()`. Admin mode: `?admin` → `World.trigger(name)` / `triggerNames()`.
+- **elves.js** - Each elf runs a generator "script" that receives `dt` on every `yield`; the `World.direct()` director assigns behaviours to idle elves. Shared activities use a `social` object (`cancelled`, `ready`) so either elf can abort. Behaviour lines live in `LINES`.
+- **snow.js** - `XmasSnow.create()` returns `{ start, burst, setCatchers, setIntensity }`. Catchers (hat tops) are queried every frame.
+- **card.js** - Decodes `?msg=` (base64 or base64url JSON: `to`, `lang`, `title`, `subtitle`, `message`, `closing`, `signature`), then starts snow and elves.
+
+Scripts are classic (non-module) scripts so the card also works from `file://`.
 
 ---
 
@@ -268,19 +269,11 @@ open index.html
 2. Keep the same filename or update the path in `index.html`
 3. Supported formats: MP3, OGG, WAV
 
-**Add Dancing Elves with Face Photos:**
-1. Place face photos (JPG/PNG) in `assets/images/faces/` folder
-2. Open `index.html` and find the `FACE_IMAGES` array (around line 70)
-3. Add your image filenames to the array:
-   ```javascript
-   const FACE_IMAGES = [
-       'mom.jpg',
-       'dad.png',
-       'friend.jpg',
-   ];
-   ```
-4. Save and refresh browser - elves will dance around the screen!
-5. Recommended: 3-8 face photos, square images (200x200 to 500x500px)
+**Add Elves with Face Photos:**
+1. Crop a square ~320px JPG into `assets/images/faces/web/` (see the README there)
+2. Add `{ name: "Name", file: "name.jpg" }` to `members` in `team.js` (no photo yet → the elf shows the initial)
+3. Optional: `tags`, `prop` and `lines` for a personality (tags are listed at the top of `team.js`)
+4. Recommended: 6-10 faces
 
 **Edit Greeting Message:**
 1. Open `index.html` in any text editor
@@ -589,6 +582,20 @@ Before committing, verify:
 ---
 
 ## Changelog
+
+### Christmas 2026 Edition - 2026-11-26
+- Envelope intro addressed to the recipient; opening it starts the music
+- Elf village: generator-based behaviours (wander, dance, nap, chat, high five, tag, snowball fights with retaliation, snowman building, conga line), drag & throw physics with bowling, Santa's sleigh with gift races
+- Snow lands on the elves' hats and piles up until they shake it off
+- Canvas snow in two layers with pointer-driven wind and touch support
+- German/English texts in `config.js`, date-aware countdown, `{nextYear}` placeholder
+- Team personalities in `team.js` and scenes in `scenes.js`: RWTH talk and Aachen agreement, Streuselbrötchen break, SAR search with AI highlighting, masks after sneezes, rumour spreading and debunking, bake sale and helping, IT-security lecture, model calibration, flood drill with dashboard
+- New members Antonia (initial placeholder until her photo arrives) and Philipp
+- Pair dialogues for every pair of team members, USB-stick and fly-agaric jokes, birds/drones/shooting stars, NH90 rescue during the flood drill
+- Rising speech bubbles that make room for each other; admin mode (`?admin`) to trigger scenes
+- Template dialogues from per-person facts (`dialogues.js`); water rescue by DGzRS boat (called via 124 124) or NH90 of MFG 5
+- URL generator: batch links per recipient, language choice, live preview, base64url links (old links still decode)
+- Images optimised (~15 MB → ~0.4 MB), Open Graph tags for link previews
 
 ### Added GitHub Actions Deployment - 2025-11-19
 - Created GitHub Actions workflow for automatic deployment to GitHub Pages

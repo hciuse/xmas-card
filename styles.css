@@ -1,374 +1,2196 @@
 /* ===================================
-   Christmas Card Styles
+   Christmas Card 2026 – Styles
+   Layers (back → front): background, back snow, card, elf world,
+   front snow, controls, envelope intro.
    =================================== */
 
-/* CSS Variables for easy customization */
 :root {
-  --primary-red: #c41e3a;
-  --primary-green: #0f7f3f;
-  --primary-gold: #ffd700;
-  --text-dark: #2c3e50;
-  --text-light: #ffffff;
-  --card-bg: rgba(255, 255, 255, 0.95);
-  --shadow-color: rgba(0, 0, 0, 0.3);
+  --navy: #0b3442;
+  --navy-soft: #2d5566;
+  --orange: #e3600f;
+  --red: #a3122f;
+  --gold: #f5b700;
+  --paper: #fffdf8;
+  --ink: #1d2b33;
+  --muted: #4f6470;
+  --sky: #9fb8c4;
+  --kraft: #efe3cc;
+  --kraft-dark: #e2d2b4;
+  --ground: 150px;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
-/* ===================================
-   Base Styles
-   =================================== */
-
-* {
+*,
+*::before,
+*::after {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
-body {
-  font-family: "Georgia", "Times New Roman", serif;
-  color: var(--text-dark);
-  min-height: 100vh;
-  overflow-x: hidden;
-  opacity: 0;
-  transition: opacity 1s ease-in;
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
-body.loaded {
-  opacity: 1;
+body {
+  font-family: var(--serif);
+  color: var(--ink);
+  background: var(--sky);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Hidden until the script has filled in the texts (avoids flashing defaults). */
+body:not(.is-ready) .intro,
+body:not(.is-ready) .stage {
+  visibility: hidden;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.svg-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
 }
 
 /* ===================================
-   Background Image
+   Background & snow canvases
    =================================== */
 
-.background-container {
+.background {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(
-    135deg,
-    #667eea 0%,
-    #764ba2 100%
-  ); /* Fallback gradient */
-  background-image: url("./assets/images/background.png"); /* Your image on top */
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  background-attachment: fixed;
-  z-index: -1;
+  inset: 0;
+  z-index: 0;
+  background: var(--sky) url("./assets/images/background.jpg") center bottom / cover no-repeat;
 }
 
-/* Removed the ::before gradient overlay that was blocking your image */
-
-.background-container::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
+.snow {
+  position: fixed;
+  inset: 0;
   width: 100%;
   height: 100%;
-  background: rgba(0, 0, 0, 0); /* Temporarily removed dark overlay */
+  pointer-events: none;
+}
+
+.snow--back {
+  z-index: 1;
+}
+
+.snow--front {
+  z-index: 4;
+}
+
+/* ===================================
+   Logo & music toggle
+   =================================== */
+
+.logo {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 30;
+  display: block;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 4px 14px rgba(11, 52, 66, 0.15);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.logo:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(11, 52, 66, 0.2);
+}
+
+.logo img {
+  display: block;
+  width: 128px;
+  height: auto;
+}
+
+.music-toggle {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 30;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: var(--navy);
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 4px 14px rgba(11, 52, 66, 0.18);
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.music-toggle:hover {
+  transform: scale(1.06);
+}
+
+.music-toggle svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+  grid-area: 1 / 1;
+}
+
+.music-toggle__icon--on,
+.music-toggle.is-on .music-toggle__icon--off {
+  display: none;
+}
+
+.music-toggle.is-on .music-toggle__icon--on {
+  display: block;
+}
+
+.music-toggle.is-on {
+  color: #fff;
+  background: var(--orange);
+}
+
+.music-toggle.is-on::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--orange);
+  animation: ripple 1.8s ease-out infinite;
+}
+
+@keyframes ripple {
+  from {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 3px;
+}
+
+/* ===================================
+   Envelope intro
+   =================================== */
+
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.75rem;
+  padding: 1rem;
+  background: radial-gradient(ellipse at center, rgba(11, 52, 66, 0.15), rgba(11, 52, 66, 0.45));
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+  transition: opacity 0.8s ease, -webkit-backdrop-filter 0.8s ease, backdrop-filter 0.8s ease;
+}
+
+body.is-open .intro {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.envelope {
+  --w: min(380px, 84vw);
+  position: relative;
+  width: var(--w);
+  height: calc(var(--w) * 0.64);
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  perspective: 1000px;
+  animation: envelopeFloat 3.2s ease-in-out infinite;
+  filter: drop-shadow(0 18px 30px rgba(11, 52, 66, 0.35));
+  transition: transform 0.7s cubic-bezier(0.5, 0, 0.75, 0);
+}
+
+.envelope:focus-visible {
+  outline-offset: 10px;
+  border-radius: 12px;
+}
+
+@keyframes envelopeFloat {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1.5deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(1.5deg);
+  }
+}
+
+.envelope__back,
+.envelope__front,
+.envelope__flap,
+.envelope__letter {
+  position: absolute;
+  display: block;
+}
+
+.envelope__back {
+  inset: 0;
+  border-radius: 10px;
+  background: var(--kraft-dark);
+}
+
+.envelope__letter {
+  left: 7%;
+  right: 7%;
+  top: 7%;
+  height: 82%;
+  z-index: 1;
+  border-radius: 6px;
+  background: var(--paper);
+  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.08);
+  padding: 14% 12%;
+  transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.45s;
+}
+
+.envelope__letter-line {
+  display: block;
+  height: 6px;
+  margin-bottom: 10px;
+  border-radius: 3px;
+  background: rgba(163, 18, 47, 0.25);
+}
+
+.envelope__letter-line--short {
+  width: 60%;
+  background: rgba(11, 52, 66, 0.15);
+}
+
+.envelope__front {
+  inset: 0;
+  z-index: 2;
+  border-radius: 10px;
+  background: linear-gradient(180deg, var(--kraft), #f6ecd9);
+  clip-path: polygon(0 0, 50% 54%, 100% 0, 100% 100%, 0 100%);
+}
+
+.envelope__address {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 13%;
+  display: block;
+  text-align: center;
+}
+
+.envelope__for {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(1.2rem, 5vw, 1.6rem);
+  color: var(--navy);
+}
+
+.envelope__stamp {
+  position: absolute;
+  right: 6%;
+  bottom: 0;
+  width: 2.2rem;
+  height: 2.6rem;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: var(--navy-soft);
+  border: 3px dotted #f6ecd9;
+  outline: 2px solid var(--navy-soft);
+  transform: rotate(6deg);
+}
+
+.envelope__flap {
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 58%;
+  z-index: 3;
+  background: linear-gradient(180deg, #f3e8d2, var(--kraft-dark));
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: top center;
+  transition: transform 0.55s ease 0.12s, z-index 0s linear 0.4s;
+}
+
+.envelope__seal {
+  position: absolute;
+  left: 50%;
+  top: 54%;
+  z-index: 4;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 1.6rem;
+  color: #ffe9d6;
+  background: radial-gradient(circle at 35% 30%, #f07a35, var(--orange) 55%, #b84a0a);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.25), inset 0 -3px 5px rgba(0, 0, 0, 0.2);
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+
+.intro__hint {
+  font-family: var(--sans);
+  font-size: 0.95rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fff;
+  text-shadow: 0 1px 6px rgba(11, 52, 66, 0.6);
+  animation: hintPulse 2s ease-in-out infinite;
+  transition: opacity 0.3s ease;
+}
+
+@keyframes hintPulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* Opening sequence */
+body.is-opening .envelope {
+  animation: none;
+}
+
+body.is-opening .envelope__seal {
+  transform: scale(0) rotate(90deg);
+  opacity: 0;
+}
+
+body.is-opening .envelope__flap {
+  transform: rotateX(180deg);
   z-index: 0;
 }
 
-/* ===================================
-   Logo in Top Left Corner
-   =================================== */
-
-.logo-container {
-  position: fixed;
-  top: 20px;
-  left: 20px;
-  z-index: 2;
-  background: rgba(255, 255, 255, 0.9);
-  padding: 10px;
-  border-radius: 8px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
+body.is-opening .envelope__letter {
+  transform: translateY(-58%);
 }
 
-.logo-container:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+body.is-opening .intro__hint {
+  opacity: 0;
+  animation: none;
 }
 
-.site-logo {
-  display: block;
-  max-width: 120px;
-  max-height: 80px;
-  width: auto;
-  height: auto;
-  object-fit: contain;
-}
-
-/* Mobile responsiveness for logo */
-@media (max-width: 768px) {
-  .logo-container {
-    top: 10px;
-    left: 10px;
-    padding: 8px;
-  }
-
-  .site-logo {
-    max-width: 160px;
-    max-height: 100px;
-  }
+body.is-open .envelope {
+  transform: translateY(60vh) rotate(4deg);
 }
 
 /* ===================================
-   Card Container
+   Card
    =================================== */
 
-.card-container {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  padding: 2rem 1rem;
+.stage {
   position: relative;
-  z-index: 1;
+  z-index: 2;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 5.5rem 1rem calc(var(--ground) + 1rem);
+  pointer-events: none;
 }
-
-/* ===================================
-   Main Card
-   =================================== */
 
 .card {
-  background: var(--card-bg);
-  backdrop-filter: blur(10px);
-  border-radius: 20px;
-  padding: 3rem 2.5rem;
-  max-width: 630px;
-  width: 100%;
-  box-shadow: 0 20px 60px var(--shadow-color);
-  animation: fadeInScale 1s ease-out;
-  border: 2px solid var(--primary-gold);
   position: relative;
-}
-
-@keyframes fadeInScale {
-  from {
-    opacity: 0;
-    transform: scale(0.9) translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
-
-/* ===================================
-   Card Header
-   =================================== */
-
-.card__header {
+  width: 100%;
+  max-width: 600px;
+  padding: 3rem 2.75rem 1.75rem;
+  border-radius: 22px;
   text-align: center;
-  margin-bottom: 2rem;
-  border-bottom: 2px solid var(--primary-gold);
-  padding-bottom: 1.5rem;
+  pointer-events: auto;
+  background:
+    radial-gradient(ellipse at top, #ffffff 0%, rgba(255, 255, 255, 0) 70%),
+    var(--paper);
+  box-shadow:
+    inset 0 0 0 1px rgba(227, 96, 15, 0.22),
+    inset 0 0 0 7px var(--paper),
+    inset 0 0 0 8px rgba(163, 18, 47, 0.12),
+    0 30px 60px -20px rgba(11, 52, 66, 0.45),
+    0 10px 20px -10px rgba(11, 52, 66, 0.25);
+  opacity: 0;
+  transform: translateY(40px) scale(0.96);
+  transition: opacity 0.9s ease, transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+body.is-open .card {
+  opacity: 1;
+  transform: none;
+}
+
+/* Snow cap on top of the card – like the snowy objects in the background */
+.card::before {
+  content: "";
+  position: absolute;
+  top: -20px;
+  left: -10px;
+  right: -10px;
+  height: 44px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 44' preserveAspectRatio='none'%3E%3Cpath fill='white' d='M0 30 C10 12 30 8 60 10 C90 2 120 4 150 9 C180 3 210 2 240 8 C275 1 305 3 335 9 C365 2 395 2 425 8 C455 1 490 3 520 9 C550 4 580 8 600 28 L600 32 C590 36 580 33 570 34 C560 35 556 42 548 42 C540 42 538 34 528 33 C480 31 440 34 400 33 C380 33 376 40 368 40 C360 40 358 33 348 33 C300 31 250 34 210 33 C190 33 186 38 178 38 C170 38 168 33 158 33 C110 32 70 34 40 33 C30 33 26 40 18 40 C10 40 8 34 0 34 Z'/%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
+  filter: drop-shadow(0 3px 2px rgba(60, 100, 130, 0.18));
+  pointer-events: none;
+}
+
+/* Staggered reveal of the card contents */
+.card > * {
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+body.is-open .card > * {
+  opacity: 1;
+  transform: none;
+}
+
+body.is-open .card > :nth-child(1) { transition-delay: 0.35s; }
+body.is-open .card > :nth-child(2) { transition-delay: 0.45s; }
+body.is-open .card > :nth-child(3) { transition-delay: 0.55s; }
+body.is-open .card > :nth-child(4) { transition-delay: 0.7s; }
+body.is-open .card > :nth-child(5) { transition-delay: 0.85s; }
+body.is-open .card > :nth-child(6) { transition-delay: 1s; }
+body.is-open .card > :nth-child(7) { transition-delay: 1.1s; }
+
+.card__countdown {
+  display: inline-block;
+  margin-bottom: 1.1rem;
+  padding: 0.3rem 0.85rem;
+  border-radius: 999px;
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #9a3d06;
+  background: rgba(227, 96, 15, 0.1);
+}
+
+.card__countdown[hidden],
+.card__recipient[hidden] {
+  display: none;
+}
+
+.card__recipient {
+  margin-bottom: 0.4rem;
+  font-style: italic;
+  font-size: 1.15rem;
+  color: var(--orange);
 }
 
 .card__title {
-  font-size: 3rem;
-  color: var(--primary-red);
-  margin-bottom: 0.5rem;
-  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
-  font-weight: bold;
-  letter-spacing: 2px;
+  font-size: clamp(2.3rem, 7vw, 3.5rem);
+  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--red);
+}
+
+.card__title:focus {
+  outline: none;
 }
 
 .card__subtitle {
-  font-size: 1.3rem;
-  color: var(--primary-green);
+  margin-top: 0.7rem;
+  font-size: clamp(1.05rem, 3vw, 1.25rem);
   font-style: italic;
+  color: var(--navy-soft);
 }
 
-/* ===================================
-   Card Message
-   =================================== */
+.card__divider {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin: 1.6rem auto;
+  max-width: 260px;
+  color: var(--orange);
+}
+
+.card__divider span:not(.card__divider-star) {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(227, 96, 15, 0.6), transparent);
+}
+
+.card__divider-star {
+  font-size: 1.1rem;
+  animation: twinkle 3s ease-in-out infinite;
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    transform: rotate(0) scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: rotate(45deg) scale(1.2);
+    opacity: 0.7;
+  }
+}
 
 .card__message {
-  text-align: center;
-  line-height: 1.8;
-  font-size: 1.1rem;
-  margin-bottom: 2rem;
-}
-
-.card__message p {
-  margin-bottom: 1.5rem;
+  font-size: 1.12rem;
+  line-height: 1.75;
+  color: var(--ink);
+  max-width: 34em;
+  margin: 0 auto;
 }
 
 .card__signature {
+  margin-top: 1.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
   font-style: italic;
-  margin-top: 2rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--primary-gold);
+  color: var(--muted);
 }
 
-.card__signature strong {
-  color: var(--primary-red);
-  font-size: 1.2rem;
+.card__name {
+  font-style: normal;
+  font-size: 1.3rem;
+  color: var(--navy);
+}
+
+.card__footer {
+  margin-top: 1.8rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(11, 52, 66, 0.08);
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  color: var(--muted);
 }
 
 /* ===================================
-   Decorative Elements
+   Elf world
    =================================== */
 
-.card__decoration {
-  display: flex;
-  justify-content: center;
-  gap: 2rem;
-  font-size: 2rem;
-  margin-top: 1.5rem;
+.world {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
 }
 
-.snowflake {
-  display: inline-block;
-  animation: float 3s ease-in-out infinite;
-  color: var(--primary-gold);
-  filter: drop-shadow(0 0 5px rgba(255, 215, 0, 0.5));
+.elf {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 90px;
+  height: 178px;
+  padding: 0;
+  border: 0;
+  background: none;
+  transform-origin: 45px 178px;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  opacity: 0;
+  transition: opacity 0.4s ease;
 }
 
-.snowflake:nth-child(1) {
-  animation-delay: 0s;
+.elf.is-visible {
+  opacity: 1;
 }
 
-.snowflake:nth-child(2) {
-  animation-delay: 1s;
+.elf:focus-visible {
+  outline: none;
 }
 
-.snowflake:nth-child(3) {
-  animation-delay: 2s;
+.elf:focus-visible .elf__face {
+  box-shadow: 0 0 0 3px var(--orange), 0 3px 8px rgba(0, 0, 0, 0.25);
 }
 
-@keyframes float {
+.elf.is-dangle,
+.elf.is-flying {
+  cursor: grabbing;
+}
+
+.elf__spin,
+.elf__figure {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.elf__spin {
+  transform-origin: 50% 60%;
+}
+
+.elf__figure {
+  transform-origin: 50% 100%;
+}
+
+.elf__hat {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 90px;
+  height: 57.6px;
+  z-index: 3;
+  overflow: visible;
+}
+
+.elf__face {
+  position: absolute;
+  top: 44px;
+  left: 15px;
+  width: 60px;
+  height: 60px;
+  z-index: 2;
+  display: block;
+  overflow: hidden;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  background: #f2c9a0;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
+}
+
+.elf__face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.elf--no-photo .elf__face img {
+  visibility: hidden;
+}
+
+/* Placeholder until a photo exists: the elf's initial on a rosy face. */
+.elf--no-photo .elf__face {
+  background: radial-gradient(circle at 50% 40%, #f7d6b4, #eab78c);
+}
+
+.elf--no-photo .elf__face::after {
+  content: attr(data-initial);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.elf__body {
+  position: absolute;
+  top: 96px;
+  left: 0;
+  width: 90px;
+  height: 82.8px;
+  z-index: 1;
+  overflow: visible;
+}
+
+.elf--left .elf__hat,
+.elf--left .elf__body {
+  transform: scaleX(-1);
+}
+
+.elf__hat-cone,
+.elf__shoe,
+.elf__collar {
+  fill: var(--hat);
+}
+
+.elf__tunic {
+  fill: var(--tunic);
+}
+
+.elf__skin {
+  fill: #f2c9a0;
+}
+
+.elf__bell {
+  fill: var(--gold);
+}
+
+.elf__arm,
+.elf__leg {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  transition: transform 0.25s ease;
+}
+
+.elf__arm--back {
+  transform: rotate(14deg);
+}
+
+.elf__arm--front {
+  transform: rotate(-14deg);
+}
+
+/* Snow piling up on the hat and shoulders (--snow goes from 0 to 1) */
+.elf__snowpile {
+  position: absolute;
+  top: 7px;
+  left: 54px;
+  z-index: 4;
+  display: block;
+  width: calc(22px + var(--snow, 0) * 34px);
+  height: calc(var(--snow, 0) * 28px);
+  transform: translate(-50%, -100%);
+  border-radius: 50% 50% 40% 40% / 85% 85% 20% 20%;
+  background: #fff;
+  box-shadow: inset 0 -3px 0 rgba(150, 185, 205, 0.45);
+  opacity: min(1, calc(var(--snow, 0) * 10));
+}
+
+.elf__snowpile::before,
+.elf__snowpile::after {
+  content: "";
+  position: absolute;
+  top: -30%;
+  width: 45%;
+  height: 70%;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.elf__snowpile::before {
+  left: 12%;
+}
+
+.elf__snowpile::after {
+  right: 10%;
+  top: -15%;
+}
+
+.elf--left .elf__snowpile {
+  left: 36px;
+}
+
+.elf__shoulder-snow {
+  fill: #fff;
+  opacity: clamp(0, calc((var(--snow, 0) - 0.45) * 2.5), 1);
+}
+
+/* Props held in the front hand (emoji, or a drawn Streuselbrötchen) */
+.elf__prop {
+  position: absolute;
+  top: 114px;
+  left: 90px;
+  z-index: 5;
+  display: none;
+  font-size: 30px;
+  line-height: 1;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 2px 2px rgba(11, 52, 66, 0.3));
+  pointer-events: none;
+}
+
+.elf__prop.is-visible {
+  display: block;
+}
+
+.elf--left .elf__prop {
+  left: 0;
+}
+
+.elf.elf.is-holding .elf__arm--front {
+  transform: rotate(-60deg);
+}
+
+.elf__prop--streusel {
+  width: 42px;
+  height: 27px;
+  border-radius: 50% 50% 42% 42% / 64% 64% 36% 36%;
+  background:
+    radial-gradient(circle, #fff1c2 0 1.6px, transparent 2.2px) 0 0 / 7px 6px,
+    radial-gradient(circle, #f6d58e 0 1.4px, transparent 2px) 3px 3px / 8px 7px,
+    linear-gradient(#d99a45, #b9762c);
+  box-shadow: inset 0 -3px 0 rgba(120, 70, 20, 0.35);
+}
+
+/* A drawn USB stick: silver connector + dark body with a little LED */
+.elf__prop--usb,
+.usb-stick {
+  width: 30px;
+  height: 10px;
+  border-radius: 2px;
+  background:
+    radial-gradient(circle at 25px 5px, #42d77d 0 1.4px, transparent 1.9px),
+    linear-gradient(90deg, #c9d1d6 0 8px, transparent 8px) 0 2px / 8px 6px no-repeat,
+    linear-gradient(#2c6fa8, #1d4f7c) 8px 0 / 22px 10px no-repeat;
+}
+
+.usb-stick {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 2px 1px rgba(11, 52, 66, 0.35));
+  pointer-events: none;
+}
+
+/* Face mask (Lilian's scene) */
+.elf__mask {
+  position: absolute;
+  left: 9%;
+  right: 9%;
+  top: 50%;
+  z-index: 1;
+  display: none;
+  height: 38%;
+  border-radius: 28% 28% 46% 46%;
+  background: repeating-linear-gradient(180deg, #e6f4fb 0 5px, #c6e3f1 5px 6.5px);
+  box-shadow: 0 1px 3px rgba(11, 52, 66, 0.3);
+}
+
+.elf__mask::before {
+  content: "";
+  position: absolute;
+  top: 18%;
+  left: -40%;
+  right: -40%;
+  height: 2px;
+  background: #9cc6da;
+}
+
+.elf.has-mask .elf__mask {
+  display: block;
+}
+
+/* Believes a rumour */
+.elf.is-misinformed .elf__face {
+  border-color: #b57edc;
+  box-shadow: 0 0 0 3px rgba(142, 68, 173, 0.35), 0 0 16px rgba(142, 68, 173, 0.7);
+}
+
+/* Dizzy stars */
+.elf__stars {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 5;
+  display: none;
+  width: 90px;
+  margin-left: -45px;
+  font-size: 15px;
+  letter-spacing: 6px;
+  text-align: center;
+  color: var(--gold);
+  text-shadow: 0 0 4px rgba(255, 255, 255, 0.9);
+}
+
+.elf.is-dizzy .elf__stars {
+  display: block;
+  animation: stars 0.9s linear infinite;
+}
+
+@keyframes stars {
+  from {
+    transform: rotateY(0deg) translateY(-4px);
+  }
+  to {
+    transform: rotateY(360deg) translateY(-4px);
+  }
+}
+
+/* Speech bubbles live in the world layer; elves.js moves them every frame:
+   they rise slowly, fade out, and older ones make room above newer ones. */
+.bubble {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 66;
+  width: max-content;
+  max-width: 210px;
+  padding: 0.45em 0.8em;
+  border-radius: 1em;
+  font-family: var(--sans);
+  font-size: 13.5px;
+  line-height: 1.3;
+  text-align: center;
+  color: var(--navy);
+  background: #fff;
+  box-shadow: 0 4px 12px rgba(11, 52, 66, 0.2);
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: var(--tail, 50%) 100%;
+  will-change: transform, opacity;
+}
+
+.bubble::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: var(--tail, 50%);
+  margin-left: -0.45em;
+  border: 0.45em solid transparent;
+  border-top-color: #fff;
+  opacity: var(--tail-o, 1);
+  transition: opacity 0.3s ease;
+}
+
+.bubble strong {
+  color: var(--orange);
+}
+
+@media (max-width: 599px) {
+  .bubble {
+    max-width: 170px;
+    font-size: 12.5px;
+  }
+}
+
+/* ---- Elf animations ---- */
+.elf.is-idle .elf__figure {
+  animation: breathe 2.6s ease-in-out infinite;
+}
+
+@keyframes breathe {
   0%,
   100% {
-    transform: translateY(0px) rotate(0deg);
+    transform: scaleY(1);
   }
   50% {
-    transform: translateY(-10px) rotate(180deg);
+    transform: scaleY(1.015);
+  }
+}
+
+/* walking & running */
+.elf.is-walk .elf__leg--l,
+.elf.is-run .elf__leg--l,
+.elf.is-conga .elf__leg--l {
+  animation: legSwing 0.36s ease-in-out infinite alternate;
+}
+
+.elf.is-walk .elf__leg--r,
+.elf.is-run .elf__leg--r,
+.elf.is-conga .elf__leg--r {
+  animation: legSwing 0.36s ease-in-out infinite alternate-reverse;
+}
+
+.elf.is-walk .elf__arm--back {
+  animation: armSwingBack 0.36s ease-in-out infinite alternate;
+}
+
+.elf.is-walk .elf__arm--front {
+  animation: armSwingFront 0.36s ease-in-out infinite alternate;
+}
+
+.elf.is-run .elf__leg--l,
+.elf.is-run .elf__leg--r {
+  animation-duration: 0.2s;
+}
+
+.elf.is-run .elf__arm--back {
+  transform: rotate(-50deg);
+}
+
+.elf.is-run .elf__arm--front {
+  transform: rotate(-60deg);
+}
+
+.elf.is-run .elf__figure {
+  transform: rotate(7deg);
+}
+
+.elf--left.is-run .elf__figure {
+  transform: rotate(-7deg);
+}
+
+@keyframes legSwing {
+  from {
+    transform: rotate(-22deg);
+  }
+  to {
+    transform: rotate(22deg);
+  }
+}
+
+@keyframes armSwingBack {
+  from {
+    transform: rotate(30deg);
+  }
+  to {
+    transform: rotate(-10deg);
+  }
+}
+
+@keyframes armSwingFront {
+  from {
+    transform: rotate(10deg);
+  }
+  to {
+    transform: rotate(-30deg);
+  }
+}
+
+/* conga: hands forward, hips swaying */
+.elf.is-conga .elf__arm--back,
+.elf.is-conga .elf__arm--front {
+  transform: rotate(-80deg);
+}
+
+.elf.is-conga .elf__figure {
+  animation: sway 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes sway {
+  from {
+    transform: rotate(-6deg);
+  }
+  to {
+    transform: rotate(6deg);
+  }
+}
+
+/* dancing */
+.elf.is-dance .elf__figure {
+  animation: danceMove 0.5s ease-in-out infinite;
+}
+
+.elf.is-dance .elf__arm--back {
+  animation: armUpBack 0.5s ease-in-out infinite alternate;
+}
+
+.elf.is-dance .elf__arm--front {
+  animation: armUpFront 0.5s ease-in-out infinite alternate-reverse;
+}
+
+.elf.is-dance .elf__leg--l {
+  animation: legSwing 0.25s ease-in-out infinite alternate;
+}
+
+@keyframes danceMove {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-8deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(8deg);
+  }
+}
+
+@keyframes armUpBack {
+  from {
+    transform: rotate(150deg);
+  }
+  to {
+    transform: rotate(40deg);
+  }
+}
+
+@keyframes armUpFront {
+  from {
+    transform: rotate(-150deg);
+  }
+  to {
+    transform: rotate(-40deg);
+  }
+}
+
+/* cheering */
+.elf.is-cheer .elf__arm--back {
+  transform: rotate(155deg);
+}
+
+.elf.is-cheer .elf__arm--front {
+  transform: rotate(-155deg);
+}
+
+.elf.is-cheer .elf__figure {
+  animation: cheer 0.3s ease-in-out infinite alternate;
+}
+
+@keyframes cheer {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(1.04);
+  }
+}
+
+/* waving */
+.elf.is-wave .elf__arm--front {
+  animation: wave 0.32s ease-in-out infinite alternate;
+}
+
+@keyframes wave {
+  from {
+    transform: rotate(-165deg);
+  }
+  to {
+    transform: rotate(-120deg);
+  }
+}
+
+/* talking */
+.elf.is-talk .elf__figure {
+  animation: talk 0.28s ease-in-out infinite alternate;
+}
+
+.elf.is-talk .elf__arm--front {
+  transform: rotate(-55deg);
+}
+
+@keyframes talk {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-3px);
+  }
+}
+
+/* napping */
+.elf.is-sleep .elf__figure {
+  animation: snooze 2.4s ease-in-out infinite;
+}
+
+.elf.is-sleep .elf__arm--back,
+.elf.is-sleep .elf__arm--front {
+  transform: rotate(0deg);
+}
+
+@keyframes snooze {
+  0%,
+  100% {
+    transform: rotate(-9deg) scaleY(0.95);
+  }
+  50% {
+    transform: rotate(-11deg) scaleY(0.97);
+  }
+}
+
+/* building / unwrapping */
+.elf.is-work .elf__figure {
+  animation: work 0.42s ease-in-out infinite alternate;
+}
+
+.elf.is-work .elf__arm--back,
+.elf.is-work .elf__arm--front {
+  animation: workArms 0.42s ease-in-out infinite alternate;
+}
+
+@keyframes work {
+  from {
+    transform: scaleY(0.9);
+  }
+  to {
+    transform: scaleY(0.97);
+  }
+}
+
+@keyframes workArms {
+  from {
+    transform: rotate(-40deg);
+  }
+  to {
+    transform: rotate(-85deg);
+  }
+}
+
+/* scooping a snowball, then throwing */
+.elf.is-crouch .elf__figure {
+  transform: scaleY(0.86);
+}
+
+.elf.is-crouch .elf__arm--front {
+  transform: rotate(-25deg);
+}
+
+.elf.is-throw .elf__arm--front {
+  animation: throw 0.3s ease-out forwards;
+}
+
+@keyframes throw {
+  0% {
+    transform: rotate(-25deg);
+  }
+  40% {
+    transform: rotate(-175deg);
+  }
+  100% {
+    transform: rotate(-50deg);
+  }
+}
+
+/* getting hit */
+.elf.is-hit .elf__figure {
+  animation: hit 0.12s ease-in-out 5 alternate;
+}
+
+.elf.is-hit .elf__arm--back {
+  transform: rotate(120deg);
+}
+
+.elf.is-hit .elf__arm--front {
+  transform: rotate(-120deg);
+}
+
+@keyframes hit {
+  from {
+    transform: translateX(-4px) rotate(-6deg);
+  }
+  to {
+    transform: translateX(4px) rotate(6deg);
+  }
+}
+
+/* dizzy after being thrown */
+.elf.is-dizzy .elf__figure {
+  animation: wobble 0.8s ease-in-out infinite;
+}
+
+@keyframes wobble {
+  0%,
+  100% {
+    transform: rotate(-8deg);
+  }
+  50% {
+    transform: rotate(8deg);
+  }
+}
+
+/* dangling from the pointer */
+.elf.is-dangle .elf__arm--back,
+.elf.is-flying .elf__arm--back {
+  transform: rotate(160deg);
+}
+
+.elf.is-dangle .elf__arm--front,
+.elf.is-flying .elf__arm--front {
+  transform: rotate(-160deg);
+}
+
+.elf.is-dangle .elf__leg--l {
+  animation: legSwing 0.14s linear infinite alternate;
+}
+
+.elf.is-dangle .elf__leg--r {
+  animation: legSwing 0.14s linear infinite alternate-reverse;
+}
+
+/* shaking off snow */
+.elf.is-shiver .elf__figure {
+  animation: shiver 0.16s ease-in-out infinite alternate;
+}
+
+@keyframes shiver {
+  from {
+    transform: translateX(-1.5px) rotate(-1deg);
+  }
+  to {
+    transform: translateX(1.5px) rotate(1deg);
   }
 }
 
 /* ===================================
-   Audio Controls
+   Props: floaters, snowballs, gifts, snowman, sleigh
    =================================== */
 
-.audio-controls {
-  margin-top: 2rem;
-  text-align: center;
+.floater {
+  position: absolute;
+  z-index: 70;
+  font-size: 20px;
+  line-height: 1;
+  pointer-events: none;
+  white-space: nowrap;
+  animation: floatUp 1.6s ease-out forwards;
 }
 
-.audio-button {
-  background: linear-gradient(135deg, var(--primary-red), var(--primary-green));
-  color: var(--text-light);
-  border: none;
-  border-radius: 50px;
-  padding: 1rem 2rem;
-  font-size: 1.1rem;
-  font-weight: bold;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
-  transition: all 0.3s ease;
+.floater--big {
+  font-size: 30px;
 }
 
-.audio-button:hover:not(.disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+.floater--z {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 700;
+  font-size: 18px;
+  color: var(--navy);
+  animation-duration: 2.2s;
 }
 
-.audio-button:active:not(.disabled) {
-  transform: translateY(0);
+.floater--santa {
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 2px 6px rgba(11, 52, 66, 0.6);
 }
 
-.audio-button.disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+.floater--sparkle {
+  font-size: 14px;
+  color: var(--gold);
+  text-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
+  animation: sparkle 1s ease-out forwards;
 }
 
-.play-icon {
-  font-size: 1.3rem;
+@keyframes floatUp {
+  from {
+    transform: translate(-50%, -50%) scale(0.6);
+    opacity: 0;
+  }
+  15% {
+    transform: translate(-50%, -70%) scale(1.05);
+    opacity: 1;
+  }
+  to {
+    transform: translate(-50%, -260%) scale(1);
+    opacity: 0;
+  }
 }
 
-/* ===================================
-   Footer
-   =================================== */
+@keyframes sparkle {
+  from {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: translate(-50%, 30%) scale(0.3);
+    opacity: 0;
+  }
+}
 
-.footer {
-  position: fixed;
-  bottom: 1rem;
+.snowball {
+  position: absolute;
   left: 0;
-  right: 0;
-  text-align: center;
-  z-index: 1;
+  top: 0;
+  z-index: 65;
+  width: calc(16px * var(--s, 1));
+  height: calc(16px * var(--s, 1));
+  margin: calc(-8px * var(--s, 1)) 0 0 calc(-8px * var(--s, 1));
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff 40%, #d5e3ec);
+  box-shadow: 0 2px 4px rgba(11, 52, 66, 0.3);
+  pointer-events: none;
 }
 
-.footer__text {
-  color: var(--text-light);
-  font-size: 0.9rem;
-  text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.5);
+.gift {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 30;
+  font-size: 32px;
+  line-height: 1;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 3px rgba(11, 52, 66, 0.3));
+}
+
+.snowman {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100px;
+  height: 150px;
+  transform-origin: 50px 150px;
+  pointer-events: none;
+}
+
+.snowman__inner {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 100%;
+}
+
+.snowman.is-melting .snowman__inner {
+  animation: melt 4s ease-in forwards;
+}
+
+@keyframes melt {
+  to {
+    transform: scale(1.25, 0.05);
+    opacity: 0;
+  }
+}
+
+.snowman__ball,
+.snowman__hat,
+.snowman__scarf {
+  position: absolute;
+  display: block;
+  transform: scale(0);
+  transform-origin: 50% 100%;
+  transition: transform 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.snowman__ball {
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff 0%, #eef4f8 55%, #c4d6e2 100%);
+  box-shadow: 0 2px 4px rgba(11, 52, 66, 0.15);
+}
+
+.snowman__ball--1 {
+  left: 14px;
+  bottom: 0;
+  width: 72px;
+  height: 64px;
+}
+
+.snowman__ball--2 {
+  left: 23px;
+  bottom: 52px;
+  width: 54px;
+  height: 50px;
+}
+
+.snowman__ball--3 {
+  left: 30px;
+  bottom: 94px;
+  width: 40px;
+  height: 38px;
+}
+
+.snowman__button,
+.snowman__eye {
+  position: absolute;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 50%;
+  background: #23303a;
+}
+
+.snowman__button:nth-child(1) {
+  top: 14px;
+}
+
+.snowman__button:nth-child(2) {
+  top: 28px;
+}
+
+.snowman__eye {
+  top: 12px;
+  width: 5px;
+  height: 5px;
+}
+
+.snowman__eye:nth-child(1) {
+  margin-left: -9px;
+}
+
+.snowman__eye:nth-child(2) {
+  margin-left: 4px;
+}
+
+.snowman__nose {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border-top: 3px solid transparent;
+  border-bottom: 3px solid transparent;
+  border-left: 14px solid var(--orange);
+}
+
+.snowman__hat {
+  left: 33px;
+  bottom: 126px;
+  width: 34px;
+  height: 24px;
+  border-radius: 3px 3px 0 0;
+  background: #23303a;
+  box-shadow: inset 0 -5px 0 var(--red);
+}
+
+.snowman__hat::after {
+  content: "";
+  position: absolute;
+  left: -7px;
+  right: -7px;
+  bottom: -3px;
+  height: 5px;
+  border-radius: 3px;
+  background: #23303a;
+}
+
+.snowman__scarf {
+  left: 29px;
+  bottom: 92px;
+  width: 42px;
+  height: 9px;
+  border-radius: 5px;
+  background: var(--red);
+}
+
+.snowman__scarf::after {
+  content: "";
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  width: 9px;
+  height: 20px;
+  border-radius: 3px;
+  background: var(--red);
+  transform: rotate(-12deg);
+}
+
+.snowman.stage-1 .snowman__ball--1,
+.snowman.stage-2 .snowman__ball--2,
+.snowman.stage-3 .snowman__ball--3,
+.snowman.stage-4 .snowman__hat,
+.snowman.stage-4 .snowman__scarf {
+  transform: scale(1);
+}
+
+.sleigh {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 40;
+  width: 220px;
+  height: 70px;
+  padding: 0;
+  border: 0;
+  background: none;
+  transform-origin: 110px 35px;
+  cursor: pointer;
+  pointer-events: auto;
+  filter: drop-shadow(0 4px 6px rgba(11, 52, 66, 0.3));
+}
+
+.sleigh svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.sleigh--left svg {
+  transform: scaleX(-1);
+}
+
+.sleigh__reindeer {
+  fill: #6b4426;
+  stroke: #6b4426;
+}
+
+.sleigh__legs {
+  animation: gallop 0.3s ease-in-out infinite alternate;
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+
+@keyframes gallop {
+  from {
+    transform: skewX(-18deg);
+  }
+  to {
+    transform: skewX(18deg);
+  }
+}
+
+.sleigh__nose {
+  fill: #ff2b2b;
+  stroke: none;
+  filter: drop-shadow(0 0 3px #ff6b6b);
+}
+
+.sleigh__reins,
+.sleigh__runner {
+  stroke: var(--gold);
+}
+
+/* AI detection box (search and rescue scene) */
+.ai-box {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 40;
+  border: 2.5px solid #ff3b30;
+  border-radius: 8px;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.75), 0 0 18px rgba(255, 59, 48, 0.55);
+  pointer-events: none;
+  animation: aiPulse 0.8s ease-in-out infinite alternate;
+}
+
+.ai-box__label {
+  position: absolute;
+  left: -2.5px;
+  bottom: 100%;
+  padding: 3px 7px;
+  border-radius: 5px 5px 5px 0;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  color: #fff;
+  background: #ff3b30;
+}
+
+.ai-box__label::before {
+  content: "AI · ";
   opacity: 0.8;
 }
 
+@keyframes aiPulse {
+  from {
+    opacity: 0.65;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Flood water (evacuation drill) */
+.flood {
+  position: absolute;
+  bottom: 0;
+  z-index: 24;
+  width: 48%;
+  height: 0;
+  opacity: 0;
+  background: linear-gradient(180deg, rgba(110, 185, 230, 0.7), rgba(28, 98, 150, 0.85));
+  pointer-events: none;
+  transition: height 3s ease-in-out, opacity 1.5s ease;
+}
+
+.flood::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -9px;
+  height: 10px;
+  background: radial-gradient(ellipse at 50% 100%, rgba(110, 185, 230, 0.7) 68%, transparent 70%) 0 0 / 36px 10px repeat-x;
+  animation: waves 2.4s linear infinite;
+}
+
+.flood--left {
+  left: 0;
+  -webkit-mask-image: linear-gradient(to right, #000 75%, transparent);
+  mask-image: linear-gradient(to right, #000 75%, transparent);
+}
+
+.flood--right {
+  right: 0;
+  -webkit-mask-image: linear-gradient(to left, #000 75%, transparent);
+  mask-image: linear-gradient(to left, #000 75%, transparent);
+}
+
+.flood.is-up {
+  opacity: 1;
+}
+
+.flood.is-gone {
+  opacity: 0;
+}
+
+@keyframes waves {
+  to {
+    background-position: 36px 0;
+  }
+}
+
+/* Sky visitors: birds, drones, shooting stars */
+.bird,
+.drone,
+.shooting-star {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+.bird {
+  z-index: 35;
+  width: 24px;
+  height: 10px;
+}
+
+.bird svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform-origin: 50% 70%;
+  animation: flap 0.32s ease-in-out infinite alternate;
+}
+
+.bird path {
+  fill: none;
+  stroke: #2b3a44;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@keyframes flap {
+  to {
+    transform: scaleY(-0.5);
+  }
+}
+
+.drone {
+  z-index: 38;
+  width: 64px;
+  height: 30px;
+  filter: drop-shadow(0 3px 4px rgba(11, 52, 66, 0.3));
+}
+
+.drone svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.drone__frame {
+  fill: none;
+  stroke: #3b4a54;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.drone__body {
+  fill: #3b4a54;
+}
+
+.drone__cam {
+  fill: #1e272e;
+}
+
+.drone__rotor {
+  fill: rgba(60, 75, 85, 0.55);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rotor 0.08s linear infinite alternate;
+}
+
+.drone__led {
+  fill: #ff3b30;
+  animation: blink 1s step-end infinite;
+}
+
+@keyframes rotor {
+  to {
+    transform: scaleX(0.25);
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.15;
+  }
+}
+
+/* The tail; its right end is the head, which follows the path */
+.shooting-star {
+  z-index: 36;
+  width: 110px;
+  height: 2px;
+  margin: -1px 0 0 -110px;
+  border-radius: 2px;
+  transform-origin: 100% 50%;
+  background: linear-gradient(90deg, rgba(245, 183, 0, 0), rgba(255, 214, 90, 0.95));
+  opacity: 0;
+}
+
+.shooting-star::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  right: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff8d6;
+  box-shadow: 0 0 10px 3px rgba(255, 200, 60, 0.9);
+}
+
+/* NH90 SAR helicopter and its winch cable */
+.heli {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 58;
+  width: 180px;
+  height: 70px;
+  transition: rotate 0.3s ease;
+  filter: drop-shadow(0 5px 6px rgba(11, 52, 66, 0.35));
+  pointer-events: none;
+}
+
+.heli svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.heli__body {
+  fill: #7d8b94;
+}
+
+.heli__glass {
+  fill: #bfe3f2;
+}
+
+.heli__door {
+  fill: #2b363d;
+}
+
+.heli__band {
+  fill: #e3600f;
+}
+
+.heli__text {
+  font: 700 6.5px/1 var(--sans);
+  letter-spacing: 1px;
+  fill: #fff;
+}
+
+.heli__winch {
+  fill: none;
+  stroke: #4a565d;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.heli__wheel {
+  fill: #23303a;
+}
+
+.heli__rotor {
+  fill: rgba(43, 54, 61, 0.55);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rotor 0.07s linear infinite alternate;
+}
+
+.heli__tail {
+  fill: rgba(43, 54, 61, 0.4);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tailRotor 0.1s linear infinite;
+}
+
+@keyframes tailRotor {
+  50% {
+    transform: scaleY(0.2);
+  }
+}
+
+/* DGzRS rescue boat */
+.boat {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 26;
+  width: 140px;
+  height: 60px;
+  filter: drop-shadow(0 3px 4px rgba(11, 52, 66, 0.3));
+  pointer-events: none;
+}
+
+.boat svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.boat__hull {
+  fill: #f4f6f7;
+}
+
+.boat__stripe {
+  fill: #c8102e;
+}
+
+.boat__cabin {
+  fill: #e3600f;
+}
+
+.boat__glass {
+  fill: #bfe3f2;
+}
+
+.boat__mast {
+  fill: #4a565d;
+}
+
+.boat__light {
+  fill: #3b82f6;
+  animation: blink 0.8s step-end infinite;
+}
+
+.boat__text {
+  font: 700 5.5px/1 var(--sans);
+  letter-spacing: 0.6px;
+  fill: #fff;
+}
+
+.winch-cable {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 57;
+  width: 2px;
+  margin-left: -1px;
+  background: #3a464d;
+  pointer-events: none;
+}
+
+/* A fly agaric popping out of the snow */
+.mushroom {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 30px;
+  height: 30px;
+  transform-origin: 50% 100%;
+  pointer-events: none;
+}
+
+/* Snow mound around the stem: rises as --snow goes from 0 to 1 */
+.mushroom::after {
+  content: "";
+  position: absolute;
+  left: calc(-4px - var(--snow, 0) * 3px);
+  bottom: -3px;
+  z-index: 1;
+  width: calc(38px + var(--snow, 0) * 6px);
+  height: calc(8px + var(--snow, 0) * 12px);
+  border-radius: 50% 50% 45% 45% / 70% 70% 30% 30%;
+  background: #fff;
+  box-shadow: inset 0 -2px 0 rgba(150, 185, 205, 0.45);
+}
+
+/* Snow cap on the mushroom */
+.mushroom__cap::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - 4px);
+  width: calc(14px + var(--snow, 0) * 18px);
+  height: calc(var(--snow, 0) * 11px);
+  border-radius: 50% 50% 35% 35% / 80% 80% 20% 20%;
+  transform: translateX(-50%);
+  background: #fff;
+  box-shadow: inset 0 -2px 0 rgba(150, 185, 205, 0.4);
+  opacity: min(1, calc(var(--snow, 0) * 8));
+}
+
+.mushroom__inner {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 100%;
+  animation: mushroomGrow 1.2s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+
+.mushroom__stem {
+  position: absolute;
+  left: 10px;
+  bottom: 0;
+  width: 10px;
+  height: 15px;
+  border-radius: 4px 4px 3px 3px;
+  background: linear-gradient(90deg, #ebe4d6, #fff, #e3dccd);
+}
+
+.mushroom__cap {
+  position: absolute;
+  left: 1px;
+  bottom: 12px;
+  width: 28px;
+  height: 15px;
+  border-radius: 15px 15px 4px 4px;
+  background:
+    radial-gradient(circle at 28% 45%, #fff 0 2px, transparent 2.6px),
+    radial-gradient(circle at 60% 28%, #fff 0 2.3px, transparent 2.9px),
+    radial-gradient(circle at 82% 62%, #fff 0 1.7px, transparent 2.3px),
+    radial-gradient(circle at 46% 72%, #fff 0 1.5px, transparent 2.1px),
+    linear-gradient(#e0262b, #b5161c);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.15);
+}
+
+.mushroom.is-hiding .mushroom__inner {
+  animation: mushroomHide 1.8s ease-in forwards;
+}
+
+@keyframes mushroomGrow {
+  from {
+    transform: scale(0);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes mushroomHide {
+  to {
+    transform: scale(0.3, 0);
+    opacity: 0;
+  }
+}
+
+.photo-flash {
+  position: absolute;
+  z-index: 45;
+  width: 90px;
+  height: 90px;
+  margin: -45px 0 0 -45px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 20%, rgba(255, 255, 255, 0.7) 40%, transparent 70%);
+  pointer-events: none;
+  animation: photoFlash 0.5s ease-out forwards;
+}
+
+@keyframes photoFlash {
+  from {
+    opacity: 1;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+/* Admin panel (?admin) */
+.admin {
+  position: fixed;
+  top: 76px;
+  right: 12px;
+  z-index: 31;
+  width: 240px;
+  max-width: calc(100vw - 24px);
+  padding: 10px 12px;
+  border-radius: 14px;
+  font-family: var(--sans);
+  font-size: 13px;
+  color: var(--navy);
+  background: rgba(255, 253, 248, 0.94);
+  box-shadow: 0 8px 24px -10px rgba(11, 52, 66, 0.45);
+}
+
+.admin summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.admin__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.admin__grid button {
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #fff;
+  background: var(--navy);
+  cursor: pointer;
+}
+
+.admin__grid button:hover {
+  background: var(--orange);
+}
+
+.admin__auto {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.admin__status {
+  min-height: 1.3em;
+  margin-top: 6px;
+  font-size: 12px;
+  color: #5b6d77;
+}
+
 /* ===================================
-   Responsive Design
+   Responsive
    =================================== */
 
-@media (max-width: 768px) {
+@media (max-width: 999px) {
+  :root {
+    --ground: 125px;
+  }
+}
+
+@media (max-width: 599px) {
+  :root {
+    --ground: 105px;
+  }
+
+  .logo {
+    top: 10px;
+    left: 10px;
+    padding: 6px 9px;
+  }
+
+  .logo img {
+    width: 96px;
+  }
+
+  .music-toggle {
+    top: 10px;
+    right: 10px;
+    width: 44px;
+    height: 44px;
+  }
+
+  .stage {
+    padding: 4.5rem 0.75rem calc(var(--ground) + 1rem);
+  }
+
   .card {
-    padding: 2rem 1.5rem;
-    margin: 1rem;
-  }
-
-  .card__title {
-    font-size: 2.2rem;
-  }
-
-  .card__subtitle {
-    font-size: 1.1rem;
+    padding: 2.4rem 1.4rem 1.4rem;
+    border-radius: 18px;
   }
 
   .card__message {
-    font-size: 1rem;
-  }
-
-  .audio-button {
-    padding: 0.8rem 1.5rem;
-    font-size: 1rem;
-  }
-}
-
-@media (max-width: 480px) {
-  .card {
-    padding: 1.5rem 1rem;
-  }
-
-  .card__title {
-    font-size: 1.8rem;
-    letter-spacing: 1px;
-  }
-
-  .card__subtitle {
-    font-size: 1rem;
-  }
-
-  .card__decoration {
-    font-size: 1.5rem;
-    gap: 1.5rem;
+    font-size: 1.02rem;
+    line-height: 1.65;
   }
 }
 
 /* ===================================
-   Accessibility
+   Accessibility & print
    =================================== */
 
-/* Respect user's motion preferences */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -376,330 +2198,30 @@ body.loaded {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
   }
 }
 
-/* Focus styles for keyboard navigation */
-.audio-button:focus {
-  outline: 3px solid var(--primary-gold);
-  outline-offset: 3px;
-}
-
-/* High contrast mode support */
-@media (prefers-contrast: high) {
+@media (prefers-contrast: more) {
   .card {
-    border: 3px solid var(--text-dark);
+    box-shadow: inset 0 0 0 2px var(--ink);
   }
 }
-
-/* ===================================
-   Dancing Elves
-   =================================== */
-
-.elves-container {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 0;
-  overflow: hidden;
-}
-
-.elf {
-  position: absolute;
-  width: 160px;
-  height: 240px;
-  animation: dance linear infinite;
-  will-change: transform;
-}
-
-/* Dancing animation - moves around in circles */
-@keyframes dance {
-  0% {
-    transform: translate(0, 0) rotate(0deg) scale(1);
-  }
-  25% {
-    transform: translate(150px, -100px) rotate(10deg) scale(1.1);
-  }
-  50% {
-    transform: translate(200px, 50px) rotate(-10deg) scale(0.9);
-  }
-  75% {
-    transform: translate(-100px, 100px) rotate(15deg) scale(1.05);
-  }
-  100% {
-    transform: translate(0, 0) rotate(0deg) scale(1);
-  }
-}
-
-/* Elf body structure */
-.elf__body {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.3));
-}
-
-/* Elf hat */
-.elf__hat {
-  width: 50px;
-  height: 40px;
-  background: linear-gradient(135deg, var(--primary-red), #a01828);
-  border-radius: 50% 50% 0 0;
-  position: relative;
-  margin-bottom: -10px;
-  z-index: 2;
-  animation: wiggle 0.5s ease-in-out infinite;
-}
-
-.elf__hat::after {
-  content: "";
-  position: absolute;
-  bottom: -5px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 15px;
-  height: 15px;
-  background: white;
-  border-radius: 50%;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-}
-
-/* Hat tip */
-.elf__hat::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 20px;
-  height: 20px;
-  background: var(--primary-red);
-  border-radius: 50%;
-  transform: translate(10px, -10px);
-}
-
-@keyframes wiggle {
-  0%,
-  100% {
-    transform: rotate(-3deg);
-  }
-  50% {
-    transform: rotate(3deg);
-  }
-}
-
-/* Face with photo */
-.elf__face {
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  background: #ffd4a3;
-  border: 3px solid var(--primary-gold);
-  overflow: hidden;
-  position: relative;
-  z-index: 1;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-}
-
-.elf__photo {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-}
-
-/* Elf body/torso */
-.elf__body-main {
-  width: 50px;
-  height: 40px;
-  background: linear-gradient(135deg, var(--primary-green), #0a5a2f);
-  border-radius: 0 0 10px 10px;
-  margin-top: -5px;
-  position: relative;
-  z-index: 0;
-  animation: bounce 0.6s ease-in-out infinite;
-}
-
-/* Gold buttons */
-.elf__body-main::before {
-  content: "";
-  position: absolute;
-  top: 8px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 8px;
-  height: 8px;
-  background: var(--primary-gold);
-  border-radius: 50%;
-  box-shadow: 0 15px 0 var(--primary-gold);
-}
-
-@keyframes bounce {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-3px);
-  }
-}
-
-/* Legs container */
-.elf__legs {
-  display: flex;
-  gap: 10px;
-  margin-top: -5px;
-}
-
-.elf__leg {
-  width: 15px;
-  height: 30px;
-  background: linear-gradient(to bottom, var(--primary-green), #0a5a2f);
-  border-radius: 0 0 8px 8px;
-  position: relative;
-}
-
-/* Shoes */
-.elf__leg::after {
-  content: "";
-  position: absolute;
-  bottom: -8px;
-  left: 0;
-  width: 20px;
-  height: 12px;
-  background: var(--primary-red);
-  border-radius: 50% 0 0 50%;
-  border: 2px solid var(--primary-gold);
-}
-
-/* Alternating leg animation */
-.elf__leg--left {
-  animation: kickLeft 0.4s ease-in-out infinite;
-}
-
-.elf__leg--right {
-  animation: kickRight 0.4s ease-in-out infinite;
-  animation-delay: 0.2s;
-}
-
-@keyframes kickLeft {
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
-  50% {
-    transform: rotate(-15deg);
-  }
-}
-
-@keyframes kickRight {
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
-  50% {
-    transform: rotate(15deg);
-  }
-}
-
-/* Responsive sizing for smaller screens */
-@media (max-width: 768px) {
-  .elf {
-    width: 60px;
-    height: 90px;
-  }
-
-  .elf__hat {
-    width: 40px;
-    height: 30px;
-  }
-
-  .elf__face {
-    width: 45px;
-    height: 45px;
-  }
-
-  .elf__body-main {
-    width: 40px;
-    height: 30px;
-  }
-}
-
-/* ===================================
-   Snow Fountain (Mouse Cursor Effect)
-   =================================== */
-
-.snow-fountain {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 10;
-  overflow: hidden;
-}
-
-.snow-particle {
-  position: absolute;
-  background: white;
-  border-radius: 50%;
-  pointer-events: none;
-  box-shadow: 0 0 10px rgba(255, 255, 255, 0.8),
-    0 0 20px rgba(255, 255, 255, 0.4);
-  animation: snowFountainFall linear forwards;
-}
-
-/* Snowflake animation with gravity effect */
-@keyframes snowFountainFall {
-  0% {
-    transform: translate(0, 0) rotate(0deg);
-    opacity: 1;
-  }
-  50% {
-    opacity: 1;
-  }
-  100% {
-    /* Use CSS custom properties set by JavaScript */
-    transform: translate(calc(var(--vx) * 1), calc(var(--vy) * 1 + 200px))
-      rotate(var(--rotation));
-    opacity: 0;
-  }
-}
-
-/* Reduce motion for accessibility */
-@media (prefers-reduced-motion: reduce) {
-  .snow-particle {
-    animation: none;
-    display: none;
-  }
-}
-
-/* ===================================
-   Print Styles
-   =================================== */
 
 @media print {
-  .background-container,
-  .audio-controls,
-  .footer,
-  .elves-container,
-  .snow-fountain {
-    display: none;
+  .background,
+  .snow,
+  .world,
+  .intro,
+  .music-toggle {
+    display: none !important;
   }
 
-  body {
-    background: white;
-  }
-
-  .card {
+  .card,
+  .card > * {
+    opacity: 1 !important;
+    transform: none !important;
     box-shadow: none;
-    border: 2px solid var(--text-dark);
-    page-break-inside: avoid;
+    border: 1px solid var(--ink);
   }
 }

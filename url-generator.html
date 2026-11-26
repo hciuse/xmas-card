@@ -1,11 +1,21 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="de">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Christmas Card URL Generator</title>
-    <script src="config.js"></script>
+    <meta name="robots" content="noindex" />
+    <title>Kartenlinks erstellen</title>
     <style>
+      :root {
+        --navy: #0b3442;
+        --orange: #e3600f;
+        --red: #a3122f;
+        --paper: #fffdf8;
+        --line: #e4dccd;
+        --muted: #5b6d77;
+        --bg: #eef3f5;
+      }
+
       * {
         margin: 0;
         padding: 0;
@@ -13,406 +23,389 @@
       }
 
       body {
-        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        color: var(--navy);
+        background: var(--bg);
         min-height: 100vh;
-        padding: 20px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        padding: 24px 16px 48px;
       }
 
-      .container {
-        background: white;
-        border-radius: 16px;
-        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-        max-width: 800px;
-        width: 100%;
-        padding: 40px;
+      .layout {
+        max-width: 1180px;
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 24px;
+        align-items: start;
+      }
+
+      header {
+        grid-column: 1 / -1;
       }
 
       h1 {
-        color: #333;
-        margin-bottom: 10px;
-        font-size: 28px;
+        font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+        font-size: 2rem;
+        color: var(--red);
       }
 
-      .subtitle {
-        color: #666;
-        margin-bottom: 30px;
-        font-size: 14px;
+      header p {
+        margin-top: 6px;
+        color: var(--muted);
+        max-width: 60ch;
+        line-height: 1.5;
       }
 
-      .form-group {
-        margin-bottom: 25px;
+      .panel {
+        background: var(--paper);
+        border-radius: 16px;
+        padding: 24px;
+        box-shadow: 0 10px 30px -15px rgba(11, 52, 66, 0.35);
+      }
+
+      h2 {
+        font-size: 0.8rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--orange);
+        margin-bottom: 14px;
+      }
+
+      .field {
+        margin-bottom: 16px;
       }
 
       label {
         display: block;
-        margin-bottom: 8px;
-        color: #333;
         font-weight: 600;
-        font-size: 14px;
+        font-size: 0.9rem;
+        margin-bottom: 6px;
+      }
+
+      .hint {
+        font-size: 0.8rem;
+        color: var(--muted);
+        margin-top: 4px;
       }
 
       input,
-      textarea {
+      textarea,
+      select {
         width: 100%;
-        padding: 12px;
-        border: 2px solid #e0e0e0;
-        border-radius: 8px;
-        font-size: 14px;
-        font-family: inherit;
-        transition: border-color 0.3s;
-      }
-
-      input:focus,
-      textarea:focus {
-        outline: none;
-        border-color: #667eea;
+        padding: 10px 12px;
+        border: 1.5px solid var(--line);
+        border-radius: 10px;
+        font: inherit;
+        font-size: 0.95rem;
+        color: inherit;
+        background: #fff;
       }
 
       textarea {
         resize: vertical;
-        min-height: 100px;
+        min-height: 96px;
+        line-height: 1.45;
       }
 
-      .hint {
-        font-size: 12px;
-        color: #999;
-        margin-top: 5px;
-        font-style: italic;
+      input:focus,
+      textarea:focus,
+      select:focus {
+        outline: none;
+        border-color: var(--orange);
+        box-shadow: 0 0 0 3px rgba(227, 96, 15, 0.15);
       }
 
-      .button-group {
-        display: flex;
-        gap: 10px;
-        margin-top: 30px;
+      .row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
       }
 
-      button {
-        flex: 1;
-        padding: 14px 24px;
-        border: none;
-        border-radius: 8px;
-        font-size: 16px;
-        font-weight: 600;
+      details {
+        margin: 8px 0 16px;
+        border-top: 1px solid var(--line);
+        padding-top: 14px;
+      }
+
+      summary {
         cursor: pointer;
-        transition: all 0.3s;
+        font-weight: 600;
+        margin-bottom: 12px;
       }
 
-      .btn-generate {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
+      .preview {
+        position: sticky;
+        top: 16px;
       }
 
-      .btn-generate:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+      .preview__frame {
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        border: 0;
+        border-radius: 12px;
+        background: #9fb8c4;
       }
 
-      .btn-reset {
-        background: #f0f0f0;
-        color: #333;
+      .links {
+        margin-top: 18px;
+        display: grid;
+        gap: 8px;
       }
 
-      .btn-reset:hover {
-        background: #e0e0e0;
+      .link {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        gap: 8px;
+        align-items: center;
+        padding: 10px 12px;
+        border: 1.5px solid var(--line);
+        border-radius: 10px;
+        background: #fff;
       }
 
-      .result-section {
-        margin-top: 30px;
-        padding: 20px;
-        background: #f8f9fa;
-        border-radius: 8px;
-        display: none;
+      .link__name {
+        font-weight: 600;
       }
 
-      .result-section.show {
+      .link__url {
         display: block;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.75rem;
+        color: var(--muted);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
 
-      .result-label {
+      button,
+      .button {
+        border: 0;
+        border-radius: 999px;
+        padding: 8px 14px;
+        font: inherit;
+        font-size: 0.85rem;
         font-weight: 600;
-        margin-bottom: 10px;
-        color: #333;
-      }
-
-      .url-box {
-        background: white;
-        padding: 15px;
-        border-radius: 8px;
-        word-break: break-all;
-        font-family: "Courier New", monospace;
-        font-size: 13px;
-        border: 2px solid #e0e0e0;
-        max-height: 150px;
-        overflow-y: auto;
-      }
-
-      .copy-button {
-        margin-top: 10px;
-        width: 100%;
-        background: #4caf50;
-        color: white;
-        padding: 12px;
-        border: none;
-        border-radius: 8px;
         cursor: pointer;
-        font-weight: 600;
-        transition: background 0.3s;
-      }
-
-      .copy-button:hover {
-        background: #45a049;
-      }
-
-      .copy-button.copied {
-        background: #2196f3;
-      }
-
-      .preview-button {
-        margin-top: 10px;
-        width: 100%;
-        background: #ff9800;
-        color: white;
-        padding: 12px;
-        border: none;
-        border-radius: 8px;
-        cursor: pointer;
-        font-weight: 600;
+        color: #fff;
+        background: var(--navy);
         text-decoration: none;
-        display: inline-block;
-        text-align: center;
-        transition: background 0.3s;
+        white-space: nowrap;
       }
 
-      .preview-button:hover {
-        background: #f57c00;
+      .button--ghost {
+        color: var(--navy);
+        background: #e8eef1;
       }
 
-      .info-box {
-        background: #e3f2fd;
-        border-left: 4px solid #2196f3;
-        padding: 15px;
-        margin-bottom: 30px;
-        border-radius: 4px;
+      button.is-copied {
+        background: #2f7d4f;
       }
 
-      .info-box p {
-        margin: 5px 0;
-        color: #1565c0;
-        font-size: 14px;
+      .actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 12px;
       }
 
-      @media (max-width: 600px) {
-        .container {
-          padding: 20px;
+      :focus-visible {
+        outline: 3px solid var(--orange);
+        outline-offset: 2px;
+      }
+
+      @media (max-width: 860px) {
+        .layout {
+          grid-template-columns: 1fr;
         }
 
-        h1 {
-          font-size: 24px;
-        }
-
-        .button-group {
-          flex-direction: column;
+        .preview {
+          position: static;
         }
       }
     </style>
   </head>
   <body>
-    <div class="container">
-      <h1>🎄 Christmas Card URL Generator</h1>
-      <p class="subtitle">
-        Create a personalized Christmas card link with encoded text
-      </p>
+    <div class="layout">
+      <header>
+        <h1>🎄 Kartenlinks erstellen</h1>
+        <p>
+          Namen eintragen, Texte bei Bedarf anpassen, Links kopieren. Der Text
+          steckt Base64-kodiert im Link, damit er in der Vorschau einer
+          E-Mail nicht schon zu lesen ist. Leere oder unveränderte Felder
+          übernehmen den Standardtext aus <code>config.js</code>.
+        </p>
+      </header>
 
-      <div class="info-box">
-        <p><strong>ℹ️ How it works:</strong></p>
-        <p>
-          Fill in the fields below to customize your Christmas card. The text
-          will be encoded (base64) so the recipient can't preview it in the URL.
-        </p>
-        <p>
-          You can customize the title, subtitle, main message, closing text
-          (e.g., "Love," or "Warmest regards,"), and signature!
-        </p>
-        <p>
-          Share the generated link, and they'll see your personalized message
-          when they open it!
-        </p>
-      </div>
+      <form class="panel" id="form" autocomplete="off">
+        <h2>Empfänger:innen</h2>
+        <div class="field">
+          <label for="recipients">Namen (eine Zeile pro Karte)</label>
+          <textarea id="recipients" placeholder="Anna&#10;Familie Schmidt&#10;Prof. Müller"></textarea>
+          <p class="hint">Erscheint auf dem Umschlag („Für Anna“). Leer lassen für einen allgemeinen Link.</p>
+        </div>
 
-      <form id="cardForm">
-        <div class="form-group">
-          <label for="title">Card Title</label>
-          <input type="text" id="title" placeholder="e.g., Merry Christmas!" />
-          <div class="hint">
-            Main greeting text (leave blank to use default)
+        <div class="field">
+          <label for="lang">Sprache</label>
+          <select id="lang">
+            <option value="de">Deutsch</option>
+            <option value="en">English</option>
+          </select>
+        </div>
+
+        <details>
+          <summary>Texte anpassen</summary>
+          <div class="field">
+            <label for="title">Überschrift</label>
+            <input id="title" />
           </div>
-        </div>
-
-        <div class="form-group">
-          <label for="subtitle">Subtitle</label>
-          <input
-            type="text"
-            id="subtitle"
-            placeholder="e.g., Wishing you joy and happiness"
-          />
-          <div class="hint">Subtitle text below the title</div>
-        </div>
-
-        <div class="form-group">
-          <label for="message">Main Message</label>
-          <textarea
-            id="message"
-            placeholder="Your personalized holiday message..."
-          ></textarea>
-          <div class="hint">The main body of your card</div>
-        </div>
-
-        <div class="form-group">
-          <label for="closing">Closing Text</label>
-          <input
-            type="text"
-            id="closing"
-            placeholder="e.g., With love and best wishes,"
-          />
-          <div class="hint">
-            Text before your signature (e.g., "Love,", "Warmest regards,")
+          <div class="field">
+            <label for="subtitle">Untertitel</label>
+            <input id="subtitle" />
+            <p class="hint"><code>{nextYear}</code> wird zum kommenden Jahr.</p>
           </div>
-        </div>
+          <div class="field">
+            <label for="message">Nachricht</label>
+            <textarea id="message" rows="5"></textarea>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="closing">Grußformel</label>
+              <input id="closing" />
+            </div>
+            <div class="field">
+              <label for="signature">Unterschrift</label>
+              <input id="signature" />
+            </div>
+          </div>
+          <button type="button" class="button--ghost" id="reset">Standardtexte wiederherstellen</button>
+        </details>
 
-        <div class="form-group">
-          <label for="signature">Signature (Your Name)</label>
-          <input type="text" id="signature" placeholder="e.g., John & Mary" />
-          <div class="hint">Who is the card from?</div>
-        </div>
-
-        <div class="button-group">
-          <button type="submit" class="btn-generate">🎁 Generate URL</button>
-          <button type="button" class="btn-reset" onclick="resetForm()">
-            🔄 Reset
-          </button>
+        <h2>Links</h2>
+        <div class="links" id="links" aria-live="polite"></div>
+        <div class="actions">
+          <button type="button" id="copyAll">Alle Links kopieren</button>
         </div>
       </form>
 
-      <div id="resultSection" class="result-section">
-        <div class="result-label">✅ Your personalized card URL:</div>
-        <div class="url-box" id="generatedURL"></div>
-        <button class="copy-button" onclick="copyURL()">
-          📋 Copy to Clipboard
-        </button>
-        <a href="#" target="_blank" id="previewLink" class="preview-button"
-          >👁️ Preview Card</a
-        >
-      </div>
+      <section class="panel preview" aria-label="Vorschau">
+        <h2>Vorschau</h2>
+        <iframe class="preview__frame" id="preview" title="Vorschau der Karte"></iframe>
+        <p class="hint">Zeigt den ersten Link. Klicke auf den Umschlag, um die Karte zu öffnen.</p>
+      </section>
     </div>
 
+    <script src="config.js"></script>
     <script>
-      // Encode UTF-8 text safely to base64
-      function encodeBase64Utf8(text) {
-        const bytes = new TextEncoder().encode(text);
-        const binary = Array.from(bytes, (b) => String.fromCharCode(b)).join(
-          ""
-        );
-        return btoa(binary);
-      }
+      /**
+       * Encodes an object as base64url JSON (UTF-8 safe, no padding).
+       * @param {Object} data
+       * @returns {string}
+       */
+      const encodeMessage = (data) => {
+        const bytes = new TextEncoder().encode(JSON.stringify(data));
+        const binary = Array.from(bytes, (b) => String.fromCharCode(b)).join("");
+        return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      };
 
-      const form = document.getElementById("cardForm");
-      const resultSection = document.getElementById("resultSection");
-      const generatedURLDiv = document.getElementById("generatedURL");
-      const previewLink = document.getElementById("previewLink");
+      const FIELDS = ["title", "subtitle", "message", "closing", "signature"];
+      const $ = (id) => document.getElementById(id);
+      const cardUrl = new URL("index.html", window.location.href);
 
-      // Initialize form with default values
-      function initializeForm() {
-        document.getElementById("title").value = DEFAULT_MESSAGES.title;
-        document.getElementById("subtitle").value = DEFAULT_MESSAGES.subtitle;
-        document.getElementById("message").value = DEFAULT_MESSAGES.message;
-        document.getElementById("closing").value = DEFAULT_MESSAGES.closing;
-        document.getElementById("signature").value = DEFAULT_MESSAGES.signature;
-      }
+      const fillDefaults = () => {
+        const defaults = CARD_CONFIG.messages[$("lang").value];
+        FIELDS.forEach((key) => {
+          $(key).value = defaults[key];
+        });
+      };
 
-      // Initialize on page load
-      window.addEventListener("load", initializeForm);
+      /** Builds the link for one recipient (only fields that differ from the defaults). */
+      const buildLink = (to) => {
+        const lang = $("lang").value;
+        const defaults = CARD_CONFIG.messages[lang];
+        const data = {};
+        if (to) data.to = to;
+        if (lang !== CARD_CONFIG.defaultLang) data.lang = lang;
+        FIELDS.forEach((key) => {
+          const value = $(key).value.trim();
+          if (value && value !== defaults[key]) data[key] = value;
+        });
+        const url = new URL(cardUrl);
+        if (Object.keys(data).length) url.searchParams.set("msg", encodeMessage(data));
+        return url.toString();
+      };
 
-      form.addEventListener("submit", (e) => {
-        e.preventDefault();
-        generateURL();
+      const copy = async (text, button) => {
+        try {
+          await navigator.clipboard.writeText(text);
+          const label = button.textContent;
+          button.textContent = "Kopiert ✓";
+          button.classList.add("is-copied");
+          setTimeout(() => {
+            button.textContent = label;
+            button.classList.remove("is-copied");
+          }, 1600);
+        } catch {
+          window.prompt("Link kopieren:", text);
+        }
+      };
+
+      let previewTimer = null;
+      let lastPreview = "";
+
+      const render = () => {
+        const names = $("recipients").value.split("\n").map((n) => n.trim()).filter(Boolean);
+        const entries = (names.length ? names : [""]).map((name) => ({ name, url: buildLink(name) }));
+        const list = $("links");
+        list.textContent = "";
+        entries.forEach(({ name, url }) => {
+          const row = document.createElement("div");
+          row.className = "link";
+          const text = document.createElement("div");
+          const title = document.createElement("span");
+          title.className = "link__name";
+          title.textContent = name || "Allgemeiner Link";
+          const small = document.createElement("span");
+          small.className = "link__url";
+          small.textContent = url;
+          text.append(title, small);
+          const open = document.createElement("a");
+          open.className = "button button--ghost";
+          open.href = url;
+          open.target = "_blank";
+          open.rel = "noopener";
+          open.textContent = "Öffnen";
+          const copyButton = document.createElement("button");
+          copyButton.type = "button";
+          copyButton.textContent = "Kopieren";
+          copyButton.addEventListener("click", () => copy(url, copyButton));
+          row.append(text, open, copyButton);
+          list.appendChild(row);
+        });
+        list.dataset.all = entries.map((e) => (e.name ? `${e.name}: ${e.url}` : e.url)).join("\n");
+
+        clearTimeout(previewTimer);
+        previewTimer = setTimeout(() => {
+          if (entries[0].url !== lastPreview) {
+            lastPreview = entries[0].url;
+            $("preview").src = lastPreview;
+          }
+        }, 500);
+      };
+
+      $("lang").addEventListener("change", () => {
+        fillDefaults();
+        render();
       });
+      $("reset").addEventListener("click", () => {
+        fillDefaults();
+        render();
+      });
+      $("form").addEventListener("input", render);
+      $("form").addEventListener("submit", (e) => e.preventDefault());
+      $("copyAll").addEventListener("click", (e) => copy($("links").dataset.all, e.currentTarget));
 
-      function generateURL() {
-        // Get form values
-        const title = document.getElementById("title").value.trim();
-        const subtitle = document.getElementById("subtitle").value.trim();
-        const message = document.getElementById("message").value.trim();
-        const closing = document.getElementById("closing").value.trim();
-        const signature = document.getElementById("signature").value.trim();
-
-        // Create object with only non-empty fields
-        const customText = {};
-        if (title) customText.title = title;
-        if (subtitle) customText.subtitle = subtitle;
-        if (message) customText.message = message;
-        if (closing) customText.closing = closing;
-        if (signature) customText.signature = signature;
-
-        // Convert to JSON and encode to base64
-        const jsonString = JSON.stringify(customText);
-        const encodedMsg = encodeBase64Utf8(jsonString);
-
-        // Get the base URL (current page's directory)
-        const currentURL = new URL(window.location.href);
-        const baseURL =
-          currentURL.origin +
-          currentURL.pathname.replace(/url-generator\.html.*$/, "index.html");
-
-        // Generate full URL with parameter
-        const fullURL = `${baseURL}?msg=${encodedMsg}`;
-
-        // Display result
-        generatedURLDiv.textContent = fullURL;
-        previewLink.href = fullURL;
-        resultSection.classList.add("show");
-
-        // Scroll to result
-        resultSection.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      }
-
-      function copyURL() {
-        const url = generatedURLDiv.textContent;
-        const copyButton = document.querySelector(".copy-button");
-
-        navigator.clipboard
-          .writeText(url)
-          .then(() => {
-            // Show success feedback
-            copyButton.textContent = "✅ Copied!";
-            copyButton.classList.add("copied");
-
-            // Reset button after 2 seconds
-            setTimeout(() => {
-              copyButton.textContent = "📋 Copy to Clipboard";
-              copyButton.classList.remove("copied");
-            }, 2000);
-          })
-          .catch((err) => {
-            console.error("Failed to copy:", err);
-            alert("Failed to copy. Please select and copy the URL manually.");
-          });
-      }
-
-      function resetForm() {
-        document.getElementById("cardForm").reset();
-        resultSection.classList.remove("show");
-
-        // Reset to default values from config
-        document.getElementById("title").value = DEFAULT_MESSAGES.title;
-        document.getElementById("subtitle").value = DEFAULT_MESSAGES.subtitle;
-        document.getElementById("message").value = DEFAULT_MESSAGES.message;
-        document.getElementById("closing").value = DEFAULT_MESSAGES.closing;
-        document.getElementById("signature").value = DEFAULT_MESSAGES.signature;
-      }
+      fillDefaults();
+      render();
     </script>
   </body>
 </html>

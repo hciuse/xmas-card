@@ -1,61 +1,21 @@
-# Face Photos for Dancing Elves
+# Face photos for the elves
 
-Place photos of people's faces here to have them appear on dancing Christmas elves!
+The card loads the **optimised** photos in `web/` (square JPGs, about 320×320,
+under 40 KB each). The larger originals in this folder are kept as sources and
+are not loaded by the card.
 
-## How It Works
+## Adding someone
 
-The Christmas card will automatically:
-1. Load all image files from this folder
-2. Place each face on a Christmas elf body
-3. Animate the elves dancing around the screen
+1. Make a square crop with the face in the upper-middle part of the image:
 
-## Requirements
+   ```bash
+   magick original.png -auto-orient -strip -background white -flatten \
+     -resize '320x320^' -gravity north -extent 320x320 -quality 82 web/name.jpg
+   ```
 
-**Image Format:**
-- Supported formats: JPG, PNG, GIF, WebP
-- Recommended: PNG with transparent background for best results
-- Square images work best (1:1 aspect ratio)
+2. Add a block `{ name: "Name", file: "name.jpg" }` to `members` in `team.js`.
+   Add `tags` and `lines` there to give the elf a personality.
 
-**Image Size:**
-- Recommended dimensions: 200x200 to 500x500 pixels
-- Keep file size under 200KB per image
-- Compress images using [TinyPNG](https://tinypng.com/) if needed
-
-**Naming:**
-- Use any filename (e.g., `john.jpg`, `mary.png`, `dad.jpg`)
-- Avoid special characters in filenames
-- The card will load all images automatically
-
-## Tips for Best Results
-
-1. **Face Photos:**
-   - Use clear, well-lit photos
-   - Face should be centered in the image
-   - Close-up headshots work best
-   - Smiling faces look more festive!
-
-2. **Background Removal (Optional):**
-   - For best results, use photos with transparent backgrounds
-   - Use free tools like [Remove.bg](https://www.remove.bg/)
-   - Or use circular/oval cropping
-
-3. **Quantity:**
-   - Add 3-8 faces for a fun, festive look
-   - Too many faces (10+) might clutter the screen
-   - You can add as many as you like!
-
-## Example Filenames
-
-```
-faces/
-├── mom.jpg
-├── dad.png
-├── sister.jpg
-├── brother.png
-├── grandma.jpg
-└── friend.png
-```
-
-## No Faces? No Problem!
-
-If you don't add any face photos, the elves will still appear with default Christmas decorations or you can simply have the card without elves.
+The name shows in the elf's speech bubble and in its screen-reader label.
+Use only ASCII characters in file names (`andre.jpg`, not `andré.jpg`).
+6–10 elves works best. With more than that, the snow gets crowded.

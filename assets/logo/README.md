@@ -5,7 +5,7 @@ This folder contains the logo that appears in the top left corner of the Christm
 ## Required File
 
 Place your logo image here:
-- **File name:** `hciuse.png`
+- **File name:** `hciuse.png` (source) → `hciuse-web.png` (480px wide, used by the card)
 - **Recommended formats:** PNG (with transparency), JPG, SVG
 - **Recommended size:** 200x200 pixels to 400x400 pixels
 - **File size:** Keep under 100KB for fast loading
@@ -28,4 +28,4 @@ The logo is styled with:
 
 ## Customization
 
-To customize the logo styling, edit the `.logo-container` and `.site-logo` CSS classes in `styles.css`.
+To customize the logo styling, edit the `.logo` CSS rules in `styles.css`.

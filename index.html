@@ -1,410 +1,135 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="de">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Frohe Weihnachten vom HCIUSE-Team</title>
     <meta
       name="description"
-      content="Merry Christmas! A festive holiday greeting card"
+      content="Eine interaktive Weihnachtskarte vom HCIUSE-Team der Universität zu Lübeck."
     />
-    <title>Merry Christmas! 🎄</title>
+    <meta name="theme-color" content="#0b3442" />
+
+    <!-- Link previews (messengers, e-mail, social media) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Frohe Weihnachten vom HCIUSE-Team 🎄" />
+    <meta
+      property="og:description"
+      content="Öffne den Umschlag – die Elfen warten schon."
+    />
+    <meta
+      property="og:image"
+      content="https://hciuse.github.io/xmas-card/assets/images/og-image.jpg"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>"
+    />
+    <link rel="preload" href="./assets/images/background.jpg" as="image" />
     <link rel="stylesheet" href="styles.css" />
-    <script src="config.js"></script>
   </head>
   <body>
-    <!-- Background Image Container -->
-    <div
-      class="background-container"
-      role="img"
-      aria-label="Festive Christmas background"
-    ></div>
+    <!-- Shared SVG definitions (striped elf tights). Not display:none so patterns render in Firefox. -->
+    <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <defs>
+        <pattern id="elf-stripes" width="10" height="10" patternUnits="userSpaceOnUse">
+          <rect width="10" height="10" fill="#ffffff" />
+          <rect width="10" height="5" fill="#c8102e" />
+        </pattern>
+      </defs>
+    </svg>
 
-    <!-- Logo in Top Left Corner -->
-    <div class="logo-container">
-      <a href="https://hciuse.com" target="_blank" rel="noopener noreferrer">
-        <img src="./assets/logo/hciuse.png" alt="Logo" class="site-logo" />
-      </a>
+    <div class="background" aria-hidden="true"></div>
+    <canvas class="snow snow--back" id="snowBack" aria-hidden="true"></canvas>
+
+    <!-- Logo -->
+    <a
+      class="logo"
+      href="https://hciuse.com"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      <img src="./assets/logo/hciuse-web.png" alt="HCI – Usable Safety Engineering" width="480" height="162" />
+    </a>
+
+    <!-- Music toggle -->
+    <button class="music-toggle" id="musicToggle" type="button" aria-pressed="false" hidden>
+      <svg class="music-toggle__icon music-toggle__icon--off" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 9v6h4l5 4V5L8 9H4z" />
+        <path d="M17 9l4 6m0-6l-4 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+      </svg>
+      <svg class="music-toggle__icon music-toggle__icon--on" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 9v6h4l5 4V5L8 9H4z" />
+        <path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+      </svg>
+      <span class="visually-hidden" id="musicToggleLabel">Musik einschalten</span>
+    </button>
+    <audio id="music" loop preload="none">
+      <source src="./assets/audio/music.mp3" type="audio/mpeg" />
+    </audio>
+
+    <!-- Envelope intro -->
+    <div class="intro" id="intro">
+      <button class="envelope" id="envelope" type="button" aria-label="Weihnachtskarte öffnen">
+        <span class="envelope__back" aria-hidden="true"></span>
+        <span class="envelope__letter" aria-hidden="true">
+          <span class="envelope__letter-line"></span>
+          <span class="envelope__letter-line envelope__letter-line--short"></span>
+        </span>
+        <span class="envelope__front" aria-hidden="true">
+          <span class="envelope__address">
+            <span class="envelope__for" id="envelopeFor">Weihnachtspost</span>
+            <span class="envelope__stamp">❄</span>
+          </span>
+        </span>
+        <span class="envelope__flap" aria-hidden="true"></span>
+        <span class="envelope__seal" aria-hidden="true">✶</span>
+      </button>
+      <p class="intro__hint" id="introHint" aria-hidden="true">Zum Öffnen tippen</p>
     </div>
 
-    <!-- Dancing Elves Container -->
-    <div id="elvesContainer" class="elves-container" aria-hidden="true"></div>
-
-    <!-- Snow Fountain Container -->
-    <div id="snowFountain" class="snow-fountain" aria-hidden="true"></div>
-
-    <!-- Main Card Content -->
-    <main class="card-container">
-      <div class="card">
-        <!-- Greeting Header -->
+    <!-- Card -->
+    <main class="stage" id="stage">
+      <article class="card" id="card" aria-labelledby="cardTitle">
+        <p class="card__countdown" id="countdown" hidden></p>
+        <p class="card__recipient" id="recipient" hidden></p>
         <header class="card__header">
-          <h1 class="card__title" id="defaultTitle">Frohe Weihnachten!</h1>
-          <p class="card__subtitle" id="defaultSubtitle">
+          <h1 class="card__title" id="cardTitle">Frohe Weihnachten!</h1>
+          <p class="card__subtitle" id="cardSubtitle">
             Erholsame Feiertage und ein glückliches neues Jahr.
           </p>
         </header>
-
-        <!-- Main Message -->
-        <section class="card__message">
-          <p id="defaultMessage">
-            Möge Ihre Weihnachtszeit voller Wärme, Lachen und Liebe sein. Wir
-            wünsche Ihnen und Ihren Lieben eine wundervolle Weihnachtszeit und
-            ein glückliches, gesundes neues Jahr!
-          </p>
-          <p class="card__signature">
-            <span class="card__closing" id="defaultClosing"
-              >Mit Liebe und besten Wünschen,</span
-            ><br />
-            <strong id="defaultSignature">Ihr HCIUSE-Team</strong>
-          </p>
-        </section>
-
-        <!-- Decorative Elements -->
-        <div class="card__decoration" aria-hidden="true">
-          <span class="snowflake">❄</span>
-          <span class="snowflake">❅</span>
-          <span class="snowflake">❆</span>
+        <div class="card__divider" aria-hidden="true">
+          <span></span><span class="card__divider-star">✶</span><span></span>
         </div>
-      </div>
-
-      <!-- Audio Controls -->
-      <div class="audio-controls">
-        <button
-          id="audioToggle"
-          class="audio-button"
-          aria-label="Play Christmas music"
-        >
-          <span class="play-icon">🎵</span>
-          <span class="button-text">Play Music</span>
-        </button>
-        <audio id="christmasMusic" loop>
-          <source src="./assets/audio/music.mp3" type="audio/mpeg" />
-          Your browser does not support the audio element.
-        </audio>
-      </div>
+        <p class="card__message" id="cardMessage">
+          Wir hoffen, dass Eure Weihnachtszeit voller Wärme, Lachen und Freude
+          ist, und wünschen Euch und Euren Lieben eine wundervolle
+          Weihnachtszeit und ein glückliches, gesundes neues Jahr!
+        </p>
+        <p class="card__signature">
+          <span class="card__closing" id="cardClosing">Herzliche Grüße,</span>
+          <strong class="card__name" id="cardSignature">Euer HCIUSE-Team</strong>
+        </p>
+        <footer class="card__footer">
+          <p id="footerText">Mit ❤️ gemacht an der Universität zu Lübeck</p>
+        </footer>
+      </article>
     </main>
 
-    <!-- Footer -->
-    <footer class="footer">
-      <p class="footer__text">Made with ❤️ at the University of Lübeck!</p>
-    </footer>
+    <!-- Elves, their props and Santa live here -->
+    <div class="world" id="world"></div>
 
-    <!-- JavaScript for Audio Control and Dancing Elves -->
-    <script>
-      // Decode UTF-8 text from base64 (matches generator)
-      function decodeBase64Utf8(base64String) {
-        const binary = atob(base64String);
-        const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
-        return new TextDecoder().decode(bytes);
-      }
+    <canvas class="snow snow--front" id="snowFront" aria-hidden="true"></canvas>
 
-      // ==========================================
-      // CONFIGURATION: Add your face image filenames here!
-      // ==========================================
-      const FACE_IMAGES = [
-        "andré.png",
-        "leonard2.png",
-        "lilian2.png",
-        "lukas2.png",
-        "maged2.png",
-        "marthe2.png",
-        "marvin2.png",
-        "toni2.png",
-      ];
-
-      // ==========================================
-      // Audio Control
-      // ==========================================
-      const audio = document.getElementById("christmasMusic");
-      const toggleButton = document.getElementById("audioToggle");
-      const buttonText = toggleButton.querySelector(".button-text");
-      const playIcon = toggleButton.querySelector(".play-icon");
-      let isPlaying = false;
-
-      // Toggle audio play/pause
-      toggleButton.addEventListener("click", () => {
-        if (isPlaying) {
-          audio.pause();
-          buttonText.textContent = "Play Music";
-          playIcon.textContent = "🎵";
-          toggleButton.setAttribute("aria-label", "Play Christmas music");
-          isPlaying = false;
-        } else {
-          audio.play().catch((error) => {
-            console.log("Audio playback failed:", error);
-            alert(
-              "Unable to play audio. Please check that the music file exists in assets/audio/music.mp3"
-            );
-          });
-          buttonText.textContent = "Pause Music";
-          playIcon.textContent = "⏸️";
-          toggleButton.setAttribute("aria-label", "Pause Christmas music");
-          isPlaying = true;
-        }
-      });
-
-      // Handle audio end (shouldn't happen with loop, but just in case)
-      audio.addEventListener("ended", () => {
-        buttonText.textContent = "Play Music";
-        playIcon.textContent = "🎵";
-        toggleButton.setAttribute("aria-label", "Play Christmas music");
-        isPlaying = false;
-      });
-
-      // Handle errors
-      audio.addEventListener("error", (e) => {
-        console.error("Audio loading error:", e);
-        toggleButton.disabled = true;
-        buttonText.textContent = "Music Unavailable";
-        toggleButton.classList.add("disabled");
-      });
-
-      // ==========================================
-      // Dancing Elves
-      // ==========================================
-
-      /**
-       * Creates a dancing elf with a face photo
-       */
-      function createElf(faceImagePath, index) {
-        const elf = document.createElement("div");
-        elf.className = "elf";
-        elf.style.animationDelay = `${index * 0.5}s`;
-
-        // Random starting position (keep away from edges)
-        const startX = 10 + Math.random() * 70; // 10-80% to stay on screen
-        const startY = 10 + Math.random() * 70; // 10-80% to stay on screen
-        elf.style.left = `${startX}%`;
-        elf.style.top = `${startY}%`;
-
-        // Random animation duration for variety
-        const duration = 8 + Math.random() * 4; // 8-12 seconds
-        elf.style.animationDuration = `${duration}s`;
-
-        elf.innerHTML = `
-                <div class="elf__body">
-                    <div class="elf__hat"></div>
-                    <div class="elf__face">
-                        <img src="${faceImagePath}" alt="Festive elf" class="elf__photo" />
-                    </div>
-                    <div class="elf__body-main"></div>
-                    <div class="elf__legs">
-                        <div class="elf__leg elf__leg--left"></div>
-                        <div class="elf__leg elf__leg--right"></div>
-                    </div>
-                </div>
-            `;
-
-        return elf;
-      }
-
-      /**
-       * Initializes all dancing elves
-       */
-      function initElves() {
-        if (FACE_IMAGES.length === 0) {
-          console.log(
-            "No face images configured. Add filenames to FACE_IMAGES array in index.html"
-          );
-          return;
-        }
-
-        const container = document.getElementById("elvesContainer");
-
-        FACE_IMAGES.forEach((filename, index) => {
-          const imagePath = `./assets/images/faces/${filename}`;
-          const elf = createElf(imagePath, index);
-
-          // Check if image loads successfully
-          const img = elf.querySelector(".elf__photo");
-          img.addEventListener("error", () => {
-            console.error(`Failed to load face image: ${filename}`);
-            // Optionally remove the elf if image fails to load
-            // elf.remove();
-          });
-
-          container.appendChild(elf);
-        });
-
-        console.log(`Created ${FACE_IMAGES.length} dancing elves!`);
-      }
-
-      // ==========================================
-      // Snow Fountain (follows mouse cursor)
-      // ==========================================
-
-      const snowFountain = document.getElementById("snowFountain");
-      let lastMouseX = 0;
-      let lastMouseY = 0;
-      let isMouseMoving = false;
-      let fountainInterval = null;
-
-      // Track mouse position
-      document.addEventListener("mousemove", (e) => {
-        lastMouseX = e.clientX;
-        lastMouseY = e.clientY;
-
-        if (!isMouseMoving) {
-          isMouseMoving = true;
-          startSnowFountain();
-        }
-      });
-
-      // Stop fountain when mouse stops moving
-      let mouseStopTimeout;
-      document.addEventListener("mousemove", () => {
-        clearTimeout(mouseStopTimeout);
-        mouseStopTimeout = setTimeout(() => {
-          isMouseMoving = false;
-          stopSnowFountain();
-        }, 5000);
-      });
-
-      function startSnowFountain() {
-        if (fountainInterval) return;
-
-        fountainInterval = setInterval(() => {
-          if (isMouseMoving) {
-            createSnowParticle(lastMouseX, lastMouseY);
-          }
-        }, 30); // Create particle every 50ms
-      }
-
-      function stopSnowFountain() {
-        if (fountainInterval) {
-          clearInterval(fountainInterval);
-          fountainInterval = null;
-        }
-      }
-
-      function createSnowParticle(x, y) {
-        const particle = document.createElement("div");
-        particle.className = "snow-particle";
-
-        // Random fountain angle (upward cone)
-        const angle = (Math.random() * 60 - 30) * (Math.PI / 180); // -30 to +30 degrees
-        const velocity = -400 + Math.random() * 400; // pixels per second
-
-        // Calculate velocity components
-        const vx = Math.sin(angle) * velocity;
-        const vy = -Math.abs(Math.cos(angle)) * velocity; // Always upward
-
-        // Random particle characteristics
-        const size = 4 + Math.random() * 6; // 4-10px
-        const rotation = Math.random() * 360;
-        const duration = 3 + Math.random() * 0.5; // 1-1.5 seconds
-
-        // Style the particle
-        particle.style.left = `${x}px`;
-        particle.style.top = `${y}px`;
-        particle.style.width = `${size}px`;
-        particle.style.height = `${size}px`;
-        particle.style.setProperty("--vx", `${vx}px`);
-        particle.style.setProperty("--vy", `${vy}px`);
-        particle.style.setProperty("--rotation", `${rotation}deg`);
-        particle.style.animationDuration = `${duration}s`;
-
-        // Add to DOM
-        snowFountain.appendChild(particle);
-
-        // Remove after animation completes
-        setTimeout(() => {
-          particle.remove();
-        }, duration * 1100);
-      }
-
-      // ==========================================
-      // URL Parameter Handling (Base64 Encoded)
-      // ==========================================
-
-      /**
-       * Decodes base64 encoded URL parameter and updates card text
-       */
-      function loadCustomTextFromURL() {
-        const urlParams = new URLSearchParams(window.location.search);
-        const encodedMsg = urlParams.get("msg");
-
-        if (!encodedMsg) {
-          return; // No custom message, use defaults
-        }
-
-        console.log("Custom message parameter found in URL");
-        console.log("Decoding custom message...", encodedMsg);
-
-        try {
-          // Decode base64 using UTF-8 aware helper
-          const decodedJSON = decodeBase64Utf8(encodedMsg);
-          console.log("Decoded custom message JSON:", decodedJSON);
-          const customText = JSON.parse(decodedJSON);
-
-          // Update title if provided
-          if (customText.title) {
-            const titleElement = document.querySelector(".card__title");
-            if (titleElement) titleElement.textContent = customText.title;
-          }
-
-          // Update subtitle if provided
-          if (customText.subtitle) {
-            const subtitleElement = document.querySelector(".card__subtitle");
-            if (subtitleElement)
-              subtitleElement.textContent = customText.subtitle;
-          }
-
-          // Update main message if provided
-          if (customText.message) {
-            const messageElement = document.querySelector(
-              ".card__message p:first-child"
-            );
-            if (messageElement) messageElement.textContent = customText.message;
-          }
-
-          // Update closing text if provided (e.g., "With love and best wishes,")
-          if (customText.closing) {
-            const closingElement = document.querySelector(".card__closing");
-            if (closingElement) closingElement.textContent = customText.closing;
-          }
-
-          // Update signature if provided
-          if (customText.signature) {
-            const signatureElement = document.querySelector(
-              ".card__signature strong"
-            );
-            if (signatureElement)
-              signatureElement.textContent = customText.signature;
-          }
-
-          console.log("Custom text loaded from URL parameters");
-        } catch (error) {
-          console.error("Failed to decode URL parameters:", error);
-          console.log("Using default text");
-        }
-      }
-
-      // ==========================================
-      // Initialize on page load
-      // ==========================================
-      window.addEventListener("load", () => {
-        document.body.classList.add("loaded");
-
-        // Set default values from config if elements exist
-        if (document.getElementById("defaultTitle"))
-          document.getElementById("defaultTitle").textContent =
-            DEFAULT_MESSAGES.title;
-        if (document.getElementById("defaultSubtitle"))
-          document.getElementById("defaultSubtitle").textContent =
-            DEFAULT_MESSAGES.subtitle;
-        if (document.getElementById("defaultMessage"))
-          document.getElementById("defaultMessage").textContent =
-            DEFAULT_MESSAGES.message;
-        if (document.getElementById("defaultClosing"))
-          document.getElementById("defaultClosing").textContent =
-            DEFAULT_MESSAGES.closing;
-        if (document.getElementById("defaultSignature"))
-          document.getElementById("defaultSignature").textContent =
-            DEFAULT_MESSAGES.signature;
-
-        loadCustomTextFromURL();
-        initElves();
-      });
-    </script>
+    <script src="config.js"></script>
+    <script src="team.js"></script>
+    <script src="dialogues.js"></script>
+    <script src="snow.js"></script>
+    <script src="elves.js"></script>
+    <script src="scenes.js"></script>
+    <script src="card.js"></script>
   </body>
 </html>
