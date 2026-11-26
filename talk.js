@@ -12,7 +12,7 @@
  * Exposes window.XmasTalk.create(options).
  */
 (() => {
-  const { wait, hop, pick, rand, chance, shuffle } = window.XmasElves.kit;
+  const { wait, walkTo, hop, pick, rand, chance, shuffle } = window.XmasElves.kit;
 
   // WebLLM is only fetched when the visitor switches the AI elves on.
   const WEBLLM_URL = "https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.88/+esm";
@@ -30,7 +30,7 @@
 
   const mentions = (text, name) => new RegExp(`(^|[^a-z])${normalise(name)}([^a-z]|$)`).test(normalise(text));
 
-  /** Keeps an AI answer short and plain: at most two sentences, ~180 characters. */
+  /** Keeps an AI answer bubble-sized: one sentence (two if both are short), at most ~110 characters. */
   const tidy = (raw) => {
     let t = String(raw || "")
       .replace(/<think>[\s\S]*?<\/think>/gi, "")
@@ -38,9 +38,10 @@
       .replace(/^[\s"„“'»«]+|[\s"“”'»«]+$/g, "")
       .replace(/\s+/g, " ")
       .trim();
-    const sentences = t.match(/[^.!?…]+[.!?…]*/g) || [];
-    t = sentences.slice(0, 2).join("").trim();
-    if (t.length > 180) t = `${t.slice(0, 176).replace(/\s+\S*$/, "")} …`;
+    const sentences = (t.match(/[^.!?…]+[.!?…]*/g) || []).map((x) => x.trim()).filter(Boolean);
+    t = sentences[0] || "";
+    if (sentences[1] && t.length + sentences[1].length < 100) t = `${t} ${sentences[1]}`;
+    if (t.length > 110) t = `${t.slice(0, 106).replace(/[\s,;:–-]+\S*$/, "")} …`;
     return t;
   };
 
@@ -54,9 +55,9 @@
       partnerUnknown: "Du chattest mit der Person, die diese Karte bekommen hat.",
       examples: (e) => `So klingst du zum Beispiel: ${e}`,
       followUp: (r, text, name, answer) =>
-        `${r || "Die Person"} hat geschrieben: „${text}“ ${name} hat geantwortet: „${answer}“ Reagiere kurz darauf, in einem Satz, aus deiner Sicht.`,
+        `${r || "Die Person"} hat geschrieben: „${text}“ ${name} hat geantwortet: „${answer}“ Reagiere darauf in einem kurzen Satz (höchstens 12 Wörter), aus deiner Sicht.`,
       rules:
-        "Regeln: Antworte immer auf Deutsch, herzlich und witzig, in höchstens zwei kurzen Sätzen (unter 25 Wörtern) und mit höchstens einem Emoji. Erfinde nichts über dein Gegenüber oder andere echte Menschen. Keine Politik, Religion, Medizin- oder Rechtsratschläge, nichts Gemeines oder Anzügliches. Lenke unpassende Fragen freundlich auf Weihnachten um. Du bist ein Elf, kein Mensch.",
+        "Regeln: Antworte immer auf Deutsch, herzlich und witzig, in einem kurzen Satz (höchstens 15 Wörter) und mit höchstens einem Emoji. Erfinde nichts über dein Gegenüber oder andere echte Menschen. Keine Politik, Religion, Medizin- oder Rechtsratschläge, nichts Gemeines oder Anzügliches. Lenke unpassende Fragen freundlich auf Weihnachten um. Du bist ein Elf, kein Mensch.",
       tags: {
         prof: "Du bist der Professor des Teams und erzählst gern von der RWTH Aachen.",
         aachen: "Du kommst aus Aachen, findest alles an der RWTH gut und liebst Streuselbrötchen.",
@@ -77,9 +78,9 @@
       partnerUnknown: "You are chatting with the person who received this card.",
       examples: (e) => `This is how you sound: ${e}`,
       followUp: (r, text, name, answer) =>
-        `${r || "The person"} wrote: “${text}” ${name} answered: “${answer}” React to that briefly, in one sentence, from your point of view.`,
+        `${r || "The person"} wrote: “${text}” ${name} answered: “${answer}” React to that in one short sentence (at most 12 words), from your point of view.`,
       rules:
-        "Rules: Always answer in English, warm and funny, in at most two short sentences (under 25 words) with at most one emoji. Don't make up anything about the person you're talking to or other real people. No politics, religion, medical or legal advice, nothing mean or suggestive. Steer unsuitable questions kindly back to Christmas. You are an elf, not a human.",
+        "Rules: Always answer in English, warm and funny, in one short sentence (at most 15 words) with at most one emoji. Don't make up anything about the person you're talking to or other real people. No politics, religion, medical or legal advice, nothing mean or suggestive. Steer unsuitable questions kindly back to Christmas. You are an elf, not a human.",
       tags: {
         prof: "You are the team's professor and like to talk about RWTH Aachen.",
         aachen: "You are from Aachen, think everything about RWTH is great and love Streuselbrötchen.",
@@ -126,6 +127,7 @@
         .replace(/\{pitch\}/g, pitch)
         .replace(/\{rwth\}/g, rwth.length ? pick(rwth) : "RWTH! 🎓")
         .replace(/\{topic\}/g, topic)
+        .replace(/\{musing\}/g, () => elf.own("musing") || pitch)
         .replace(/\{prop\}/g, elf.prop || "")
         .replace(/\s+([!?.,])/g, "$1")
         .replace(/\s{2,}/g, " ")
@@ -137,7 +139,7 @@
     const ruleReply = (text, elf, intent) => {
       if (BLOCKED.test(text)) return { text: fillLine(pick(chat.rude), elf), rude: true };
       if (!intent) return { text: fillLine((chance(0.5) && elf.own("tap")) || pick(chat.fallback), elf) };
-      return { text: fillLine(pick(intent.replies), elf), act: intent.act };
+      return { text: fillLine(pick(intent.replies), elf), act: intent.act, prop: intent.prop, mood: intent.mood };
     };
 
     /** What another elf chimes in with (lines with {topic} need the elf's facts). */
@@ -177,19 +179,80 @@
       );
 
     // ---- Things that happen on the card --------------------------------------------
+    /** A snowball flies out of the card towards the visitor and splats on the "glass". */
+    const throwAtViewer = (elf) => {
+      const from = elf.handPoint();
+      const to = { x: rand(0.25, 0.75) * world.width, y: rand(0.22, 0.55) * world.height };
+      const ball = document.createElement("div");
+      ball.className = "viewer-ball";
+      document.body.appendChild(ball);
+      const flight = ball.animate(
+        [
+          { transform: `translate(${from.x}px, ${from.y}px) scale(0.35)` },
+          { transform: `translate(${(from.x + to.x) / 2}px, ${Math.min(from.y, to.y) - 120}px) scale(1.6)`, offset: 0.55 },
+          { transform: `translate(${to.x}px, ${to.y}px) scale(4)` },
+        ],
+        { duration: 650, easing: "ease-in" }
+      );
+      flight.onfinish = () => {
+        ball.remove();
+        const splat = document.createElement("div");
+        splat.className = "viewer-splat";
+        splat.style.left = `${to.x}px`;
+        splat.style.top = `${to.y}px`;
+        splat.addEventListener("animationend", () => splat.remove());
+        document.body.appendChild(splat);
+      };
+    };
+
+    /** Things a message can set off on the card (after the elf has answered). */
     const act = (name, elf) => {
       if (world.reducedMotion) return;
-      if (name === "sleigh") world.trigger("sleigh");
-      if (name === "gift") world.dropGift(elf.x + rand(-90, 90) * world.baseScale, -30);
-      if (name === "snow") {
-        const head = elf.headPoint();
-        world.snow.burst(head.x, head.y - 60 * elf.scale, { count: 46, speed: 280 });
+      switch (name) {
+        case "sleigh":
+          world.trigger("sleigh");
+          break;
+        case "gift":
+          world.dropGift(elf.x + rand(-90, 90) * world.baseScale, -30);
+          break;
+        case "snow": {
+          const head = elf.headPoint();
+          world.snow.burst(head.x, head.y - 60 * elf.scale, { count: 46, speed: 280 });
+          break;
+        }
+        case "snowball":
+          elf.setAnim("throw");
+          setTimeout(() => throwAtViewer(elf), 200);
+          after(1.2, () => world.snowballFight(4));
+          break;
+        case "conga":
+        case "snowman":
+          // after the others had their say
+          after(2.5, () => world.startActivity(name, elf));
+          break;
+        default:
+          // A scene or sky visitor (flood, drone, star, birds, usb, sneeze …):
+          // started once the elf has finished answering (see answer()).
+          break;
       }
     };
+    const IMMEDIATE_ACTS = new Set(["sleigh", "gift", "snow", "snowball", "conga", "snowman"]);
+
+    /** An elf standing behind the open chat panel first steps out next to it. */
+    function* stepOut(elf) {
+      if (!root.classList.contains("is-open")) return;
+      const r = root.getBoundingClientRect();
+      if (r.width > world.width * 0.6) return; // panel spans the screen (phones): nowhere to go
+      if (elf.x < r.left - 40) return;
+      yield* walkTo(elf, r.left - rand(50, 170) * world.baseScale, 180);
+    }
 
     /** The elf turns to the chat box, maybe "thinks", then answers. */
     function* answer(elf, reply) {
+      elf.setResponding(true);
+      yield* stepOut(elf);
       elf.face(world.width);
+      if (reply.prop) elf.hold(reply.prop);
       elf.setAnim("talk");
       let waited = 0;
       while (!reply.text && waited < 30) waited += yield;
@@ -203,7 +266,15 @@
         if (reply.act) act(reply.act, elf);
         yield* wait(secs);
       }
+      elf.hold(null);
+      elf.setResponding(false);
       elf.setAnim("idle");
+      if (reply.mood === "nap") world.startActivity("nap", elf);
+      if (reply.act && !IMMEDIATE_ACTS.has(reply.act)) {
+        const name = reply.act;
+        if (name === "sneeze") world.topicAt.sneeze = -1e9; // asked for: masks even if someone sneezed recently
+        after(0.2, () => world.trigger(name)); // once this script has ended, the elf can be cast
+      }
     }
 
     const respond = (elf, reply) => {
@@ -212,9 +283,11 @@
       const acting = elf.social && elf.social.kind === "scene";
       if (!scriptLoop() || acting) {
         // No script loop (reduced motion) or the elf is in a scene: just answer.
+        elf.setResponding(true);
         const speak = () => {
           if (reply.text) {
             elf.say(reply.text, 4);
+            setTimeout(() => elf.setResponding(false), 4000);
             if (reply.act && reply.act !== "dance") act(reply.act, elf);
           } else setTimeout(speak, 200);
         };
@@ -232,6 +305,20 @@
       if (mood === "dance") {
         elf.setAnim("dance");
         yield* wait(rand(3, 4.5));
+      } else if (mood === "jump") {
+        elf.setAnim("cheer");
+        for (let i = 0; i < 3; i++) {
+          yield* hop(elf, rand(420, 560));
+          yield* wait(rand(0.05, 0.25));
+        }
+      } else if (mood === "nap") {
+        yield* wait(rand(0.3, 1.5));
+        if (chance(0.45)) {
+          after(0.1, () => world.startActivity("nap", elf));
+          return;
+        }
+        elf.setAnim("idle");
+        yield* wait(1);
       } else {
         elf.setAnim(mood && mood !== "talk" ? mood : "idle");
         if (mood === "cheer") yield* hop(elf, 340);
@@ -241,14 +328,24 @@
     }
 
     /** Another elf chimes in. */
-    function* chime(elf, line, mood, delay) {
+    function* chime(elf, line, mood, delay, prop) {
       yield* wait(delay);
+      elf.setResponding(true);
+      yield* stepOut(elf);
       elf.face(world.width);
-      elf.setAnim(mood === "dance" ? "dance" : mood === "wave" ? "wave" : "talk");
+      if (prop) elf.hold(prop);
+      elf.setAnim(mood === "dance" ? "dance" : mood === "wave" ? "wave" : mood === "shiver" ? "shiver" : "talk");
       elf.say(line, Math.min(4.5, 2 + line.length * 0.03), "", false);
       if (mood === "cheer") yield* hop(elf, 360);
+      if (mood === "jump") {
+        elf.setAnim("cheer");
+        for (let i = 0; i < 2; i++) yield* hop(elf, rand(440, 560));
+      }
       yield* wait(mood === "dance" ? 3.5 : 2.3);
+      elf.hold(null);
+      elf.setResponding(false);
       elf.setAnim("idle");
+      if (mood === "nap" && chance(0.6)) world.startActivity("nap", elf);
     }
 
     const runScript = (elf, script) => {
@@ -261,9 +358,14 @@
       crowd([primary]).forEach((e) => runScript(e, notice(e, mood, rand(0.05, 0.7))));
     };
 
-    const chimeIn = (elf, line, mood, delay) => {
-      if (scriptLoop()) runScript(elf, chime(elf, line, mood, delay));
-      else setTimeout(() => elf.say(line, 3.2, "", false), delay * 1000);
+    const chimeIn = (elf, line, mood, delay, prop) => {
+      if (scriptLoop()) runScript(elf, chime(elf, line, mood, delay, prop));
+      else
+        setTimeout(() => {
+          elf.setResponding(true);
+          elf.say(line, 3.2, "", false);
+          setTimeout(() => elf.setResponding(false), 3200);
+        }, delay * 1000);
     };
 
     /**
@@ -280,7 +382,7 @@
         const line = chorusLine(intent, e);
         if (!line) return;
         delay += everyone ? rand(0.7, 1.1) : rand(1, 1.6);
-        chimeIn(e, line, intent ? intent.mood : null, delay);
+        chimeIn(e, line, intent ? intent.mood : null, delay, intent && intent.props ? e.prop : null);
       });
       return speakers;
     };
@@ -370,7 +472,7 @@
         const history = ai.histories.get(elf.name) || [];
         const res = await ai.engine.chat.completions.create({
           messages: [{ role: "system", content: systemPrompt(elf) }, ...history, { role: "user", content: text }],
-          max_tokens: 90,
+          max_tokens: 48,
           temperature: 0.7,
         });
         out = res.choices[0].message.content;
@@ -389,6 +491,7 @@
     root.hidden = true;
     root.innerHTML = `
       <form class="talk__panel" hidden>
+        <div class="talk__chips" role="group"></div>
         <div class="talk__row">
           <input class="talk__input" type="text" maxlength="160" autocomplete="off" enterkeyhint="send" />
           <button class="talk__send" type="submit"></button>
@@ -408,7 +511,8 @@
     const aiBox = $(".talk__ai");
     const aiButton = $(".talk__ai-button");
     const aiConfirm = $(".talk__ai-confirm");
-    input.placeholder = ui.placeholder;
+    const chips = $(".talk__chips");
+    chips.setAttribute("aria-label", ui.suggestionsLabel);
     input.setAttribute("aria-label", ui.label);
     $(".talk__send").textContent = ui.send;
     toggle.setAttribute("aria-label", ui.open);
@@ -444,24 +548,97 @@
       root.appendChild(el);
     };
 
-    panel.addEventListener("submit", async (e) => {
+    // ---- Suggestions -------------------------------------------------------------------
+    const suggestions = chat.suggestions || {};
+    const usedSuggestions = new Set();
+    const askedByName = new Set();
+    const askedFollowUps = new Set(); // "Name|template"
+    let sent = 0;
+
+    /** An elf on screen that hasn't been asked by name yet (people with facts first). */
+    const someoneToAsk = () => {
+      const onScreen = world.elves.filter((e) => e.visible || !world.running);
+      const fresh = onScreen.filter((e) => !askedByName.has(e.name));
+      const withFacts = fresh.filter((e) => e.hasFacts);
+      return pick(withFacts.length ? withFacts : fresh.length ? fresh : onScreen);
+    };
+
+    const fillSuggestion = (template, elf) => template.replace(/\{name\}/g, (elf || someoneToAsk() || { name: "" }).name);
+
+    /** Up to three chips: a follow-up for the elf that just answered, then new questions. */
+    const showSuggestions = (lastSpeaker) => {
+      const next = [];
+      if (!sent && suggestions.start) {
+        suggestions.start.forEach((t) => next.push({ template: t, text: fillSuggestion(t) }));
+      } else if (lastSpeaker && suggestions.followUp) {
+        const hasMore = lastSpeaker.hasFacts || (lastSpeaker.persona.musing || []).length > 0;
+        const open = hasMore ? suggestions.followUp.filter((t) => !askedFollowUps.has(`${lastSpeaker.name}|${t}`)) : [];
+        if (open.length) {
+          const t = pick(open);
+          next.push({ template: t, follow: `${lastSpeaker.name}|${t}`, text: fillSuggestion(t, lastSpeaker) });
+        }
+      }
+      let pool = (suggestions.pool || []).filter((t) => !usedSuggestions.has(t));
+      if (pool.length < 2) {
+        usedSuggestions.clear();
+        pool = suggestions.pool || [];
+      }
+      for (const t of shuffle(pool)) {
+        if (next.length >= 3) break;
+        if (next.some((n) => n.template === t)) continue; // one of each kind per row
+        next.push({ template: t, text: fillSuggestion(t) });
+      }
+      chips.textContent = "";
+      next.forEach(({ template, follow, text }) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "talk__chip";
+        chip.textContent = text;
+        chip.addEventListener("click", () => {
+          if (follow) askedFollowUps.add(follow);
+          else if (template) usedSuggestions.add(template);
+          send(text);
+        });
+        chips.appendChild(chip);
+      });
+      input.placeholder = next.length ? ui.placeholder.replace("{s}", next[0].text) : "";
+    };
+
+    panel.addEventListener("submit", (e) => {
       e.preventDefault();
-      const text = input.value.trim().slice(0, 160);
+      send(input.value);
+    });
+
+    const send = async (raw) => {
+      const text = String(raw).trim().slice(0, 160);
       if (!text || busy) return;
       input.value = "";
+      sent += 1;
       showOwnWords(text);
+      (suggestions.pool || []).forEach((t) => {
+        if (t.replace(/\{name\}/g, "").trim() && text.includes(t.replace(/\{name\},?\s*/g, "").trim())) usedSuggestions.add(t);
+      });
+      if (suggestions.start) suggestions.start.forEach((t) => text === t && usedSuggestions.add(t));
+      world.elves.forEach((el) => {
+        if (!mentions(text, el.name)) return;
+        askedByName.add(el.name);
+        (suggestions.followUp || []).forEach((t) => {
+          if (text.includes(t.replace(/\{name\},?\s*/g, "").replace(/[!?.]$/, "").trim())) askedFollowUps.add(`${el.name}|${t}`);
+        });
+      });
       const intent = findIntent(text);
       const elf = chooseElf(text, intent);
       if (!elf) return;
       const rules = ruleReply(text, elf, intent);
       const everyone = Boolean(intent && intent.everyone) || everyoneRe.test(text);
-      const reply = { text: null, act: rules.act };
+      const reply = { text: null, act: rules.act, prop: rules.prop, mood: rules.mood };
       noticeAll(elf, rules.rude ? null : intent && intent.mood);
       respond(elf, reply);
       const useAI = ai.ready && !rules.rude && !rules.act && !(intent && intent.everyone);
       if (!useAI) {
         after(0.5, () => (reply.text = rules.text));
         if (!rules.rude) chorus(elf, intent, text, 1.4);
+        showSuggestions(elf);
         return;
       }
       busy = true;
@@ -479,8 +656,9 @@
         reply.text = reply.text || rules.text;
       } finally {
         busy = false;
+        showSuggestions(elf);
       }
-    });
+    };
 
     aiButton.addEventListener("click", () => {
       status.textContent = ai.kind === "builtin" ? ui.aiBuiltin : ui.aiDownload;
@@ -507,6 +685,7 @@
       /** Shows the chat button (after the card has been opened). */
       async show() {
         root.hidden = false;
+        showSuggestions(null);
         // A little later, an elf points out that you can write to them
         setTimeout(() => {
           const elf = world.elves.find((e) => e.visible && e.available);

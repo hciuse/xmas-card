@@ -434,7 +434,14 @@
       this.task = "";
       this.sleeping = false;
       this.hold(null);
+      if (this.responding) this.setResponding(false);
       this.setAnim("idle");
+    }
+
+    /** Marks the elf as answering the card's recipient (glow, a step forward). */
+    setResponding(on) {
+      this.responding = on;
+      this.el.classList.toggle("is-responding", on);
     }
 
     shakeOffSnow(count = 26) {
@@ -454,8 +461,10 @@
       const world = this.world;
 
       if (this.script) {
-        const step = this.script.next(dt);
-        if (step.done) {
+        const current = this.script;
+        const step = current.next(dt);
+        // (if the script started a new one on its last step, keep the new one)
+        if (step.done && this.script === current) {
           this.script = null;
           this.task = "";
           this.social = null;
@@ -519,7 +528,7 @@
     }
 
     render() {
-      const s = this.scale;
+      const s = this.scale * (this.responding ? 1.08 : 1); // answering elves step forward a little
       let bob = 0;
       if (!this.airborne && (this.anim === "walk" || this.anim === "run" || this.anim === "conga")) {
         bob = Math.abs(Math.sin(this.walkPhase)) * 5;
@@ -533,7 +542,7 @@
       }
       this.el.style.setProperty("--s", s.toFixed(3));
       this.spinEl.style.transform = this.spin ? `rotate(${this.spin.toFixed(1)}deg)` : "";
-      const z = this.airborne || this.dragging ? 60 : 10 + Math.round((1 - this.depth) * 10);
+      const z = this.airborne || this.dragging ? 60 : this.responding ? 40 : 10 + Math.round((1 - this.depth) * 10);
       this.el.style.zIndex = String(z);
       const snow = Math.round(Math.min(1, this.snow) * 40) / 40;
       if (snow !== this.snowShown) {
@@ -1131,7 +1140,25 @@
     }
 
     clampX(x, elf) {
-      return clamp(x, this.minX(elf), this.maxX(elf));
+      const v = clamp(x, this.minX(elf), this.maxX(elf));
+      return elf ? this.dryX(v, elf) : v;
+    }
+
+    // ---- Flood water: nobody walks in unless they are going to be rescued ----
+    /** Sets the flooded stretch {left, x1, x2} during a flood drill, or null. */
+    setWater(zone) {
+      this.water = zone;
+      if (!zone) this.elves.forEach((e) => (e.wetOk = false));
+    }
+
+    inWater(x) {
+      return Boolean(this.water) && x > this.water.x1 && x < this.water.x2;
+    }
+
+    /** Moves a walking target out of the water (unless the elf is allowed in). */
+    dryX(x, elf) {
+      if (!this.inWater(x) || elf.wetOk) return x;
+      return this.water.left ? this.water.x2 + 4 : this.water.x1 - 4;
     }
 
     /** Snow-catching surfaces: the top of every elf's hat (incl. snow already there). */
@@ -1215,7 +1242,7 @@
         if (b.elf === elf && b.age < b.speak) b.speak = b.age; // drift off now
       }
       const el = document.createElement("div");
-      el.className = "bubble";
+      el.className = `bubble${text.length > 70 ? " bubble--long" : ""}${elf.responding ? " bubble--reply" : ""}`;
       el.setAttribute("aria-hidden", "true");
       if (name) {
         const strong = document.createElement("strong");
@@ -1452,7 +1479,8 @@
             this.snow.burst(p.x, p.y, { count: 22, speed: 230 });
             const target = p.target;
             target.snow = Math.min(1.05, target.snow + 0.3);
-            const acting = target.social && target.social.kind === "scene";
+            // Elves in a scene or answering the recipient just get snowy
+            const acting = (target.social && target.social.kind === "scene") || target.task === "talk";
             if (!target.airborne && !target.dragging && !acting) {
               target.stop();
               target.run(hitBySnowball(target, p.from, p.round));
@@ -1537,6 +1565,10 @@
             gift.y = floor;
             gift.landed = true;
             this.snow.burst(gift.x, floor + 10, { count: 14, speed: 160 });
+            if (this.inWater(gift.x)) {
+              this.removeGift(gift); // floats away in the flood
+              continue;
+            }
           }
         } else if (!gift.claimed) {
           this.startGiftRush(gift);
@@ -1549,7 +1581,13 @@
 
     startGiftRush(gift) {
       const free = this.elves
-        .filter((e) => !e.dragging && !e.airborne && !(e.social && (e.social.kind === "gift" || e.social.kind === "scene")))
+        .filter(
+          (e) =>
+            !e.dragging &&
+            !e.airborne &&
+            e.task !== "talk" && // busy answering the card's recipient
+            !(e.social && (e.social.kind === "gift" || e.social.kind === "scene"))
+        )
         .sort((a, b) => Math.abs(a.x - gift.x) - Math.abs(b.x - gift.x))
         .slice(0, 2);
       if (!free.length) return;
@@ -1642,7 +1680,7 @@
     }
 
     // ---- Director: hands out activities ----
-    direct(elf) {
+    direct(elf, forced = null) {
       const free = this.elves.filter((e) => e !== elf && !e.busy && e.visible);
       const music = this.isMusicOn();
       const options = [
@@ -1668,11 +1706,15 @@
       const total = options.reduce((sum, [, w]) => sum + w, 0);
       let roll = Math.random() * total;
       let choice = "wander";
-      for (const [name, w] of options) {
-        roll -= w;
-        if (roll <= 0) {
-          choice = name;
-          break;
+      if (forced) {
+        choice = forced;
+      } else {
+        for (const [name, w] of options) {
+          roll -= w;
+          if (roll <= 0) {
+            choice = name;
+            break;
+          }
         }
       }
       if (typeof choice === "object") {
@@ -1727,7 +1769,7 @@
         }
         case "snowball": {
           const others = this.elves.filter((e) => e !== elf && !e.dragging);
-          const calm = others.filter((e) => !(e.social && e.social.kind === "scene"));
+          const calm = others.filter((e) => !(e.social && e.social.kind === "scene") && e.task !== "talk");
           const target = pick(calm.length ? calm : others);
           if (target) elf.run(snowballFight(elf, target));
           break;
@@ -1854,6 +1896,28 @@
       return true;
     }
 
+    /**
+     * Starts one of the elves' own activities on request (nap, conga, snowman,
+     * snowball, dance, chat, highFive, chase …). Elves that are only watching
+     * the chat are freed up to join in.
+     */
+    startActivity(name, elf) {
+      if (!this.running || this.reducedMotion || !elf || elf.dragging || elf.airborne) return false;
+      for (const e of this.elves) if (e !== elf && e.task === "talk" && !e.responding) e.stop();
+      elf.stop();
+      this.direct(elf, name);
+      return true;
+    }
+
+    /** A few free elves start throwing snowballs at each other. */
+    snowballFight(count = 3) {
+      if (!this.running || this.reducedMotion) return 0;
+      for (const e of this.elves) if (e.task === "talk" && !e.responding) e.stop();
+      const fighters = shuffle(this.elves.filter((e) => e.visible && !e.busy && !e.airborne && !e.dragging)).slice(0, count);
+      fighters.forEach((e) => this.direct(e, "snowball"));
+      return fighters.length;
+    }
+
     // ---- Admin mode: start things by hand ----
     /** Names that trigger() accepts: scenes, sky actions and the sleigh. */
     triggerNames() {
@@ -1879,7 +1943,7 @@
       if (!scene && !talk) return false;
       for (const e of this.elves) {
         const acting = e.social && e.social.kind === "scene";
-        if (e.visible && e.script && !e.airborne && !e.dragging && !e.sleeping && !acting) e.stop();
+        if (e.visible && e.script && !e.airborne && !e.dragging && !e.sleeping && !acting && !e.responding) e.stop();
       }
       if (talk) {
         const ready = shuffle(this.elves.filter((e) => e.available));
@@ -1942,7 +2006,12 @@
           elf.cooldown -= dt;
           if (elf.cooldown <= 0) this.direct(elf);
         }
+        const before = elf.x;
         elf.update(dt);
+        // Behaviours that chase a moving target (tag, conga, gift race) stop at the water's edge
+        if (this.water && !elf.wetOk && !elf.dragging && !elf.airborne && !this.inWater(before) && this.inWater(elf.x)) {
+          elf.x = before;
+        }
       }
 
       this.nextScene -= dt;

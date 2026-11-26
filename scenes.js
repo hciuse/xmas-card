@@ -36,8 +36,9 @@
  *               drone, star; personal drone, wish); the `ai` elf sometimes boxes a drone
  *               (objectDetect, shared droneLabel / droneWrong)
  *   heli/boat   during a flood drill someone misses the warning and stands in the water;
- *               if the `sar` elves are on dry ground, one asks the other to call 124 124
- *               (DGzRS). Either a DGzRS rescue boat comes, or the NH90 of MFG 5 winches
+ *               the `sar` elves on dry ground call 124 124 (DGzRS) – if they are in the
+ *               water themselves, whoever is dry calls. Nobody walks into the water
+ *               except the elf who misses the warning. Either a DGzRS rescue boat comes, or the NH90 of MFG 5 winches
  *               the elf out (mayday {name}, maydaySelf, boatCall, heliCall, boatThanks,
  *               heliThanks; shared help, aboard, savedBoat, winched, saved). The admin
  *               buttons "heli" and "boat" force one of them.
@@ -1044,12 +1045,18 @@
       lead.setAnim("wave");
       speak(lead, L(lead, opener), 3);
       water.rise();
+      // From now on nobody walks into the water – except whoever is in it already
+      // or misses the warning: they will be rescued.
+      w.setWater({ left: waterLeft, x1: waterLeft ? -1e4 : w.width * 0.53, x2: waterLeft ? w.width * 0.47 : 1e4 });
+      w.elves.forEach((e) => {
+        if (e === victim || (!cast.includes(e) && w.inWater(e.x))) e.wetOk = true;
+      });
       yield* wait(1.4);
       if (vis) {
         vis.hold("📊");
         speak(vis, L(vis, "dashStart"), 2.6);
       }
-      const inWater = (e) => (waterLeft ? e.x < w.width * 0.46 : e.x > w.width * 0.54);
+      const inWater = (e) => w.inWater(e.x);
       evacuees.forEach((e, i) =>
         go(
           e,
@@ -1089,19 +1096,24 @@
       // Someone in the water? If the SAR elves are safe on dry ground, they call
       // MRCC Bremen and the NH90 winches them out. Otherwise someone fetches them.
       const missing = w.elves.filter((e) => e.visible && !near(e) && !e.airborne && !e.dragging);
-      const drowningElves = missing.filter(inWater).slice(0, 2);
-      const sars = w.elves.filter((e) => e.has("sar") && e.visible);
-      const callers = sars
-        .filter((e) => cast.includes(e) && !lost(e))
-        .sort((a, b) => (b.own("mayday") ? 1 : 0) - (a.own("mayday") ? 1 : 0));
-      if (drowningElves.length && callers.length && sars.every((e) => !inWater(e))) {
+      const drowningElves = missing.filter(inWater).slice(0, 3);
+      const dryMissing = missing.filter((e) => !inWater(e)).slice(0, 2);
+      // Everyone in the water gets rescued. The SAR elves on dry ground call
+      // (Marthe asks Toni to dial 124 124); if they are in the water themselves,
+      // whoever is left on dry ground calls.
+      const dry = cast.filter((e) => !lost(e) && !inWater(e));
+      const sarDry = dry.filter((e) => e.has("sar")).sort((a, b) => (b.own("mayday") ? 1 : 0) - (a.own("mayday") ? 1 : 0));
+      const callers = [...sarDry, ...[lead, vis, ...dry].filter((e) => e && dry.includes(e) && !sarDry.includes(e))];
+      if (drowningElves.length && callers.length) {
         lead.setAnim("talk");
         speak(lead, L(lead, "missing", { name: drowningElves[0].name }), 2.8);
         yield* wait(1.8);
         const mode = rescue || (chance(0.5) ? "boat" : "heli");
-        yield* waterRescue(w, drowningElves, callers, point, mode, waterLeft);
-      } else {
-        for (const m of missing.slice(0, 2)) {
+        yield* waterRescue(w, drowningElves, [...new Set(callers)].slice(0, 2), point, mode, waterLeft);
+      }
+      // Missing but dry (busy elsewhere): fetch them on foot
+      {
+        for (const m of dryMissing) {
           if (lost(lead)) return;
           lead.setAnim("talk");
           speak(lead, L(lead, "missing", { name: m.name }), 2.8);
@@ -1146,6 +1158,7 @@
       yield* wait(1.6);
     } finally {
       water.remove();
+      w.setWater(null);
       wrap(cast);
     }
   }
@@ -1548,7 +1561,7 @@
         solo: true,
         cooldown: 100,
         warmup: 40,
-        weight: (elf) => (elf.persona.mushroom ? 0.9 : 0),
+        weight: (elf, w) => (elf.persona.mushroom && !w.water ? 0.9 : 0),
         start: (elf) => elf.run(findMushroom(elf), "mushroom"),
       },
       {
@@ -1687,7 +1700,9 @@
         pattern: /Hatschi|Achoo|🤧/,
         cooldown: 60,
         react(w, speaker) {
-          const lead = w.elves.find((e) => e !== speaker && e.has("epidemic") && e.available);
+          const lead = w.elves.find(
+            (e) => e !== speaker && e.has("epidemic") && (e.available || (e.task === "talk" && !e.responding))
+          );
           if (lead && !speaker.el.classList.contains("has-mask")) {
             w.story(maskStory(w, lead, speaker));
           } else {

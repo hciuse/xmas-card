@@ -48,6 +48,15 @@ greetings, "Was machst du?" (the person's research pitch), RWTH, cookies,
 snow, music, Santa (launches the sleigh), presents (one drops from the sky),
 jokes and more. This works everywhere and needs no download.
 
+Several elves answer: everyone on screen turns to the chat box, the addressed
+elf answers first (glowing, a step forward, darker bubble) and others chime in;
+messages to everyone ("ihr", "alle", "Wer seid ihr?") get an answer from each
+elf. Suggestion chips above the field start with "Wer seid ihr?" and then offer
+follow-ups and new questions. Keywords set things off: winken, springen,
+Schneeball (one hits your screen), müde, kalt (Maged brings cocoa), Forschung,
+Polonaise, Schneemann, and the scenes (Hochwasser, Drohne, Sternschnuppe,
+Vögel, Pilz, USB, Hatschi, Gerücht, Vorlesung, Seenotrettung).
+
 On desktop browsers with WebGPU, a button "✨ KI-Elfen (experimentell)"
 appears. After a confirmation it uses Chrome's built-in model if there is one,
 otherwise it downloads a small language model (Qwen2.5-1.5B, about 1 GB, via

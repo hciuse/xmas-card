@@ -47,7 +47,8 @@ const CARD_CONFIG = {
       talk: {
         open: "Schreib den Elfen",
         close: "Schließen",
-        placeholder: "z. B. „Hallo Marthe!“",
+        placeholder: "z. B. „{s}“",
+        suggestionsLabel: "Vorschläge",
         label: "Nachricht an die Elfen",
         send: "Senden",
         you: "Du",
@@ -83,7 +84,8 @@ const CARD_CONFIG = {
       talk: {
         open: "Talk to the elves",
         close: "Close",
-        placeholder: "e.g. “Hi Marthe!”",
+        placeholder: "e.g. “{s}”",
+        suggestionsLabel: "Suggestions",
         label: "Message to the elves",
         send: "Send",
         you: "You",
