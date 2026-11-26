@@ -117,6 +117,7 @@
       fling: ["Huiii!", "Hiiilfe!", "Wuuusch!"],
       dizzy: ["Nochmal!", "Mir ist schwindelig …", "Das war toll!"],
       bowled: ["Uff!", "Pass doch auf!"],
+      trip: ["Hoppla! 🍄", "Uff – ein Pilz!", "Wer hat den da hingestellt?!", "Huch! 🍄"],
       brrr: ["Brrr!", "Kalt!", "Hatschi!"],
       wake: ["Hä? Was?", "Ich war wach!"],
       santa: ["Tschüss, Weihnachtsmann!", "Ho ho ho!", "Da oben!"],
@@ -150,6 +151,7 @@
       fling: ["Wheee!", "Heeelp!", "Whoosh!"],
       dizzy: ["Again!", "So dizzy …", "That was fun!"],
       bowled: ["Oof!", "Watch it!"],
+      trip: ["Whoops! 🍄", "Oof – a mushroom!", "Who put that there?!", "Eek! 🍄"],
       brrr: ["Brrr!", "Cold!", "Achoo!"],
       wake: ["Huh? What?", "I was awake!"],
       santa: ["Bye, Santa!", "Ho ho ho!", "Up there!"],
@@ -460,7 +462,11 @@
     update(dt) {
       const world = this.world;
 
-      if (this.script) {
+      if (this.stumbling > 0) {
+        // Tripped over a mushroom: the activity pauses for a moment, then carries on
+        this.stumbling -= dt;
+        if (this.stumbling <= 0 && !this.airborne) this.setAnim(this.stumbleResume || "idle");
+      } else if (this.script) {
         const current = this.script;
         const step = current.next(dt);
         // (if the script started a new one on its last step, keep the new one)
@@ -1083,6 +1089,7 @@
       this.nextSleigh = rand(16, 22);
       this.nextScene = rand(35, 45);
       this.bubbles = [];
+      this.mushrooms = []; // fly agarics on the ground (scenes.js); running elves trip over them
       this.autoScenes = true;
       this.activeStories = [];
       this.recentLines = []; // last things said out loud: {name, text, x, time}
@@ -1120,6 +1127,7 @@
         { passive: true }
       );
       snow.setCatchers(() => this.catchers());
+      this.bindFloor();
     }
 
     resize() {
@@ -1144,6 +1152,37 @@
     clampX(x, elf) {
       const v = clamp(x, this.minX(elf), this.maxX(elf));
       return elf ? this.dryX(v, elf) : v;
+    }
+
+    /** A running elf that reaches a mushroom in its own row stumbles over it. */
+    checkMushrooms(elf) {
+      if (!this.mushrooms.length || elf.anim !== "run" || elf.airborne || elf.dragging || elf.stumbling > 0) return;
+      if (this.time - (elf.trippedAt ?? -1e9) < 2.5) return;
+      const m = this.mushrooms.find(
+        (m) => !m.gone && Math.abs(m.depth - elf.depth) < 0.17 && Math.abs(m.x - elf.x) < 14 * elf.scale
+      );
+      if (!m) return;
+      elf.trippedAt = this.time;
+      elf.stumbling = 0.75;
+      elf.stumbleResume = elf.anim;
+      elf.setAnim("hit");
+      elf.vx = elf.facing * 150;
+      elf.jump(320);
+      elf.line("trip", 1.8, 0.4);
+      m.wobble();
+      this.snow.burst(m.x, this.groundY(m.depth) - 8, { count: 8, speed: 110 });
+    }
+
+    // ---- Floor clicks ----
+    bindFloor() {
+      document.addEventListener("click", (e) => {
+        if (!this.running || this.reducedMotion) return;
+        if (e.target.closest(".elf, button, a, input, textarea, select, .card, .talk, .admin, .intro, .sleigh")) return;
+        const ground = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--ground")) || 120;
+        if (e.clientY < this.height - ground) return;
+        const depth = clamp((this.height - 6 - e.clientY) / (30 * this.baseScale), 0, 1);
+        this.emit("floorClick", e.clientX, depth);
+      });
     }
 
     // ---- Flood water: nobody walks in unless they are going to be rescued ----
@@ -2015,6 +2054,7 @@
         }
         const before = elf.x;
         elf.update(dt);
+        this.checkMushrooms(elf);
         // Behaviours that chase a moving target (tag, conga, gift race) stop at the water's edge
         if (this.water && !elf.wetOk && !elf.dragging && !elf.airborne && !this.inWater(before) && this.inWater(elf.x)) {
           elf.x = before;

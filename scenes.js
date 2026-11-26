@@ -1362,6 +1362,23 @@
     let shown = -1;
     let age = 0;
     let gone = false;
+    const mushroom = { x, depth, top: ground - 30 * s, el, gone: false };
+    w.mushrooms.push(mushroom); // obstacles: running elves stumble over them
+    const hide = () => {
+      if (gone) return;
+      gone = true;
+      mushroom.gone = true;
+      w.mushrooms = w.mushrooms.filter((m) => m !== mushroom);
+      w.surfaces = w.surfaces.filter((f) => f !== surface);
+      el.classList.add("is-hiding");
+      w.later(2, () => el.remove());
+    };
+    mushroom.hide = hide;
+    mushroom.wobble = () => {
+      el.classList.remove("is-wobbling");
+      void el.offsetWidth; // restart the animation
+      el.classList.add("is-wobbling");
+    };
     const surface = () =>
       gone || age < 1.2
         ? null
@@ -1375,6 +1392,7 @@
           };
     w.surfaces.push(surface);
     w.every((dt) => {
+      if (gone) return false;
       age += dt;
       snow = Math.min(1, snow + dt * 0.011); // a little extra, so it also works in light snow
       const q = Math.round(snow * 30) / 30;
@@ -1383,13 +1401,10 @@
         shown = q;
       }
       if (snow < 1 && age < 100) return true;
-      gone = true;
-      w.surfaces = w.surfaces.filter((f) => f !== surface);
-      el.classList.add("is-hiding");
-      w.later(2, () => el.remove());
+      hide();
       return false;
     });
-    return { x, top: ground - 30 * s };
+    return mushroom;
   };
 
   const photoFlash = (w, x, y) => {
@@ -1420,6 +1435,13 @@
       if (stepToward(elf, stopAt, 65 * w.baseScale, dt) || t > 10) break;
     }
     if (!mushroom) mushroom = sprout(w, spot, elf.depth);
+    yield* photograph(elf, mushroom);
+  }
+
+  /** The elf looks at the mushroom, says it must be reported and takes a photo. */
+  function* photograph(elf, mushroom) {
+    const w = elf.world;
+    const spot = mushroom.x;
     elf.setAnim("idle");
     elf.face(spot);
     yield* wait(0.6);
@@ -1437,6 +1459,15 @@
     if (warner && chance(0.5)) w.later(1.6, () => remark(warner, w.sharedLine("mushroomWarn"), 2.4));
     yield* wait(1.6);
     elf.hold(null);
+  }
+
+  /** A mushroom you planted by clicking: the mushroom-reporting elf may come over. */
+  function* reportMushroom(elf, mushroom) {
+    const w = elf.world;
+    const side = elf.x < mushroom.x ? -1 : 1;
+    yield* walkTo(elf, mushroom.x + side * 36 * elf.scale, 120);
+    if (mushroom.gone) return;
+    yield* photograph(elf, mushroom);
   }
 
   // ---- A USB stick in the snow ------------------------------------------------------
@@ -1717,6 +1748,19 @@
     actions: { birds, drone, star },
 
     hooks: {
+      /** Clicking the snowy floor plants a fly agaric there. */
+      floorClick(w, x, depth) {
+        if (w.inWater(x)) return;
+        const row = Math.round(depth * 3) / 3; // snap to the nearest row of elves
+        if (w.mushrooms.length >= 6) w.mushrooms[0].hide();
+        const mushroom = sprout(w, x, row);
+        const reporter = w.elves.find((e) => e.persona.mushroom && e.available);
+        if (reporter && chance(0.7) && w.time - (w.reportedAt ?? -1e9) > 15) {
+          w.reportedAt = w.time;
+          reporter.stop();
+          reporter.run(reportMushroom(reporter, mushroom), "mushroom");
+        }
+      },
       /** Birds, drones and shooting stars, now and then (not while the sleigh is out). */
       start(w) {
         let next = rand(14, 24);

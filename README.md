@@ -35,7 +35,9 @@ About once a minute one of these starts, cast from the tags in `team.js`:
 - **Pair dialogues:** every pair of team members has its own short dialogue about their work (`pairs` in `team.js`), played now and then when those two meet for a chat.
 - **Template dialogues:** on top of those, `dialogues.js` holds templates with gaps that are filled from each person's `facts` in `team.js` (topics, methods, a one-sentence pitch, pet peeves, favourite snacks, hobbies, …). Any two people with facts can talk, and a template switches on once both people have the facts it needs. More facts mean more, and more personal, dialogues.
 
-Smaller things happen in between: birds, drones and shooting stars fly by (Toni's model sometimes boxes a drone, not always correctly), Toni's model sometimes "detects" Santa's sleigh, and André now and then finds a fly agaric in the snow, says "Oh, ein Pilz – den muss ich melden!" and photographs it. The mushroom slowly gets snowed in.
+Smaller things happen in between: birds, drones and shooting stars fly by (Toni's model sometimes boxes a drone, not always correctly), Toni's model sometimes "detects" Santa's sleigh, and André now and then finds a fly agaric in the snow, says "Oh, ein Pilz – den muss ich melden!" and photographs it. The mushroom slowly gets snowed in. Clicking the snowy floor plants a fly agaric
+there (André usually comes to report it), and elves that run over a mushroom
+stumble.
 
 Speech bubbles rise slowly and drift away when an elf finishes speaking, so they overlap less.
 
