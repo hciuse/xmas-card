@@ -39,6 +39,23 @@ Smaller things happen in between: birds, drones and shooting stars fly by (Toni'
 
 Speech bubbles rise slowly and drift away when an elf finishes speaking, so they overlap less.
 
+### Talking to the elves (experimental)
+
+After opening the card, a 💬 button (bottom right) opens a text field. The elf
+named in the message answers ("Hallo Marthe!"), otherwise the one you last
+talked to or a free one. Answers come from rules in `dialogues.js` (`chat`):
+greetings, "Was machst du?" (the person's research pitch), RWTH, cookies,
+snow, music, Santa (launches the sleigh), presents (one drops from the sky),
+jokes and more. This works everywhere and needs no download.
+
+On desktop browsers with WebGPU, a button "✨ KI-Elfen (experimentell)"
+appears. After a confirmation it uses Chrome's built-in model if there is one,
+otherwise it downloads a small language model (Qwen2.5-1.5B, about 1 GB, via
+WebLLM from jsDelivr) and runs it on the device. Each elf gets its own
+personality prompt from `team.js`. Answers are cut to two sentences, filtered,
+and replaced by a rule-based answer if anything goes wrong. Nothing leaves the
+device. The code is in `talk.js`.
+
 ### Admin mode
 
 Add `?admin` to the link (or `&admin` after `?msg=…`) to get a small panel with a button for every scene (including both water rescues and both kinds of dialogue), the sky visitors and the sleigh, plus a switch to pause the automatic scenes. If a button says no elf is free, wait for the running scene to finish.
@@ -102,7 +119,8 @@ index.html          Page structure (envelope, card, layers)
 styles.css          All styling and elf animations
 config.js           Card texts and tap phrases  ← edit this
 team.js             Team: photos, personalities, facts, personal lines  ← and this
-dialogues.js        Dialogue templates filled with the team's facts
+dialogues.js        Dialogue templates filled with the team's facts, chat replies
+talk.js             Writing to the elves (rules + optional on-device AI)
 card.js             Link parameters, envelope, music, countdown
 snow.js             Canvas snowfall, pointer trail, snow landing on hats
 elves.js            Elf village: behaviours, physics, sleigh, snowman, gifts

@@ -177,6 +177,18 @@
     reducedMotion,
   });
 
+  // ---- Talking to the elves (talk.js) ---------------------------------------------------
+  const recipientName = typeof custom.to === "string" ? custom.to.trim().slice(0, 60) : "";
+  const talk = window.XmasTalk
+    ? window.XmasTalk.create({
+        world,
+        ui: ui.talk,
+        chat: (CARD_DIALOGUES[lang] || CARD_DIALOGUES.de).chat,
+        lang,
+        recipient: recipientName,
+      })
+    : null;
+
   // ---- Admin mode (add ?admin to the link): start scenes by hand ------------------------
   const ADMIN_TEXT = {
     de: {
@@ -299,6 +311,7 @@
       $("cardTitle").setAttribute("tabindex", "-1");
       $("cardTitle").focus({ preventScroll: true });
       world.start();
+      if (talk) talk.show();
     }, delay);
     setTimeout(() => {
       $("intro").hidden = true;

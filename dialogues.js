@@ -55,6 +55,33 @@ const CARD_DIALOGUES = {
       wowShort: ["Ha! 😄", "Großartig!", "Nicht schlecht!"],
       wishReply: ["Ich frag mal beim Weihnachtsmann nach. 🎅", "Das kriegen wir hin! 🎁", "Ich drück die Daumen! 🤞"],
     },
+    /**
+     * Chat with the recipient (talk.js). Each intent has a pattern (checked in
+     * order) and replies; {R} is the recipient's name (left out if unknown),
+     * {name} the elf's name, {pitch} the elf's one-sentence research pitch.
+     * `who` picks a specific elf by tag; `act` triggers something on the card.
+     */
+    chat: {
+      intents: [
+        { pattern: "rwth|aachen", who: "prof", replies: ["{rwth}"] },
+        { pattern: "keks|plätzchen|kuchen|backen", who: "baker", replies: ["Kekse? Ich hab immer welche! 🍪", "Frisch gebacken – greif zu, {R}! 🍪"] },
+        { pattern: "weihnachtsmann|nikolaus|schlitten|rentier", act: "sleigh", replies: ["Ich ruf ihn mal! 🎅", "Guck nach oben, {R}! 🎅"] },
+        { pattern: "geschenk", act: "gift", replies: ["Ein Geschenk? Hier, fang! 🎁", "Für dich, {R}! 🎁"] },
+        { pattern: "schnee|schneit|kalt", act: "snow", replies: ["Schnee! ❄️ Der landet immer auf meinem Hut.", "Mehr Schnee? Kommt sofort! ❄️"] },
+        { pattern: "musik|lied|tanz", act: "dance", replies: ["Musik ab! 🎶", "Tanzen? Immer! 💃"] },
+        { pattern: "frohe|fröhliche|schöne (feiertage|weihnacht)|weihnachten|guten rutsch|neues jahr", replies: ["Dir auch frohe Weihnachten, {R}! 🎄", "Danke, dir auch, {R}! Und einen guten Rutsch! 🎆"] },
+        { pattern: "danke", replies: ["Gern geschehen! 💚", "Immer gern, {R}! 😊"] },
+        { pattern: "wie geht|alles gut|wie läuft", replies: ["Kalt, aber glücklich! ❄️😊", "Super – gleich gibt's Kekse! 🍪", "Gut! Mein Hut ist nur etwas schwer vom Schnee."] },
+        { pattern: "wer bist|wie heißt|wer seid", replies: ["Ich bin {name} aus dem HCIUSE-Team! 🎄", "{name}! Elf und Forscher:in in Teilzeit. 😄"] },
+        { pattern: "was machst|forsch|arbeitest|beruf|job|thema", replies: ["{pitch}"] },
+        { pattern: "witz|lustig", replies: ["Was trinken Elfen nach Feierabend? Elf-Uhr-Tee! ☕", "Warum ist der Schneemann so entspannt? Er hat die Ruhe weg – und den Kopf voller Pulverschnee. ❄️"] },
+        { pattern: "lieb|süß|toll|super|cool|schön", replies: ["Aww! 🥰", "Du bist auch toll, {R}! 💚"] },
+        { pattern: "^(hallo|hi|hey|moin|servus|huhu|grüß|guten (tag|morgen|abend))", replies: ["Hallo {R}! 👋", "Hey {R}! Schön, dass du da bist! ✨", "Moin {R}! ❄️"] },
+        { pattern: "\\?$", replies: ["Gute Frage! Frag mich nach Weihnachten nochmal. 🎄", "Hmm … 🤔 Das muss ich erst mit dem Team besprechen."] },
+      ],
+      fallback: ["Hihi! 😄", "Das erzähl ich gleich den anderen!", "{R}, du bist lustig! 😄", "Hm? Ich hatte Schnee im Ohr. ❄️"],
+      rude: ["Hoppla! Lass uns lieber über Kekse reden. 🍪"],
+    },
   },
   en: {
     templates: [
@@ -94,6 +121,27 @@ const CARD_DIALOGUES = {
       wow: ["Really? 😮", "I didn't know that!", "Wow!"],
       wowShort: ["Ha! 😄", "Brilliant!", "Not bad!"],
       wishReply: ["I'll ask Santa. 🎅", "We can make that happen! 🎁", "Fingers crossed! 🤞"],
+    },
+    chat: {
+      intents: [
+        { pattern: "rwth|aachen", who: "prof", replies: ["{rwth}"] },
+        { pattern: "cookie|biscuit|cake|bak(e|ing)", who: "baker", replies: ["Cookies? I always have some! 🍪", "Freshly baked – help yourself, {R}! 🍪"] },
+        { pattern: "santa|sleigh|reindeer", act: "sleigh", replies: ["I'll give him a call! 🎅", "Look up, {R}! 🎅"] },
+        { pattern: "present|gift", act: "gift", replies: ["A present? Here, catch! 🎁", "For you, {R}! 🎁"] },
+        { pattern: "snow|cold", act: "snow", replies: ["Snow! ❄️ It always lands on my hat.", "More snow? Coming right up! ❄️"] },
+        { pattern: "music|song|danc", act: "dance", replies: ["Music on! 🎶", "Dancing? Always! 💃"] },
+        { pattern: "merry|christmas|happy (holidays|new year)", replies: ["Merry Christmas to you too, {R}! 🎄", "Thanks, you too, {R}! And a happy new year! 🎆"] },
+        { pattern: "thank", replies: ["You're welcome! 💚", "Any time, {R}! 😊"] },
+        { pattern: "how are|how's it going|you ok", replies: ["Cold but happy! ❄️😊", "Great – cookies soon! 🍪", "Good! My hat is just a bit heavy with snow."] },
+        { pattern: "who are|your name", replies: ["I'm {name} from the HCIUSE team! 🎄", "{name}! Elf and part-time researcher. 😄"] },
+        { pattern: "what do you do|research|work|job", replies: ["{pitch}"] },
+        { pattern: "joke|funny", replies: ["What do elves learn at school? The elf-abet! 🔤", "Why was the snowman so relaxed? He was just chilling. ❄️"] },
+        { pattern: "love|cute|great|cool|nice|sweet", replies: ["Aww! 🥰", "You're great too, {R}! 💚"] },
+        { pattern: "^(hello|hi|hey|good (morning|evening|afternoon)|howdy)", replies: ["Hello {R}! 👋", "Hey {R}! Great to see you! ✨", "Hi {R}! ❄️"] },
+        { pattern: "\\?$", replies: ["Good question! Ask me again after Christmas. 🎄", "Hmm … 🤔 I'll have to discuss that with the team."] },
+      ],
+      fallback: ["Hehe! 😄", "I'll tell the others right away!", "{R}, you're funny! 😄", "Hm? I had snow in my ear. ❄️"],
+      rude: ["Oops! Let's talk about cookies instead. 🍪"],
     },
   },
 };

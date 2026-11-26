@@ -2080,6 +2080,164 @@ body.is-open .card > :nth-child(7) { transition-delay: 1.1s; }
   }
 }
 
+/* Talking to the elves (talk.js) */
+.talk {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 32;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  font-family: var(--sans);
+}
+
+.talk[hidden],
+.talk__panel[hidden],
+.talk__ai[hidden],
+.talk__ai-confirm[hidden] {
+  display: none;
+}
+
+.talk__toggle {
+  width: 52px;
+  height: 52px;
+  border: 0;
+  border-radius: 50%;
+  font-size: 24px;
+  line-height: 1;
+  color: #fff;
+  background: var(--orange);
+  box-shadow: 0 6px 18px -6px rgba(11, 52, 66, 0.55);
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.talk__toggle:hover {
+  transform: scale(1.06);
+}
+
+.talk.is-open .talk__toggle {
+  background: var(--navy);
+}
+
+.talk__panel {
+  width: min(360px, calc(100vw - 28px));
+  padding: 10px;
+  border-radius: 16px;
+  background: rgba(255, 253, 248, 0.96);
+  box-shadow: 0 10px 28px -12px rgba(11, 52, 66, 0.5);
+}
+
+.talk__row {
+  display: flex;
+  gap: 6px;
+}
+
+.talk__input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1.5px solid #e4dccd;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--navy);
+  background: #fff;
+}
+
+.talk__input:focus {
+  outline: none;
+  border-color: var(--orange);
+  box-shadow: 0 0 0 3px rgba(227, 96, 15, 0.15);
+}
+
+.talk__send,
+.talk__ai-button,
+.talk__ai-confirm {
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--navy);
+  cursor: pointer;
+}
+
+.talk__ai {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.talk__ai-button {
+  color: var(--navy);
+  background: #e8eef1;
+}
+
+.talk__ai-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.talk__ai-confirm {
+  background: var(--orange);
+}
+
+.talk__status {
+  margin: 6px 4px 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: #5b6d77;
+}
+
+.talk__status:empty {
+  display: none;
+}
+
+/* The visitor's own words float up from the chat box */
+.talk__you {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  max-width: min(280px, calc(100vw - 28px));
+  padding: 0.45em 0.8em;
+  border-radius: 1em;
+  font-size: 13.5px;
+  line-height: 1.3;
+  color: #fff;
+  background: var(--navy);
+  box-shadow: 0 4px 12px rgba(11, 52, 66, 0.25);
+  pointer-events: none;
+  animation: youRise 3.2s ease-out forwards;
+}
+
+.talk__you strong {
+  color: var(--gold);
+}
+
+@keyframes youRise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  12% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-60px);
+  }
+}
+
 /* Admin panel (?admin) */
 .admin {
   position: fixed;
@@ -2213,7 +2371,9 @@ body.is-open .card > :nth-child(7) { transition-delay: 1.1s; }
   .snow,
   .world,
   .intro,
-  .music-toggle {
+  .music-toggle,
+  .talk,
+  .admin {
     display: none !important;
   }
 

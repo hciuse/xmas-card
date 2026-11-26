@@ -53,7 +53,8 @@ xmas-card/
 ├── styles.css                     # All styling + elf animations
 ├── config.js                      # Card texts (de/en), UI strings, tap phrases – edit this
 ├── team.js                        # Team members: photo, tags, prop, facts, personal lines (de/en), pair dialogues
-├── dialogues.js                   # Dialogue templates + grammar, filled with members' facts
+├── dialogues.js                   # Dialogue templates + grammar, filled with members' facts; chat replies
+├── talk.js                        # Chat with the elves: rule-based replies + optional on-device LLM
 ├── card.js                        # Link params, envelope, music, countdown
 ├── snow.js                        # Canvas snow (back/front), pointer trail, hat catching
 ├── elves.js                       # Elf village simulation (behaviours, physics, sleigh, gifts)
@@ -72,6 +73,7 @@ xmas-card/
 - **config.js** - `CARD_CONFIG`: default texts per language, UI strings, `elfPhrases`. A top-level `const`, so other scripts reference `CARD_CONFIG` directly (not `window.CARD_CONFIG`).
 - **team.js** - `CARD_TEAM = { members, shared }`. Each member: `name`, `file`, `tags`, `prop`, `museWeight`, `lines.{de,en}`. Personal versions of `LINES` keys override the generic line now and then (`Elf.line()`); `Elf.own(key)` returns a personal line.
 - **scenes.js** - Registers scenes, topics and hooks with `XmasElves.register()`. Scenes are cast by tag, never by name. Group scenes run as `world.story()` generators; actors are taken over with `enlist()` and given jobs (`go`, `sync`); `lost(elf)` is true once an actor was dragged, tapped or otherwise pulled out. Topics react to text said via `Elf.say()` (e.g. `/RWTH/`). `World.directScene()` starts one group scene about once a minute. Also: sky visitors (birds, drone, shooting star) via the `start` hook, the mushroom and USB-stick scenes, and the water rescue inside the flood drill (`waterRescue`: DGzRS boat or NH90 of MFG 5, only if no `sar` elf is in the water). Pair dialogues (`CARD_TEAM.pairs`, lines `"Name[prop]: text"`) are played from the chat behaviour in elves.js, alternating with `CARD_DIALOGUES` templates (`fillTemplate()`: `{A.field}`, `{#rule}`, `^` capitalises; a template is skipped if a needed fact is missing). Speech bubbles are world-level elements positioned by `World.updateBubbles()`. Admin mode: `?admin` → `World.trigger(name)` / `triggerNames()`.
+- **talk.js** - `XmasTalk.create({ world, ui, chat, lang, recipient })`, shown via `talk.show()` after the card opens. Rule intents from `CARD_DIALOGUES[lang].chat`; optional AI (Chrome `LanguageModel` or WebLLM 0.2.88 from jsDelivr, loaded only after opt-in, in a module worker). This is the one place that loads external code, and only on request.
 - **elves.js** - Each elf runs a generator "script" that receives `dt` on every `yield`; the `World.direct()` director assigns behaviours to idle elves. Shared activities use a `social` object (`cancelled`, `ready`) so either elf can abort. Behaviour lines live in `LINES`.
 - **snow.js** - `XmasSnow.create()` returns `{ start, burst, setCatchers, setIntensity }`. Catchers (hat tops) are queried every frame.
 - **card.js** - Decodes `?msg=` (base64 or base64url JSON: `to`, `lang`, `title`, `subtitle`, `message`, `closing`, `signature`), then starts snow and elves.
