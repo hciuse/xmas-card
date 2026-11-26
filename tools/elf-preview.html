@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Elf-Vorschau</title>
+    <!-- The card's own styles, so the elf looks exactly as on the card -->
+    <link rel="stylesheet" href="../styles.css" />
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: linear-gradient(180deg, #cfdde4 0%, #e7eef1 80%, #ffffff 80%, #f3f7f9 100%);
+      }
+
+      .scene {
+        position: relative;
+        width: 100%;
+        height: 100%;
+      }
+
+      .scene .elf {
+        cursor: default;
+      }
+
+      /* The cropped photo inside the face circle (instead of the card's <img>) */
+      .crop {
+        position: absolute;
+        inset: 0;
+        background-color: #f2c9a0;
+        background-repeat: no-repeat;
+      }
+    </style>
+  </head>
+  <body>
+    <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <defs>
+        <pattern id="elf-stripes" width="10" height="10" patternUnits="userSpaceOnUse">
+          <rect width="10" height="10" fill="#ffffff" />
+          <rect width="10" height="5" fill="#c8102e" />
+        </pattern>
+      </defs>
+    </svg>
+
+    <div class="scene">
+      <div class="elf is-visible is-idle" id="elf" style="--hat: #c8102e; --tunic: #2f7d4f">
+        <span class="elf__spin">
+          <span class="elf__figure">
+            <svg class="elf__body" viewBox="0 0 100 92" aria-hidden="true">
+              <g class="elf__arm elf__arm--back">
+                <rect x="20" y="4" width="13" height="32" rx="6.5" class="elf__tunic" />
+                <circle cx="26.5" cy="37" r="6" class="elf__skin" />
+              </g>
+              <g class="elf__leg elf__leg--l">
+                <rect x="35" y="48" width="11" height="30" fill="url(#elf-stripes)" />
+                <path d="M46 74 L46 84 L29 84 Q19 84 17 74 Q23 79 31 77 Z" class="elf__shoe" />
+                <circle cx="17" cy="73" r="3" class="elf__bell" />
+              </g>
+              <g class="elf__leg elf__leg--r">
+                <rect x="54" y="48" width="11" height="30" fill="url(#elf-stripes)" />
+                <path d="M54 74 L54 84 L71 84 Q81 84 83 74 Q77 79 69 77 Z" class="elf__shoe" />
+                <circle cx="83" cy="73" r="3" class="elf__bell" />
+              </g>
+              <path class="elf__tunic" d="M32 2 Q50 -3 68 2 L80 50 L73 57 L66 50 L58 57 L50 50 L42 57 L34 50 L27 57 L20 50 Z" />
+              <rect x="24" y="30" width="52" height="8" fill="#23303a" />
+              <rect x="44" y="28" width="12" height="12" rx="2" fill="none" stroke="#f5b700" stroke-width="3" />
+              <path class="elf__collar" d="M30 0 Q50 -4 70 0 L66 12 L60 4 L54 13 L50 5 L46 13 L40 4 L34 12 Z" />
+              <g class="elf__arm elf__arm--front">
+                <rect x="67" y="4" width="13" height="32" rx="6.5" class="elf__tunic" />
+                <circle cx="73.5" cy="37" r="6" class="elf__skin" />
+              </g>
+            </svg>
+            <span class="elf__face"><span class="crop" id="crop"></span></span>
+            <svg class="elf__hat" viewBox="0 0 100 64" aria-hidden="true">
+              <path class="elf__hat-cone" d="M14 52 C20 30 34 10 56 6 C70 4 82 10 88 22 C80 18 72 18 66 22 C74 32 80 42 86 52 Z" />
+              <circle cx="88" cy="24" r="7" fill="#ffffff" />
+              <rect x="8" y="46" width="84" height="16" rx="8" fill="#ffffff" />
+            </svg>
+          </span>
+        </span>
+      </div>
+    </div>
+
+    <script>
+      // Shows one elf with a face crop sent by tools/face-cropper.html (postMessage):
+      // { src, w, h, cx, cy, r, hat, tunic, anim }
+      const elf = document.getElementById("elf");
+      const crop = document.getElementById("crop");
+      const FACE_INNER = 54; // the 60 px face circle minus its 3 px white ring
+      let anim = "idle";
+
+      const place = () => {
+        const groundY = innerHeight * 0.88;
+        const s = Math.min((groundY * 0.86) / 178, (innerWidth * 0.8) / 90); // hat bobble stays in view
+        elf.style.transform = `translate(${innerWidth / 2 - 45}px, ${groundY - 178}px) scale(${s.toFixed(3)})`;
+        elf.style.setProperty("--s", s.toFixed(3));
+      };
+
+      const setAnim = (name) => {
+        elf.classList.remove(`is-${anim}`);
+        anim = name || "idle";
+        elf.classList.add(`is-${anim}`);
+      };
+
+      addEventListener("message", (e) => {
+        const d = e.data || {};
+        if (d.type !== "face") return;
+        if (d.src) {
+          const k = FACE_INNER / (2 * d.r);
+          crop.style.backgroundImage = `url("${d.src}")`;
+          crop.style.backgroundSize = `${d.w * k}px ${d.h * k}px`;
+          crop.style.backgroundPosition = `${-(d.cx - d.r) * k}px ${-(d.cy - d.r) * k}px`;
+        }
+        if (d.hat) elf.style.setProperty("--hat", d.hat);
+        if (d.tunic) elf.style.setProperty("--tunic", d.tunic);
+        if (d.anim) setAnim(d.anim);
+      });
+
+      addEventListener("resize", place);
+      place();
+      parent.postMessage({ type: "elf-ready" }, "*");
+    </script>
+  </body>
+</html>

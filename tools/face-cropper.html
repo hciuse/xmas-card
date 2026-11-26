@@ -203,6 +203,40 @@
         color: var(--muted);
       }
 
+      .elf-preview {
+        display: block;
+        width: 100%;
+        height: 280px;
+        margin-bottom: 8px;
+        border: 0;
+        border-radius: 12px;
+        background: #e7eef1;
+      }
+
+      .anims {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        justify-content: center;
+        margin-bottom: 16px;
+      }
+
+      .anims button {
+        padding: 4px 10px;
+        border: 1.5px solid var(--line);
+        border-radius: 999px;
+        font: inherit;
+        font-size: 0.78rem;
+        color: var(--navy);
+        background: #fff;
+        cursor: pointer;
+      }
+
+      .anims button[aria-pressed="true"] {
+        border-color: var(--orange);
+        background: #fff6ef;
+      }
+
       .field {
         margin-bottom: 14px;
       }
@@ -315,6 +349,14 @@
             <figcaption>wie auf dem Elf</figcaption>
           </figure>
         </div>
+        <iframe class="elf-preview" id="elfPreview" src="elf-preview.html" title="Der Elf mit diesem Gesicht"></iframe>
+        <div class="anims" id="anims" role="group" aria-label="Bewegung des Elfs">
+          <button type="button" data-anim="idle" aria-pressed="true">steht</button>
+          <button type="button" data-anim="wave">winkt</button>
+          <button type="button" data-anim="talk">redet</button>
+          <button type="button" data-anim="dance">tanzt</button>
+          <button type="button" data-anim="cheer">jubelt</button>
+        </div>
         <div class="field">
           <label for="source">Originalfoto</label>
           <select id="source"></select>
@@ -425,6 +467,7 @@
         $("numbers").textContent = `Mitte ${Math.round(crop.cx)}, ${Math.round(crop.cy)} · Radius ${Math.round(crop.r)} px · Foto ${size.w}×${size.h}`;
         paintFace($("previewBig"), crop, 140);
         paintFace($("previewElf"), crop, 60);
+        sendToElf();
         const button = [...$("people").children][names.indexOf(current)];
         if (button) {
           paintFace(button.querySelector(".face"), crop, 60);
@@ -520,6 +563,43 @@
         remember();
         await select(current);
         $("status").textContent = `${label(current)} zurückgesetzt.`;
+      });
+
+      // ---- The whole elf (tools/elf-preview.html, same styles as the card) -----------
+      const HAT_COLORS = ["#c8102e", "#e3600f", "#b3123a", "#d9480f"];
+      const TUNIC_COLORS = ["#2f7d4f", "#1f6f5c", "#3f8f3a", "#246a8a"];
+      let elfAnim = "idle";
+      const sendToElf = () => {
+        const crop = crops[current];
+        const size = sizes[crop.file];
+        const frame = $("elfPreview").contentWindow;
+        if (!size || !frame) return;
+        const i = names.indexOf(current);
+        frame.postMessage(
+          {
+            type: "face",
+            src: new URL(FACES_DIR + encodeURIComponent(crop.file), location.href).href,
+            w: size.w,
+            h: size.h,
+            cx: crop.cx,
+            cy: crop.cy,
+            r: crop.r,
+            hat: HAT_COLORS[i % HAT_COLORS.length],
+            tunic: TUNIC_COLORS[(i * 3) % TUNIC_COLORS.length],
+            anim: elfAnim,
+          },
+          "*"
+        );
+      };
+      addEventListener("message", (e) => {
+        if (e.data && e.data.type === "elf-ready") sendToElf();
+      });
+      $("anims").addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-anim]");
+        if (!b) return;
+        elfAnim = b.dataset.anim;
+        [...$("anims").children].forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        sendToElf();
       });
 
       // ---- Saving -------------------------------------------------------------------
