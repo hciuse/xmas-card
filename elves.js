@@ -926,12 +926,15 @@
   function* congaFollower(elf, social, delay) {
     const w = elf.world;
     elf.setAnim("conga");
+    let still = 0; // how long the follower has stood at its spot
     while (!social.done && !social.cancelled) {
       const dt = yield;
       const x = w.trailAt(w.time - delay);
       if (x === null) continue;
-      const arrived = stepToward(elf, x, 230 * w.baseScale, dt);
-      elf.setAnim(arrived ? "dance" : "conga");
+      // Catching up every other frame must not flip the animation each time
+      // (that restarts it and looks like shivering): dance only after standing still a while.
+      still = stepToward(elf, x, 230 * w.baseScale, dt) ? still + dt : 0;
+      elf.setAnim(still > 0.6 ? "dance" : "conga");
     }
     w.conga = null;
     elf.setAnim("cheer");
