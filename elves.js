@@ -93,7 +93,10 @@
   };
 
   /** Seconds a finished speech bubble keeps drifting upward while it fades. */
-  const BUBBLE_DRIFT = 3.2;
+  const BUBBLE_DRIFT = 5;
+
+  /** Seconds a bubble stays put at least: enough to read it (~15 characters per second). */
+  const readingTime = (text) => 2.6 + String(text).length / 15;
 
   /** Activities an elf may be pulled out of for a reaction or a scene. */
   const CHILL = new Set(["wander", "look", "dance", "muse", "sneeze", "greet"]);
@@ -457,7 +460,7 @@
           this.task = "";
           this.social = null;
           this.sleeping = false;
-          this.cooldown = rand(0.4, 2.2);
+          this.cooldown = Math.max(rand(0.4, 2.2), (this.speakingUntil || 0) - world.time);
           if (!this.airborne && !this.dragging) this.setAnim("idle");
         }
       }
@@ -1221,7 +1224,9 @@
       }
       el.appendChild(document.createTextNode(text));
       this.container.appendChild(el);
-      this.bubbles.push({ el, elf, age: 0, speak: secs, w: el.offsetWidth, h: el.offsetHeight, bottom: null });
+      const speak = Math.max(secs || 0, readingTime(text));
+      elf.speakingUntil = this.time + speak; // next activity waits, so the bubble can be read
+      this.bubbles.push({ el, elf, age: 0, speak, w: el.offsetWidth, h: el.offsetHeight, bottom: null });
     }
 
     /**
@@ -1245,7 +1250,7 @@
         let rise = 0;
         if (!this.reducedMotion) {
           rise = b.age * 11;
-          if (drift > 0) rise += drift * 22 + drift * drift * 6;
+          if (drift > 0) rise += drift * 12 + drift * drift * 3;
         }
         let bottom = head - rise;
         const left = clamp(elf.x - b.w / 2, 6, this.width - b.w - 6);
@@ -1263,7 +1268,8 @@
         }
         // Glide toward the target (no jumps when a bubble gets pushed up)
         b.bottom = b.bottom === null ? bottom : b.bottom + (bottom - b.bottom) * Math.min(1, dt * 9);
-        const fadeOut = drift > 0 ? 0.85 * (1 - drift / BUBBLE_DRIFT) : 1;
+        // Fades slowly at first, then faster (still readable while drifting up)
+        const fadeOut = drift > 0 ? 0.9 * (1 - (drift / BUBBLE_DRIFT) ** 2) : 1;
         const fade = Math.min(b.age / 0.15, fadeOut);
         const pop = this.reducedMotion ? 1 : 0.7 + 0.3 * Math.min(1, b.age / 0.18);
         const tail = clamp(elf.x - left, 14, b.w - 14);
