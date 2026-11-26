@@ -363,6 +363,7 @@ const CARD_TEAM = {
           help: ["Alles okay? Ich helf dir! 🤝", "Komm, ich klopf dir den Schnee ab."],
           factcheck: ["Mein LLM sagt: falsch. ✅ Faktencheck!", "Quellen geprüft – stimmt nicht! 🔍"],
           giveGift: ["Für dich – Kekse gibt's auch noch!"],
+          aiWarning: ["KI-Modelle können Fehler machen und Quatsch ausgeben. 🤖"],
           wish: ["Mehr Zeit zum Backen! 🍪"],
         },
         en: {
@@ -384,6 +385,7 @@ const CARD_TEAM = {
           help: ["Are you okay? Let me help! 🤝", "Come here, I'll brush off the snow."],
           factcheck: ["My LLM says: false. ✅ Fact check!", "Sources checked – not true! 🔍"],
           giveGift: ["For you – and there are cookies too!"],
+          aiWarning: ["AI models can make mistakes and talk nonsense. 🤖"],
           wish: ["More time for baking! 🍪"],
         },
       },
@@ -435,6 +437,7 @@ const CARD_TEAM = {
           boatThanks: ["Gerettet! Danke, Seenotretter! 🛟"],
           santaCheck: ["{label}? Das ist der Weihnachtsmann! Augen auf – Automation Bias!", "Klassischer False Positive. Parasuraman nickt."],
           drone: ["Eine SAR-Drohne! Die sucht bestimmt Schiffbrüchige. 🛟", "Drohnenbilder plus KI-Markierung – perfekt für die Seenotrettung."],
+          aiWarningAgree: ["Genau – nicht blind vertrauen! Parasuraman lässt grüßen. 🧐"],
           wish: ["Gute Sicht auf See. 🤞"],
         },
         en: {
@@ -464,6 +467,7 @@ const CARD_TEAM = {
           boatThanks: ["Rescued! Thank you, sea rescuers! 🛟"],
           santaCheck: ["{label}? That's Santa! Eyes open – automation bias!", "Classic false positive. Parasuraman would nod."],
           drone: ["A SAR drone! It's probably looking for castaways. 🛟", "Drone footage plus AI highlighting – perfect for maritime rescue."],
+          aiWarningAgree: ["Exactly – don't trust it blindly! Parasuraman says hi. 🧐"],
           wish: ["Good visibility at sea. 🤞"],
         },
       },

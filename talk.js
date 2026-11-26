@@ -474,9 +474,12 @@
       const count = Math.min(max, everyone ? others.length : 2 + Math.floor(Math.random() * 2), others.length);
       const speakers = others.slice(0, count);
       let delay = start;
+      const used = new Set();
       speakers.forEach((e) => {
-        const line = chorusLine(intent, e);
-        if (!line) return;
+        let line = chorusLine(intent, e);
+        for (let i = 0; i < 4 && line && used.has(line); i++) line = chorusLine(intent, e);
+        if (!line || used.has(line)) return; // no repeats within one round
+        used.add(line);
         delay += everyone ? rand(0.7, 1.1) : rand(1, 1.6);
         chimeIn(e, line, intent ? intent.mood : null, delay, intent && intent.props ? e.prop : null);
       });
@@ -785,7 +788,9 @@
       const moment = ai.ready ? situation(elf) : ""; // before everyone turns to the chat box
       noticeAll(elf, rules.rude ? null : intent && intent.mood);
       respond(elf, reply);
-      const useAI = ai.ready && !rules.rude && !rules.act && !(intent && intent.everyone);
+      // With the AI on it writes the answer; keyword actions (snow, sleigh …) still happen.
+      // Messages for the whole group stay with the rules, as everyone answers in turn.
+      const useAI = ai.ready && !rules.rude && !(intent && intent.everyone);
       if (!useAI) {
         after(0.5, () => (reply.text = rules.text));
         if (!rules.rude) chorus(elf, intent, text, 1.4);
@@ -829,6 +834,11 @@
         ai.ready = true;
         status.textContent = ui.aiReady;
         aiBox.hidden = true;
+        // A word of warning from the fact-checker (and a nod from the automation-bias expert)
+        const warner = world.elves.find((e) => e.visible && e.own("aiWarning"));
+        if (warner) chimeIn(warner, warner.own("aiWarning"), "talk", 0.4);
+        const agree = world.elves.find((e) => e !== warner && e.visible && e.own("aiWarningAgree"));
+        if (agree) chimeIn(agree, agree.own("aiWarningAgree"), "talk", warner ? 3.6 : 0.4);
       } catch {
         status.textContent = ui.aiFailed;
         aiButton.disabled = false;

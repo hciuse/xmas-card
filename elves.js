@@ -345,6 +345,14 @@
       return this.tags.has(tag);
     }
 
+    /**
+     * Something nothing else may interrupt: waiting in the water to be rescued,
+     * answering the card's recipient, or acting in a scene.
+     */
+    get protected() {
+      return this.task === "drowning" || this.task === "talk" || Boolean(this.social && this.social.kind === "scene");
+    }
+
     /** A random personal line for `key` (from team.js), or null. */
     own(key, vars) {
       const list = this.persona[key];
@@ -1526,7 +1534,7 @@
             const target = p.target;
             target.snow = Math.min(1.05, target.snow + 0.3);
             // Elves in a scene or answering the recipient just get snowy
-            const acting = (target.social && target.social.kind === "scene") || target.task === "talk";
+            const acting = target.protected;
             if (!target.airborne && !target.dragging && !acting) {
               target.stop();
               target.run(hitBySnowball(target, p.from, p.round));
@@ -1631,8 +1639,8 @@
           (e) =>
             !e.dragging &&
             !e.airborne &&
-            e.task !== "talk" && // busy answering the card's recipient
-            !(e.social && (e.social.kind === "gift" || e.social.kind === "scene"))
+            !e.protected && // in a rescue, a scene or answering the recipient
+            !(e.social && e.social.kind === "gift")
         )
         .sort((a, b) => Math.abs(a.x - gift.x) - Math.abs(b.x - gift.x))
         .slice(0, 2);
@@ -1682,8 +1690,8 @@
           !e.dragging &&
           !e.airborne &&
           !e.sleeping &&
-          e.task !== "talk" && // busy answering the card's recipient
-          !(e.social && (e.social.kind === "gift" || e.social.kind === "scene"))
+          !e.protected && // in a rescue, a scene or answering the recipient
+          !(e.social && e.social.kind === "gift")
       );
       const talker = pick(watchers);
       watchers.forEach((e) => {
@@ -1815,7 +1823,7 @@
         }
         case "snowball": {
           const others = this.elves.filter((e) => e !== elf && !e.dragging);
-          const calm = others.filter((e) => !(e.social && e.social.kind === "scene") && e.task !== "talk");
+          const calm = others.filter((e) => !e.protected);
           const target = pick(calm.length ? calm : others);
           if (target) elf.run(snowballFight(elf, target));
           break;
@@ -1989,7 +1997,7 @@
       if (!scene && !talk) return false;
       for (const e of this.elves) {
         const acting = e.social && e.social.kind === "scene";
-        if (e.visible && e.script && !e.airborne && !e.dragging && !e.sleeping && !acting && !e.responding) e.stop();
+        if (e.visible && e.script && !e.airborne && !e.dragging && !e.sleeping && !acting && !e.responding && e.task !== "drowning") e.stop();
       }
       if (talk) {
         const ready = shuffle(this.elves.filter((e) => e.available));
