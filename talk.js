@@ -12,7 +12,7 @@
  * Exposes window.XmasTalk.create(options).
  */
 (() => {
-  const { wait, walkTo, hop, pick, rand, chance, shuffle } = window.XmasElves.kit;
+  const { wait, walkTo, hop, pick, rand, chance, shuffle, ELF_H } = window.XmasElves.kit;
 
   // WebLLM is only fetched when the visitor switches the AI elves on.
   const WEBLLM_URL = "https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.88/+esm";
@@ -312,6 +312,8 @@
     function* stepOut(elf) {
       if (!root.classList.contains("is-open")) return;
       const r = root.getBoundingClientRect();
+      const elfTop = elf.groundY - ELF_H * elf.scale;
+      if (r.bottom < elfTop) return; // the panel floats above the elves: nothing to step out from
       if (r.width > world.width * 0.6) return; // panel spans the screen (phones): nowhere to go
       if (elf.x < r.left - 40) return;
       yield* walkTo(elf, r.left - rand(50, 170) * world.baseScale, 180);
