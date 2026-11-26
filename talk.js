@@ -12,7 +12,7 @@
  * Exposes window.XmasTalk.create(options).
  */
 (() => {
-  const { wait, pick, rand, chance } = window.XmasElves.kit;
+  const { wait, hop, pick, rand, chance, shuffle } = window.XmasElves.kit;
 
   // WebLLM is only fetched when the visitor switches the AI elves on.
   const WEBLLM_URL = "https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.88/+esm";
@@ -53,6 +53,8 @@
       partner: (r) => `Du chattest mit ${r}, die oder der diese Karte bekommen hat.`,
       partnerUnknown: "Du chattest mit der Person, die diese Karte bekommen hat.",
       examples: (e) => `So klingst du zum Beispiel: ${e}`,
+      followUp: (r, text, name, answer) =>
+        `${r || "Die Person"} hat geschrieben: „${text}“ ${name} hat geantwortet: „${answer}“ Reagiere kurz darauf, in einem Satz, aus deiner Sicht.`,
       rules:
         "Regeln: Antworte immer auf Deutsch, herzlich und witzig, in höchstens zwei kurzen Sätzen (unter 25 Wörtern) und mit höchstens einem Emoji. Erfinde nichts über dein Gegenüber oder andere echte Menschen. Keine Politik, Religion, Medizin- oder Rechtsratschläge, nichts Gemeines oder Anzügliches. Lenke unpassende Fragen freundlich auf Weihnachten um. Du bist ein Elf, kein Mensch.",
       tags: {
@@ -74,6 +76,8 @@
       partner: (r) => `You are chatting with ${r}, who received this card.`,
       partnerUnknown: "You are chatting with the person who received this card.",
       examples: (e) => `This is how you sound: ${e}`,
+      followUp: (r, text, name, answer) =>
+        `${r || "The person"} wrote: “${text}” ${name} answered: “${answer}” React to that briefly, in one sentence, from your point of view.`,
       rules:
         "Rules: Always answer in English, warm and funny, in at most two short sentences (under 25 words) with at most one emoji. Don't make up anything about the person you're talking to or other real people. No politics, religion, medical or legal advice, nothing mean or suggestive. Steer unsuitable questions kindly back to Christmas. You are an elf, not a human.",
       tags: {
@@ -105,38 +109,72 @@
     let lastAt = -1e9;
     let busy = false;
 
+    const everyoneRe = new RegExp(chat.everyone || "$^", "i");
+    const scriptLoop = () => world.running && !world.reducedMotion;
+    const after = (secs, fn) => (scriptLoop() ? world.later(secs, fn) : setTimeout(fn, secs * 1000));
+
     // ---- Lines ----------------------------------------------------------------
     const fillLine = (text, elf) => {
       let t = String(text);
       if (!recipient) t = t.replace(/,?\s*\{R\}/g, "");
       const pitch = (elf.facts.pitch && pick(elf.facts.pitch)) || elf.own("musing") || pick(chat.fallback);
       const rwth = (elf.persona.musing || []).filter((l) => /RWTH/.test(l));
+      const topic = elf.facts.topic ? pick(elf.facts.topic) : "";
       return t
         .replace(/\{R\}/g, recipient)
         .replace(/\{name\}/g, elf.name)
         .replace(/\{pitch\}/g, pitch)
-        .replace(/\{rwth\}/g, rwth.length ? pick(rwth) : "RWTH! 🎓");
+        .replace(/\{rwth\}/g, rwth.length ? pick(rwth) : "RWTH! 🎓")
+        .replace(/\{topic\}/g, topic)
+        .replace(/\{prop\}/g, elf.prop || "")
+        .replace(/\s+([!?.,])/g, "$1")
+        .replace(/\s{2,}/g, " ")
+        .trim();
     };
 
-    const ruleReply = (text, elf) => {
-      if (BLOCKED.test(text)) return { text: fillLine(pick(chat.rude), elf) };
-      const intent = intents.find((i) => i.re.test(text.trim()));
+    const findIntent = (text) => (BLOCKED.test(text) ? null : intents.find((i) => i.re.test(text.trim())) || null);
+
+    const ruleReply = (text, elf, intent) => {
+      if (BLOCKED.test(text)) return { text: fillLine(pick(chat.rude), elf), rude: true };
       if (!intent) return { text: fillLine((chance(0.5) && elf.own("tap")) || pick(chat.fallback), elf) };
       return { text: fillLine(pick(intent.replies), elf), act: intent.act };
     };
 
+    /** What another elf chimes in with (lines with {topic} need the elf's facts). */
+    const chorusLine = (intent, elf) => {
+      const plain = !elf.facts.topic;
+      let list = intent ? (plain && intent.chorusPlain) || intent.chorus : chat.fallbackChorus;
+      if (plain && list) list = list.filter((l) => !/\{topic\}/.test(l));
+      return list && list.length ? fillLine(pick(list), elf) : null;
+    };
+
     // ---- Who answers? ------------------------------------------------------------
     const canSpeak = (e) => e.visible && !e.dragging && !e.airborne;
-    const chooseElf = (text) => {
+    const chooseElf = (text, intent) => {
       const named = world.elves.find((e) => canSpeak(e) && mentions(text, e.name));
       if (named) return named;
-      const intent = intents.find((i) => i.who && i.re.test(text));
-      const tagged = intent && world.elves.find((e) => canSpeak(e) && e.has(intent.who));
+      const tagged = intent && intent.who && world.elves.find((e) => canSpeak(e) && e.has(intent.who));
       if (tagged) return tagged;
       if (lastElf && canSpeak(lastElf) && world.time - lastAt < 25) return lastElf;
       const free = world.elves.filter((e) => canSpeak(e) && e.available);
       return pick(free.length ? free : world.elves.filter(canSpeak)) || null;
     };
+
+    /**
+     * Elves that turn to the visitor: everyone on screen drops what they are
+     * playing, except elves in a scene, napping elves and elves in the water.
+     */
+    const crowd = (except = []) =>
+      world.elves.filter(
+        (e) =>
+          !except.includes(e) &&
+          canSpeak(e) &&
+          !e.sleeping &&
+          e.task !== "drowning" &&
+          e.x > 20 &&
+          e.x < world.width - 20 &&
+          !(e.social && e.social.kind === "scene")
+      );
 
     // ---- Things that happen on the card --------------------------------------------
     const act = (name, elf) => {
@@ -160,7 +198,7 @@
       elf.say(text, secs);
       if (reply.act === "dance") {
         elf.setAnim("dance");
-        yield* wait(3.2);
+        yield* wait(3.6);
       } else {
         if (reply.act) act(reply.act, elf);
         yield* wait(secs);
@@ -172,7 +210,7 @@
       lastElf = elf;
       lastAt = world.time;
       const acting = elf.social && elf.social.kind === "scene";
-      if (world.reducedMotion || acting || !world.running) {
+      if (!scriptLoop() || acting) {
         // No script loop (reduced motion) or the elf is in a scene: just answer.
         const speak = () => {
           if (reply.text) {
@@ -185,6 +223,66 @@
       }
       elf.stop();
       elf.run(answer(elf, reply), "talk");
+    };
+
+    /** Everyone else looks over to the chat box and reacts (wave, cheer, dance …). */
+    function* notice(elf, mood, delay) {
+      yield* wait(delay);
+      elf.face(world.width);
+      if (mood === "dance") {
+        elf.setAnim("dance");
+        yield* wait(rand(3, 4.5));
+      } else {
+        elf.setAnim(mood && mood !== "talk" ? mood : "idle");
+        if (mood === "cheer") yield* hop(elf, 340);
+        yield* wait(rand(0.9, 1.6));
+      }
+      elf.setAnim("idle");
+    }
+
+    /** Another elf chimes in. */
+    function* chime(elf, line, mood, delay) {
+      yield* wait(delay);
+      elf.face(world.width);
+      elf.setAnim(mood === "dance" ? "dance" : mood === "wave" ? "wave" : "talk");
+      elf.say(line, Math.min(4.5, 2 + line.length * 0.03), "", false);
+      if (mood === "cheer") yield* hop(elf, 360);
+      yield* wait(mood === "dance" ? 3.5 : 2.3);
+      elf.setAnim("idle");
+    }
+
+    const runScript = (elf, script) => {
+      elf.stop();
+      elf.run(script, "talk");
+    };
+
+    const noticeAll = (primary, mood) => {
+      if (!scriptLoop()) return;
+      crowd([primary]).forEach((e) => runScript(e, notice(e, mood, rand(0.05, 0.7))));
+    };
+
+    const chimeIn = (elf, line, mood, delay) => {
+      if (scriptLoop()) runScript(elf, chime(elf, line, mood, delay));
+      else setTimeout(() => elf.say(line, 3.2, "", false), delay * 1000);
+    };
+
+    /**
+     * A few others answer after the first elf (everyone, if the message was
+     * meant for all of them). Returns the elves that chimed in.
+     */
+    const chorus = (primary, intent, text, start, max = Infinity) => {
+      const everyone = Boolean(intent && intent.everyone) || everyoneRe.test(text);
+      const others = shuffle(crowd([primary]));
+      const count = Math.min(max, everyone ? others.length : 2 + Math.floor(Math.random() * 2), others.length);
+      const speakers = others.slice(0, count);
+      let delay = start;
+      speakers.forEach((e) => {
+        const line = chorusLine(intent, e);
+        if (!line) return;
+        delay += everyone ? rand(0.7, 1.1) : rand(1, 1.6);
+        chimeIn(e, line, intent ? intent.mood : null, delay);
+      });
+      return speakers;
     };
 
     // ---- AI elves (optional) ----------------------------------------------------------
@@ -352,23 +450,33 @@
       if (!text || busy) return;
       input.value = "";
       showOwnWords(text);
-      const elf = chooseElf(text);
+      const intent = findIntent(text);
+      const elf = chooseElf(text, intent);
       if (!elf) return;
-      const rules = ruleReply(text, elf);
-      const useAI = ai.ready && !BLOCKED.test(text) && !rules.act;
+      const rules = ruleReply(text, elf, intent);
+      const everyone = Boolean(intent && intent.everyone) || everyoneRe.test(text);
       const reply = { text: null, act: rules.act };
+      noticeAll(elf, rules.rude ? null : intent && intent.mood);
+      respond(elf, reply);
+      const useAI = ai.ready && !rules.rude && !rules.act && !(intent && intent.everyone);
       if (!useAI) {
-        setTimeout(() => (reply.text = rules.text), 500);
-        respond(elf, reply);
+        after(0.5, () => (reply.text = rules.text));
+        if (!rules.rude) chorus(elf, intent, text, 1.4);
         return;
       }
       busy = true;
-      respond(elf, reply);
       elf.say(ui.thinking, 20, "", false);
       try {
         reply.text = (await withTimeout(aiReply(elf, text), 25000)) || rules.text;
+        // Others react right away; a second elf answers what the first one said
+        const quick = chorus(elf, intent, text, 1.2, everyone ? Infinity : 1);
+        const second = pick(crowd([elf, ...quick]));
+        if (second && !everyone) {
+          const follow = await withTimeout(aiReply(second, about.followUp(recipient, text, elf.name, reply.text)), 20000);
+          if (follow) chimeIn(second, follow, "talk", 0.2);
+        }
       } catch {
-        reply.text = rules.text;
+        reply.text = reply.text || rules.text;
       } finally {
         busy = false;
       }

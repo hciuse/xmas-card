@@ -1588,7 +1588,12 @@
 
       // Everyone runs out to wave
       const watchers = this.elves.filter(
-        (e) => !e.dragging && !e.airborne && !e.sleeping && !(e.social && (e.social.kind === "gift" || e.social.kind === "scene"))
+        (e) =>
+          !e.dragging &&
+          !e.airborne &&
+          !e.sleeping &&
+          e.task !== "talk" && // busy answering the card's recipient
+          !(e.social && (e.social.kind === "gift" || e.social.kind === "scene"))
       );
       const talker = pick(watchers);
       watchers.forEach((e) => {
