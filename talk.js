@@ -275,32 +275,6 @@
       );
 
     // ---- Things that happen on the card --------------------------------------------
-    /** A snowball flies out of the card towards the visitor and splats on the "glass". */
-    const throwAtViewer = (elf) => {
-      const from = elf.handPoint();
-      const to = { x: rand(0.25, 0.75) * world.width, y: rand(0.22, 0.55) * world.height };
-      const ball = document.createElement("div");
-      ball.className = "viewer-ball";
-      document.body.appendChild(ball);
-      const flight = ball.animate(
-        [
-          { transform: `translate(${from.x}px, ${from.y}px) scale(0.35)` },
-          { transform: `translate(${(from.x + to.x) / 2}px, ${Math.min(from.y, to.y) - 120}px) scale(1.6)`, offset: 0.55 },
-          { transform: `translate(${to.x}px, ${to.y}px) scale(4)` },
-        ],
-        { duration: 650, easing: "ease-in" }
-      );
-      flight.onfinish = () => {
-        ball.remove();
-        const splat = document.createElement("div");
-        splat.className = "viewer-splat";
-        splat.style.left = `${to.x}px`;
-        splat.style.top = `${to.y}px`;
-        splat.addEventListener("animationend", () => splat.remove());
-        document.body.appendChild(splat);
-      };
-    };
-
     /** Things a message can set off on the card (after the elf has answered). */
     const act = (name, elf) => {
       if (world.reducedMotion) return;
@@ -318,8 +292,8 @@
         }
         case "snowball":
           elf.setAnim("throw");
-          setTimeout(() => throwAtViewer(elf), 200);
-          after(1.2, () => world.snowballFight(4));
+          setTimeout(() => world.throwAtScreen(elf), 200);
+          after(1.2, () => world.snowballFight(5, 6)); // several of them hit the screen
           break;
         case "conga":
         case "snowman":

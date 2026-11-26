@@ -118,6 +118,7 @@
       dizzy: ["Nochmal!", "Mir ist schwindelig …", "Das war toll!"],
       bowled: ["Uff!", "Pass doch auf!"],
       trip: ["Hoppla! 🍄", "Uff – ein Pilz!", "Wer hat den da hingestellt?!", "Huch! 🍄"],
+      screenHit: ["Volltreffer auf den Bildschirm! 😆", "Ups – sorry! 😅", "Treffer! ❄️", "Wer putzt das jetzt? 😄"],
       brrr: ["Brrr!", "Kalt!", "Hatschi!"],
       wake: ["Hä? Was?", "Ich war wach!"],
       santa: ["Tschüss, Weihnachtsmann!", "Ho ho ho!", "Da oben!"],
@@ -152,6 +153,7 @@
       dizzy: ["Again!", "So dizzy …", "That was fun!"],
       bowled: ["Oof!", "Watch it!"],
       trip: ["Whoops! 🍄", "Oof – a mushroom!", "Who put that there?!", "Eek! 🍄"],
+      screenHit: ["Right on the screen! 😆", "Oops – sorry! 😅", "Got you! ❄️", "Who's cleaning that up? 😄"],
       brrr: ["Brrr!", "Cold!", "Achoo!"],
       wake: ["Huh? What?", "I was awake!"],
       santa: ["Bye, Santa!", "Ho ho ho!", "Up there!"],
@@ -787,7 +789,9 @@
     elf.face(target.x);
     elf.setAnim("throw");
     yield* wait(0.18);
-    w.throwSnowball(elf, target, round);
+    // Once in a while a snowball goes the other way: right at the visitor's screen
+    if (round === 0 && chance(0.05)) w.throwAtScreen(elf);
+    else w.throwSnowball(elf, target, round);
     yield* wait(0.5);
     elf.setAnim("idle");
   }
@@ -1097,6 +1101,9 @@
       this.nextSleigh = rand(16, 22);
       this.nextScene = rand(35, 45);
       this.bubbles = [];
+      this.splats = [];
+      this.frost = 0; // how white the screen is from snowballs (0–0.5)
+      this.frostShown = -1;
       this.mushrooms = []; // fly agarics on the ground (scenes.js); running elves trip over them
       this.autoScenes = true;
       this.activeStories = [];
@@ -1964,12 +1971,73 @@
     }
 
     /** A few free elves start throwing snowballs at each other. */
-    snowballFight(count = 3) {
+    /**
+     * A few free elves start throwing snowballs at each other; `atScreen`
+     * of the throws go at the visitor's screen instead.
+     */
+    snowballFight(count = 3, atScreen = 0) {
       if (!this.running || this.reducedMotion) return 0;
       for (const e of this.elves) if (e.task === "talk" && !e.responding) e.stop();
       const fighters = shuffle(this.elves.filter((e) => e.visible && !e.busy && !e.airborne && !e.dragging)).slice(0, count);
       fighters.forEach((e) => this.direct(e, "snowball"));
+      let t = 0.8;
+      for (let i = 0; i < atScreen; i++) {
+        t += rand(0.7, 1.6);
+        this.later(t, () => {
+          const thrower = pick(fighters.filter((e) => e.visible && !e.dragging && !e.airborne && !e.sleeping));
+          if (!thrower) return;
+          thrower.setAnim("throw");
+          this.throwAtScreen(thrower);
+          if (chance(0.35)) thrower.line("screenHit", 1.8);
+        });
+      }
       return fighters.length;
+    }
+
+    // ---- Snowballs at the visitor's screen ----
+    /** A snowball flies out of the card towards the visitor and splats on the "glass". */
+    throwAtScreen(elf) {
+      if (this.reducedMotion) return;
+      const from = elf.handPoint();
+      const to = { x: rand(0.12, 0.88) * this.width, y: rand(0.12, 0.7) * this.height };
+      const ball = document.createElement("div");
+      ball.className = "viewer-ball";
+      document.body.appendChild(ball);
+      const flight = ball.animate(
+        [
+          { transform: `translate(${from.x}px, ${from.y}px) scale(0.35)` },
+          { transform: `translate(${(from.x + to.x) / 2}px, ${Math.min(from.y, to.y) - 120}px) scale(1.6)`, offset: 0.55 },
+          { transform: `translate(${to.x}px, ${to.y}px) scale(4)` },
+        ],
+        { duration: 650, easing: "ease-in" }
+      );
+      flight.onfinish = () => {
+        ball.remove();
+        this.splat(to.x, to.y);
+      };
+    }
+
+    /** A splat that slides down and melts; every hit frosts the screen a little more. */
+    splat(x, y) {
+      const el = document.createElement("div");
+      el.className = "viewer-splat";
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      el.style.setProperty("--rot", `${rand(-40, 40).toFixed(0)}deg`);
+      el.style.setProperty("--sc", rand(0.75, 1.35).toFixed(2));
+      el.addEventListener("animationend", () => {
+        el.remove();
+        this.splats = this.splats.filter((s) => s !== el);
+      });
+      document.body.appendChild(el);
+      this.splats.push(el);
+      if (this.splats.length > 14) this.splats.shift().remove();
+      this.frost = Math.min(0.5, this.frost + 0.075);
+      if (!this.frostEl) {
+        this.frostEl = document.createElement("div");
+        this.frostEl.className = "screen-frost";
+        document.body.appendChild(this.frostEl);
+      }
     }
 
     // ---- Admin mode: start things by hand ----
@@ -2081,6 +2149,14 @@
       }
       this.updateSleigh(dt);
       this.updateBubbles(dt);
+      if (this.frostEl) {
+        this.frost = Math.max(0, this.frost - dt * 0.014); // thaws in about half a minute
+        if (Math.abs(this.frost - this.frostShown) > 0.004) {
+          this.frostEl.style.opacity = this.frost.toFixed(3);
+          this.frostEl.hidden = this.frost < 0.005;
+          this.frostShown = this.frost;
+        }
+      }
     }
 
     render() {
