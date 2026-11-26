@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Gesichter zuschneiden</title>
+    <style>
+      :root {
+        --navy: #0b3442;
+        --orange: #e3600f;
+        --red: #a3122f;
+        --paper: #fffdf8;
+        --line: #e4dccd;
+        --muted: #5b6d77;
+        --bg: #eef3f5;
+        --skin: #f2c9a0;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        min-height: 100vh;
+        padding: 20px 16px 40px;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        color: var(--navy);
+        background: var(--bg);
+      }
+
+      header {
+        max-width: 1100px;
+        margin: 0 auto 16px;
+      }
+
+      h1 {
+        font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+        font-size: 1.8rem;
+        color: var(--red);
+      }
+
+      header p {
+        margin-top: 4px;
+        max-width: 70ch;
+        line-height: 1.5;
+        color: var(--muted);
+      }
+
+      .people {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        max-width: 1100px;
+        margin: 0 auto 16px;
+      }
+
+      .person {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        padding: 6px 8px 8px;
+        border: 2px solid transparent;
+        border-radius: 14px;
+        font: inherit;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--navy);
+        background: var(--paper);
+        cursor: pointer;
+      }
+
+      .person[aria-pressed="true"] {
+        border-color: var(--orange);
+      }
+
+      .person.is-changed::after {
+        content: "geändert";
+        font-size: 0.65rem;
+        font-weight: 600;
+        color: var(--orange);
+      }
+
+      /* A face circle like on the elf (60 px with a white ring) */
+      .face {
+        display: block;
+        flex: none;
+        border-radius: 50%;
+        border: 3px solid #fff;
+        background-color: var(--skin);
+        background-repeat: no-repeat;
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 280px;
+        gap: 20px;
+        max-width: 1100px;
+        margin: 0 auto;
+        align-items: start;
+      }
+
+      .panel {
+        padding: 16px;
+        border-radius: 16px;
+        background: var(--paper);
+        box-shadow: 0 10px 30px -15px rgba(11, 52, 66, 0.35);
+      }
+
+      .stage {
+        position: relative;
+        display: block;
+        width: fit-content;
+        max-width: 100%;
+        margin: 0 auto;
+        overflow: hidden;
+        border-radius: 10px;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        background: repeating-conic-gradient(#e6ecef 0 25%, #f7fafb 0 50%) 0 0 / 20px 20px;
+      }
+
+      .stage img {
+        display: block;
+        max-width: 100%;
+        max-height: 68vh;
+        pointer-events: none;
+      }
+
+      /* The circle: everything outside is dimmed; the square shows the actual crop */
+      .ring {
+        position: absolute;
+        left: 0;
+        top: 0;
+        border-radius: 50%;
+        border: 2px solid #fff;
+        box-shadow: 0 0 0 9999px rgba(11, 52, 66, 0.55);
+        cursor: grab;
+      }
+
+      .ring.is-dragging {
+        cursor: grabbing;
+      }
+
+      .ring::before {
+        content: "";
+        position: absolute;
+        inset: -2px;
+        border: 1px dashed rgba(255, 255, 255, 0.55);
+        border-radius: 0;
+        pointer-events: none;
+      }
+
+      /* Resize knob: sits on the circle's lower right, kept inside the photo */
+      .handle {
+        position: absolute;
+        left: 0;
+        top: 0;
+        z-index: 2;
+        margin: -11px 0 0 -11px;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        border: 2px solid #fff;
+        background: var(--orange);
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+        cursor: nwse-resize;
+      }
+
+      .hint {
+        margin-top: 10px;
+        text-align: center;
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+
+      h2 {
+        margin-bottom: 12px;
+        font-size: 0.8rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--orange);
+      }
+
+      .previews {
+        display: flex;
+        gap: 16px;
+        align-items: flex-end;
+        justify-content: center;
+        margin-bottom: 16px;
+      }
+
+      .previews figure {
+        display: grid;
+        justify-items: center;
+        gap: 6px;
+        font-size: 0.75rem;
+        color: var(--muted);
+      }
+
+      .field {
+        margin-bottom: 14px;
+      }
+
+      label {
+        display: block;
+        margin-bottom: 6px;
+        font-size: 0.85rem;
+        font-weight: 600;
+      }
+
+      select,
+      input[type="range"] {
+        width: 100%;
+      }
+
+      select {
+        padding: 8px 10px;
+        border: 1.5px solid var(--line);
+        border-radius: 10px;
+        font: inherit;
+        background: #fff;
+      }
+
+      .numbers {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.78rem;
+        color: var(--muted);
+      }
+
+      .actions {
+        display: grid;
+        gap: 8px;
+        margin-top: 16px;
+      }
+
+      button.action {
+        padding: 10px 14px;
+        border: 0;
+        border-radius: 999px;
+        font: inherit;
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: #fff;
+        background: var(--navy);
+        cursor: pointer;
+      }
+
+      button.action--primary {
+        background: var(--orange);
+      }
+
+      button.action--ghost {
+        color: var(--navy);
+        background: #e8eef1;
+      }
+
+      .status {
+        min-height: 1.4em;
+        margin-top: 10px;
+        font-size: 0.82rem;
+        line-height: 1.4;
+        color: var(--muted);
+      }
+
+      :focus-visible {
+        outline: 3px solid var(--orange);
+        outline-offset: 2px;
+      }
+
+      @media (max-width: 820px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>✂️ Gesichter zuschneiden</h1>
+      <p>
+        Kreis verschieben (ziehen), Größe am orangen Punkt, mit dem Mausrad oder dem Regler ändern. Pfeiltasten
+        verschieben fein, <kbd>+</kbd>/<kbd>−</kbd> ändern die Größe. Rechts siehst du das Gesicht so, wie es auf dem Elf
+        erscheint. Zum Schluss „Speichern“ und die Datei als
+        <code>assets/images/faces/face-crops.js</code> ablegen.
+      </p>
+    </header>
+
+    <nav class="people" id="people" aria-label="Personen"></nav>
+
+    <div class="layout">
+      <section class="panel">
+        <div class="stage" id="stage">
+          <img id="photo" alt="" />
+          <div class="ring" id="ring" tabindex="0" role="slider" aria-label="Ausschnitt verschieben"></div>
+          <span class="handle" id="handle" aria-hidden="true"></span>
+        </div>
+        <p class="hint">Der gestrichelte Rahmen ist der genaue Bildausschnitt; auf dem Elf ist er rund.</p>
+      </section>
+
+      <aside class="panel">
+        <h2 id="who">Vorschau</h2>
+        <div class="previews">
+          <figure>
+            <span class="face" id="previewBig" style="width: 140px; height: 140px"></span>
+            <figcaption>groß</figcaption>
+          </figure>
+          <figure>
+            <span class="face" id="previewElf" style="width: 60px; height: 60px"></span>
+            <figcaption>wie auf dem Elf</figcaption>
+          </figure>
+        </div>
+        <div class="field">
+          <label for="source">Originalfoto</label>
+          <select id="source"></select>
+        </div>
+        <div class="field">
+          <label for="size">Größe</label>
+          <input id="size" type="range" min="10" max="100" step="1" />
+        </div>
+        <p class="numbers" id="numbers"></p>
+        <div class="actions">
+          <button class="action action--primary" id="save" type="button">💾 Speichern</button>
+          <button class="action" id="copy" type="button">📋 In die Zwischenablage</button>
+          <button class="action action--ghost" id="reset" type="button">↺ Diese Person zurücksetzen</button>
+        </div>
+        <p class="status" id="status" aria-live="polite"></p>
+      </aside>
+    </div>
+
+    <script src="../assets/images/faces/face-crops.js"></script>
+    <script>
+      const FACES_DIR = "../assets/images/faces/";
+      const STORE_KEY = "xmas-face-crops";
+      const $ = (id) => document.getElementById(id);
+      const clone = (o) => JSON.parse(JSON.stringify(o));
+
+      const saved = clone(window.FACE_CROPS || {});
+      let crops = clone(saved);
+      try {
+        const draft = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+        if (draft && typeof draft === "object") crops = { ...crops, ...draft };
+      } catch {
+        /* no storage: start from the file */
+      }
+      const names = Object.keys(crops);
+      let current = names[0];
+      const sizes = {}; // natural size per file
+
+      const NAMES = { andre: "André" };
+      const label = (name) => NAMES[name] || name.charAt(0).toUpperCase() + name.slice(1);
+      const changed = (name) => JSON.stringify(crops[name]) !== JSON.stringify(saved[name]);
+
+      const remember = () => {
+        try {
+          localStorage.setItem(STORE_KEY, JSON.stringify(crops));
+        } catch {
+          /* fine without */
+        }
+      };
+
+      /** Paints a face circle (element of `px` size) for a crop, like the elf's face. */
+      const paintFace = (el, crop, px) => {
+        const size = sizes[crop.file];
+        el.style.backgroundImage = `url("${FACES_DIR}${encodeURIComponent(crop.file)}")`;
+        if (!size) return;
+        const inner = px - 6; // minus the white ring
+        const k = inner / (2 * crop.r);
+        el.style.backgroundSize = `${size.w * k}px ${size.h * k}px`;
+        el.style.backgroundPosition = `${-(crop.cx - crop.r) * k}px ${-(crop.cy - crop.r) * k}px`;
+      };
+
+      const loadSize = (file) =>
+        new Promise((resolve) => {
+          if (sizes[file]) return resolve(sizes[file]);
+          const img = new Image();
+          img.onload = () => resolve((sizes[file] = { w: img.naturalWidth, h: img.naturalHeight }));
+          img.onerror = () => resolve(null);
+          img.src = FACES_DIR + encodeURIComponent(file);
+        });
+
+      // ---- People row -------------------------------------------------------------
+      const renderPeople = () => {
+        const nav = $("people");
+        nav.textContent = "";
+        names.forEach((name) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = `person${changed(name) ? " is-changed" : ""}`;
+          b.setAttribute("aria-pressed", String(name === current));
+          const face = document.createElement("span");
+          face.className = "face";
+          face.style.width = face.style.height = "60px";
+          paintFace(face, crops[name], 60);
+          b.append(face, label(name));
+          b.addEventListener("click", () => select(name));
+          nav.appendChild(b);
+        });
+      };
+
+      // ---- Editor -------------------------------------------------------------------
+      const photo = $("photo");
+      const ring = $("ring");
+      let scale = 1; // displayed px per original px
+
+      const layout = () => {
+        const crop = crops[current];
+        const size = sizes[crop.file];
+        if (!size || !photo.clientWidth) return;
+        scale = photo.clientWidth / size.w;
+        ring.style.width = ring.style.height = `${2 * crop.r * scale}px`;
+        ring.style.transform = `translate(${(crop.cx - crop.r) * scale}px, ${(crop.cy - crop.r) * scale}px)`;
+        const clampTo = (v, max) => Math.min(max - 14, Math.max(14, v));
+        const hx = clampTo((crop.cx + crop.r * 0.7071) * scale, photo.clientWidth);
+        const hy = clampTo((crop.cy + crop.r * 0.7071) * scale, photo.clientHeight);
+        $("handle").style.transform = `translate(${hx}px, ${hy}px)`;
+        $("size").max = String(Math.round(Math.max(size.w, size.h)));
+        $("size").min = String(Math.round(Math.min(size.w, size.h) / 12));
+        $("size").value = String(Math.round(crop.r * 2));
+        $("numbers").textContent = `Mitte ${Math.round(crop.cx)}, ${Math.round(crop.cy)} · Radius ${Math.round(crop.r)} px · Foto ${size.w}×${size.h}`;
+        paintFace($("previewBig"), crop, 140);
+        paintFace($("previewElf"), crop, 60);
+        const button = [...$("people").children][names.indexOf(current)];
+        if (button) {
+          paintFace(button.querySelector(".face"), crop, 60);
+          button.classList.toggle("is-changed", changed(current));
+        }
+      };
+
+      const select = async (name) => {
+        current = name;
+        const crop = crops[name];
+        $("who").textContent = label(name);
+        const source = $("source");
+        source.textContent = "";
+        (crop.files || [crop.file]).forEach((f) => source.add(new Option(f, f, f === crop.file, f === crop.file)));
+        await loadSize(crop.file);
+        photo.onload = () => layout();
+        photo.src = FACES_DIR + encodeURIComponent(crop.file);
+        photo.alt = `Originalfoto von ${label(name)}`;
+        renderPeople();
+      };
+
+      const update = (patch) => {
+        Object.assign(crops[current], patch);
+        const c = crops[current];
+        c.cx = Math.round(c.cx);
+        c.cy = Math.round(c.cy);
+        c.r = Math.max(4, Math.round(c.r));
+        remember();
+        layout();
+      };
+
+      // Drag to move, handle to resize
+      let drag = null;
+      const startDrag = (e, resize) => {
+        e.preventDefault();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        const c = crops[current];
+        drag = { resize, x: e.clientX, y: e.clientY, cx: c.cx, cy: c.cy, r: c.r };
+        ring.classList.add("is-dragging");
+        ring.focus();
+      };
+      ring.addEventListener("pointerdown", (e) => startDrag(e, false));
+      $("handle").addEventListener("pointerdown", (e) => startDrag(e, true));
+      const onMove = (e) => {
+        if (!drag) return;
+        const dx = (e.clientX - drag.x) / scale;
+        const dy = (e.clientY - drag.y) / scale;
+        if (drag.resize) update({ r: drag.r + (dx + dy) / 2 });
+        else update({ cx: drag.cx + dx, cy: drag.cy + dy });
+      };
+      const endDrag = () => {
+        drag = null;
+        ring.classList.remove("is-dragging");
+      };
+      [ring, $("handle")].forEach((el) => {
+        el.addEventListener("pointermove", onMove);
+        el.addEventListener("pointerup", endDrag);
+        el.addEventListener("pointercancel", endDrag);
+      });
+      $("stage").addEventListener(
+        "wheel",
+        (e) => {
+          e.preventDefault();
+          update({ r: crops[current].r * (e.deltaY > 0 ? 0.96 : 1.04) });
+        },
+        { passive: false }
+      );
+      ring.addEventListener("keydown", (e) => {
+        const step = (e.shiftKey ? 10 : 1) / scale;
+        const c = crops[current];
+        const moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+        if (moves[e.key]) {
+          e.preventDefault();
+          update({ cx: c.cx + moves[e.key][0], cy: c.cy + moves[e.key][1] });
+        } else if (e.key === "+" || e.key === "=") update({ r: c.r * 1.03 });
+        else if (e.key === "-" || e.key === "–") update({ r: c.r / 1.03 });
+      });
+      $("size").addEventListener("input", (e) => update({ r: Number(e.target.value) / 2 }));
+
+      $("source").addEventListener("change", async (e) => {
+        const file = e.target.value;
+        const size = await loadSize(file);
+        if (!size) return;
+        // a different photo has different coordinates: start from a centred circle
+        crops[current].file = file;
+        update({ cx: size.w / 2, cy: size.h * 0.42, r: Math.min(size.w, size.h) * 0.42 });
+        await select(current);
+      });
+
+      $("reset").addEventListener("click", async () => {
+        if (!saved[current]) return;
+        crops[current] = clone(saved[current]);
+        remember();
+        await select(current);
+        $("status").textContent = `${label(current)} zurückgesetzt.`;
+      });
+
+      // ---- Saving -------------------------------------------------------------------
+      const fileText = () => {
+        const out = {};
+        names.forEach((n) => {
+          const c = crops[n];
+          out[n] = { file: c.file, files: c.files, cx: c.cx, cy: c.cy, r: c.r };
+        });
+        return (
+          "// Face crops for the elves: a circle (centre cx/cy, radius r, in pixels of the original\n" +
+          "// photo `file`). Edit with tools/face-cropper.html, apply with scripts/crop-faces.py.\n" +
+          `window.FACE_CROPS = ${JSON.stringify(out, null, 2)};\n`
+        );
+      };
+
+      $("save").addEventListener("click", async () => {
+        const text = fileText();
+        try {
+          if (window.showSaveFilePicker) {
+            const handle = await window.showSaveFilePicker({
+              suggestedName: "face-crops.js",
+              types: [{ description: "JavaScript", accept: { "text/javascript": [".js"] } }],
+            });
+            const writable = await handle.createWritable();
+            await writable.write(text);
+            await writable.close();
+            $("status").textContent = "Gespeichert. Jetzt Claude Bescheid geben (oder scripts/crop-faces.py ausführen).";
+            return;
+          }
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+        }
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([text], { type: "text/javascript" }));
+        a.download = "face-crops.js";
+        a.click();
+        URL.revokeObjectURL(a.href);
+        $("status").textContent = "Heruntergeladen: face-crops.js nach assets/images/faces/ verschieben.";
+      });
+
+      $("copy").addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(fileText());
+          $("status").textContent = "In der Zwischenablage – du kannst es Claude einfach schicken.";
+        } catch {
+          window.prompt("Kopieren:", fileText());
+        }
+      });
+
+      window.addEventListener("resize", layout);
+      Promise.all(names.map((n) => loadSize(crops[n].file))).then(() => select(current));
+    </script>
+  </body>
+</html>

@@ -149,3 +149,11 @@ build/
 #
 # Users can then add their own images and audio locally
 # without pushing them to the repository.
+
+# ===================================
+# Secrets
+# ===================================
+
+# Deployment credentials (FTP) – never commit
+.env
+.env.*

@@ -60,6 +60,10 @@ xmas-card/
 ├── elves.js                       # Elf village simulation (behaviours, physics, sleigh, gifts)
 ├── scenes.js                      # Personality scenes cast by tags (RWTH, SAR, masks, rumour, flood …)
 ├── url-generator.html             # Builds personalised ?msg= links (batch, live preview)
+├── scripts/deploy.sh              # Upload to the server in .env.deploy (SFTP/FTP; never commit .env.deploy)
+├── scripts/crop-faces.py          # Writes faces/web/*.jpg from faces/face-crops.js
+├── tools/face-cropper.html        # Drag a circle on each original photo, saves face-crops.js
+├── .claude/skills/deploy-card/    # Skill: how to deploy safely
 └── assets/
     ├── images/background.jpg      # Card background (og-image.jpg for link previews)
     ├── images/faces/web/*.jpg     # Optimised faces used by the card (320px)

@@ -104,6 +104,12 @@ which line keys each scene uses. Lines anyone can say are under `shared`.
 Generic lines for snowball fights, chats and so on are in `LINES` at the top of
 `elves.js`; a person's own version of any of those keys replaces it now and then.
 
+**Cropping faces:** open `tools/face-cropper.html` in the browser, move and
+resize the circle on each original photo, press "Speichern" and save the file
+as `assets/images/faces/face-crops.js`. Then
+`uv run --no-project python scripts/crop-faces.py` writes the 320×320 images to
+`assets/images/faces/web/` (needs ImageMagick).
+
 **Adding a face:** put a square photo (about 320×320 JPG, under 40 KB) in
 `assets/images/faces/web/` and add a block for them to `members` in `team.js`
 (without a photo, the elf shows their initial). To crop
@@ -147,9 +153,14 @@ assets/
 
 ## Hosting
 
-Every push to `main` deploys to GitHub Pages via `.github/workflows/deploy.yml`
-(Settings → Pages → Source: GitHub Actions). Any static host works as well, for
-example Netlify Drop.
+`bash scripts/deploy.sh` uploads the card to the server in `.env.deploy`
+(SFTP for SSH hosts such as Strato, FTP/FTPS otherwise) and checks that the new
+version is online. `--check` tests the login, `--dry-run` lists the files.
+`.env.deploy` holds the password and is never committed; the keys are listed
+at the top of the script. In Claude Code, the `deploy-card` skill runs this.
+
+Every push to `main` also deploys to GitHub Pages via
+`.github/workflows/deploy.yml` (Settings → Pages → Source: GitHub Actions).
 
 ## Browser support
 

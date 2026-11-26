@@ -1,0 +1,288 @@
+#!/usr/bin/env bash
+#
+# Deploys the Christmas card to the server described in .env.deploy (SFTP or FTP/FTPS).
+#
+#   bash scripts/deploy.sh --check     test the login and list the target folder
+#   bash scripts/deploy.sh --dry-run   build the upload folder and list what would be uploaded
+#   bash scripts/deploy.sh             build and upload (asks for confirmation)
+#   bash scripts/deploy.sh --yes       build and upload without asking
+#
+# .env.deploy (never committed) has key=value lines:
+#   ftp_host      server name, without ftp:// or sftp://
+#   ftp_user      login
+#   ftp_pass      password
+#   url           public address of the card, e.g. https://example.org/
+#   ftp_dir       optional: folder on the server, relative to the login folder (default: the login folder)
+#   ftp_protocol  optional: auto (default: SFTP for SSH hosts like *.ssh.*, otherwise FTP), sftp, ftp
+#   ftp_port      optional: port (default 22 for SFTP, 21 for FTP)
+#   ftp_tls       optional, FTP only: auto (default), required, insecure, off
+#
+# Only the files the card loads are uploaded (no originals, docs or scripts).
+# The password never appears on a command line or in the output.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ENV_FILE="${DEPLOY_ENV_FILE:-$ROOT/.env.deploy}"
+MODE=deploy
+YES=0
+for arg in "$@"; do
+  case "$arg" in
+    --check) MODE=check ;;
+    --dry-run) MODE=dry ;;
+    --yes | -y) YES=1 ;;
+    -h | --help)
+      sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'
+      exit 0
+      ;;
+    *)
+      echo "Unknown option: $arg (see --help)" >&2
+      exit 2
+      ;;
+  esac
+done
+
+# ---- Settings from .env.deploy (read as data, never executed) ------------------
+[[ -f "$ENV_FILE" ]] || { echo "Missing $ENV_FILE" >&2; exit 1; }
+FTP_HOST="" FTP_USER="" FTP_PASS="" SITE_URL="" FTP_DIR="" FTP_TLS="auto" FTP_PROTOCOL="auto" FTP_PORT=""
+while IFS= read -r line || [[ -n "$line" ]]; do
+  line="${line%$'\r'}"
+  [[ "$line" =~ ^[[:space:]]*(#|$) ]] && continue
+  [[ "$line" == *=* ]] || continue
+  key="${line%%=*}"
+  value="${line#*=}"
+  key="${key#"${key%%[![:space:]]*}"}"
+  key="${key#export }"
+  key="${key%"${key##*[![:space:]]}"}"
+  value="${value#"${value%%[![:space:]]*}"}"
+  value="${value%"${value##*[![:space:]]}"}"
+  if [[ "$value" == \"*\" || "$value" == \'*\' ]]; then value="${value:1:${#value}-2}"; fi
+  case "$key" in
+    ftp_host) FTP_HOST="$value" ;;
+    ftp_user) FTP_USER="$value" ;;
+    ftp_pass) FTP_PASS="$value" ;;
+    url) SITE_URL="$value" ;;
+    ftp_dir) FTP_DIR="$value" ;;
+    ftp_tls) FTP_TLS="$value" ;;
+    ftp_protocol) FTP_PROTOCOL="$value" ;;
+    ftp_port) FTP_PORT="$value" ;;
+  esac
+done <"$ENV_FILE"
+
+missing=()
+[[ -n "$FTP_HOST" ]] || missing+=(ftp_host)
+[[ -n "$FTP_USER" ]] || missing+=(ftp_user)
+[[ -n "$FTP_PASS" ]] || missing+=(ftp_pass)
+[[ -n "$SITE_URL" ]] || missing+=(url)
+if ((${#missing[@]})); then
+  echo "Missing in $(basename "$ENV_FILE"): ${missing[*]}" >&2
+  exit 1
+fi
+case "$FTP_HOST" in sftp://*) FTP_PROTOCOL=sftp ;; esac
+FTP_HOST="${FTP_HOST#*://}"
+FTP_HOST="${FTP_HOST%/}"
+if [[ "$FTP_PROTOCOL" == auto ]]; then
+  if [[ "$FTP_HOST" == *ssh* ]]; then FTP_PROTOCOL=sftp; else FTP_PROTOCOL=ftp; fi
+fi
+case "$FTP_PROTOCOL" in sftp | ftp) ;; *) echo "Unknown ftp_protocol: $FTP_PROTOCOL (auto, sftp, ftp)" >&2; exit 1 ;; esac
+SITE_URL="${SITE_URL%/}/"
+FTP_DIR="${FTP_DIR#/}"
+[[ -z "$FTP_DIR" || "$FTP_DIR" == */ ]] || FTP_DIR="$FTP_DIR/"
+REMOTE="ftp://$FTP_HOST${FTP_PORT:+:$FTP_PORT}/$FTP_DIR"
+
+# ---- Temporary files (removed on exit) -----------------------------------------
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+NETRC="$WORK/netrc"
+(umask 077 && printf 'machine %s login %s password %s\n' "$FTP_HOST" "$FTP_USER" "$FTP_PASS" >"$NETRC")
+BUILD="$WORK/site"
+
+# ---- SFTP (OpenSSH): the password comes from a private file via SSH_ASKPASS -----
+PASSFILE="$WORK/pass"
+(umask 077 && printf '%s\n' "$FTP_PASS" >"$PASSFILE")
+ASKPASS="$WORK/askpass"
+(umask 077 && printf '#!/bin/sh\ncat "%s"\n' "$PASSFILE" >"$ASKPASS" && chmod 700 "$ASKPASS")
+sftp_run() {
+  # Runs the sftp commands in file $1. They are fed on stdin, because batch mode (-b)
+  # turns password login off. Output goes to $WORK/sftp.out; returns 1 if any command
+  # other than mkdir (folders may already exist) reported an error.
+  SSH_ASKPASS="$ASKPASS" SSH_ASKPASS_REQUIRE=force DISPLAY="${DISPLAY:-:0}" \
+    sftp -P "${FTP_PORT:-22}" \
+    -o PubkeyAuthentication=no -o PreferredAuthentications=password,keyboard-interactive \
+    -o NumberOfPasswordPrompts=1 -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 \
+    "$FTP_USER@$FTP_HOST" <"$1" >"$WORK/sftp.out" 2>&1 || true
+  grep -q '^sftp>' "$WORK/sftp.out" || return 1 # never got a prompt: login failed
+  awk '/^sftp> /{cmd=$2; next}
+       /(Couldn.t|No such file|Permission denied|[Ff]ailure|not found|Connection closed)/{ if (cmd !~ /^-?mkdir$/) bad=1 }
+       END{exit bad}' "$WORK/sftp.out"
+}
+
+# ---- Connection and encryption --------------------------------------------------
+TLS=()
+TLS_NOTE=""
+probe() {
+  # lists the target folder; returns curl's exit code
+  curl --silent --show-error --max-time 30 --netrc-file "$NETRC" ${TLS[@]+"${TLS[@]}"} --list-only "$REMOTE" \
+    >"$WORK/listing" 2>"$WORK/error"
+}
+connect() {
+  if [[ "$FTP_PROTOCOL" == sftp ]]; then
+    printf '%s\n' "${FTP_DIR:+cd \"$FTP_DIR\"}" "ls -1" | sed '/^$/d' >"$WORK/check.batch"
+    if sftp_run "$WORK/check.batch"; then
+      TLS_NOTE="SFTP (encrypted)"
+      grep -v '^sftp>' "$WORK/sftp.out" | grep -v '^Connected to' >"$WORK/listing" || true
+      return 0
+    fi
+    echo "SFTP connection failed: $(grep -v '^sftp>' "$WORK/sftp.out" | tail -3)" >&2
+    return 1
+  fi
+  case "$FTP_TLS" in
+    required) TLS=(--ssl-reqd) TLS_NOTE="FTPS" ;;
+    insecure) TLS=(--ssl-reqd --insecure) TLS_NOTE="FTPS, certificate not checked" ;;
+    off) TLS=() TLS_NOTE="plain FTP (unencrypted)" ;;
+    auto)
+      TLS=(--ssl-reqd) TLS_NOTE="FTPS"
+      local code=0
+      probe || code=$?
+      case "$code" in
+        0) return 0 ;;
+        35 | 60)
+          # TLS offered, but the certificate doesn't verify (common on shared hosting)
+          TLS=(--ssl-reqd --insecure) TLS_NOTE="FTPS, certificate not checked"
+          ;;
+        64)
+          # The server offers no TLS at all
+          TLS=() TLS_NOTE="plain FTP (unencrypted – the server offers no FTPS)"
+          ;;
+        *)
+          echo "Connection failed (curl $code): $(cat "$WORK/error")" >&2
+          return 1
+          ;;
+      esac
+      ;;
+    *)
+      echo "Unknown ftp_tls value: $FTP_TLS (auto, required, insecure, off)" >&2
+      return 1
+      ;;
+  esac
+  local code=0
+  probe || code=$?
+  if ((code)); then
+    echo "Connection failed (curl $code): $(cat "$WORK/error")" >&2
+    return 1
+  fi
+}
+
+# ---- Files the card loads --------------------------------------------------------
+build() {
+  cd "$ROOT"
+  shopt -s nullglob
+  FILES=(
+    index.html url-generator.html styles.css
+    config.js team.js dialogues.js snow.js elves.js scenes.js talk.js card.js
+    assets/images/background.jpg assets/images/og-image.jpg
+    assets/logo/hciuse-web.png assets/audio/music.mp3
+    assets/images/faces/web/*.jpg
+  )
+  shopt -u nullglob
+  local f
+  for f in "${FILES[@]}"; do
+    [[ -f "$f" ]] || { echo "Missing file for the card: $f" >&2; exit 1; }
+    mkdir -p "$BUILD/$(dirname "$f")"
+    cp "$f" "$BUILD/$f"
+  done
+  # Every local script, stylesheet and asset index.html refers to must be in the upload
+  local ref
+  while IFS= read -r ref; do
+    ref="${ref#./}"
+    [[ -f "$BUILD/$ref" ]] || { echo "index.html uses $ref, but it is not in the upload list" >&2; exit 1; }
+  done < <(grep -oE '(src|href)="[^"#:]+\.(js|css|jpg|png|mp3)"' index.html | sed -E 's/^(src|href)="//; s/"$//')
+  # Link previews (og:image) need the card's real address
+  SITE_URL="$SITE_URL" perl -pi -e 's#https://hciuse\.github\.io/xmas-card/#$ENV{SITE_URL}#g' "$BUILD/index.html"
+  # A version marker, so the online check can tell the new upload from a cached old page
+  STAMP="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo nogit)-$(date +%Y%m%d%H%M%S)"
+  STAMP="$STAMP" perl -pi -e 's#</head>#  <meta name="deploy-version" content="$ENV{STAMP}" />\n  </head>#' "$BUILD/index.html"
+  SIZE="$(du -sh "$BUILD" | cut -f1 | tr -d ' ')"
+}
+
+summary() {
+  echo "Card address: $SITE_URL"
+  echo "Protocol: $FTP_PROTOCOL"
+  echo "Target folder: ${FTP_DIR:-(login folder)}"
+  local dirty
+  dirty="$(git -C "$ROOT" status --porcelain -- . ':!.env*' 2>/dev/null | wc -l | tr -d ' ')"
+  echo "Branch: $(git -C "$ROOT" rev-parse --abbrev-ref HEAD) @ $(git -C "$ROOT" rev-parse --short HEAD)$( ((dirty)) && echo " (with $dirty uncommitted or untracked changes)")"
+  echo "Files: ${#FILES[@]} ($SIZE)"
+}
+
+case "$MODE" in
+  check)
+    connect
+    echo "Login OK – $TLS_NOTE"
+    echo "Target folder ${FTP_DIR:-(login folder)} contains:"
+    sed 's/^/  /' "$WORK/listing"
+    exit 0
+    ;;
+  dry)
+    build
+    summary
+    echo "Would upload:"
+    printf '  %s\n' "${FILES[@]}"
+    exit 0
+    ;;
+esac
+
+build
+summary
+if ((!YES)); then
+  if [[ -t 0 ]]; then
+    read -r -p "Upload to $SITE_URL now? [y/N] " answer
+    [[ "$answer" =~ ^[yYjJ] ]] || { echo "Cancelled."; exit 1; }
+  else
+    echo "Not a terminal: run with --yes to upload." >&2
+    exit 1
+  fi
+fi
+connect
+echo "Connected – $TLS_NOTE"
+
+if [[ "$FTP_PROTOCOL" == sftp ]]; then
+  # One sftp session: create the folders (ignoring "exists"), then put every file
+  BATCH="$WORK/upload.batch"
+  : >"$BATCH"
+  [[ -n "$FTP_DIR" ]] && printf -- '-mkdir "%s"\ncd "%s"\n' "${FTP_DIR%/}" "$FTP_DIR" >>"$BATCH"
+  for d in $(printf '%s\n' "${FILES[@]}" | xargs -n1 dirname | sort -u | grep -v '^\.$'); do
+    path=""
+    IFS=/ read -ra parts <<<"$d"
+    for part in "${parts[@]}"; do
+      path="${path:+$path/}$part"
+      printf -- '-mkdir "%s"\n' "$path" >>"$BATCH"
+    done
+  done
+  for f in "${FILES[@]}"; do printf 'put "%s" "%s"\n' "$BUILD/$f" "$f" >>"$BATCH"; done
+  if ! sftp_run "$BATCH"; then
+    echo "Upload failed: $(grep -v '^sftp>' "$WORK/sftp.out" | tail -5)" >&2
+    exit 1
+  fi
+else
+  # One curl run uploads everything over a single connection
+  CFG="$WORK/upload.cfg"
+  : >"$CFG"
+  for f in "${FILES[@]}"; do
+    printf 'upload-file = "%s"\nurl = "%s%s"\n' "$BUILD/$f" "$REMOTE" "$f" >>"$CFG"
+  done
+  curl --silent --show-error --fail --netrc-file "$NETRC" ${TLS[@]+"${TLS[@]}"} --ftp-create-dirs --config "$CFG"
+fi
+echo "Uploaded ${#FILES[@]} files."
+
+# ---- Is the card online? -----------------------------------------------------------
+sleep 1
+status="$(curl --silent --location --max-time 30 -H 'Cache-Control: no-cache' -o "$WORK/page.html" -w '%{http_code}' "${SITE_URL}?deploycheck=$(date +%s)")"
+if [[ "$status" == 200 ]] && grep -q "$STAMP" "$WORK/page.html"; then
+  echo "Online: $SITE_URL (HTTP 200, version $STAMP)"
+elif [[ "$status" == 200 ]]; then
+  echo "Warning: $SITE_URL answers, but still shows an older version (a cache in between, or ftp_dir points elsewhere). Try again in a few minutes." >&2
+  exit 1
+else
+  echo "Warning: $SITE_URL answered HTTP $status – the files are probably outside the web folder: check ftp_dir." >&2
+  exit 1
+fi
