@@ -201,6 +201,7 @@
       aiCont: "Antwort auf Antwort",
       aiDecay: "Rest je Runde",
       aiPause: "Pause (s)",
+      aiTopic: "Eigene Themen (alle 10 s)",
       started: "Gestartet: ",
       names: {
         pair: "Dialog (Paar)",
@@ -235,6 +236,7 @@
       aiCont: "Reply to a reply",
       aiDecay: "Kept per round",
       aiPause: "Pause (s)",
+      aiTopic: "Own topics (every 10 s)",
       started: "Started: ",
       names: {
         pair: "Dialogue (pair)",
@@ -341,6 +343,7 @@
       slider("cont", text.aiCont, 0, 1, 0.05, percent);
       slider("decay", text.aiDecay, 0, 1, 0.05, percent);
       slider("pause", text.aiPause, 0, 120, 5, (v) => `${v} s`);
+      slider("topic", text.aiTopic, 0, 1, 0.05, percent);
       details.appendChild(box2);
     }
     details.appendChild(status);

@@ -137,6 +137,18 @@ const CARD_DIALOGUES = {
         ],
       },
       rude: ["Hoppla! Lass uns lieber über Kekse reden. 🍪"],
+      // Hidden: only with the AI on, an elf now and then brings one of these up with a neighbour
+      aiTopics: [
+        "BMBF heißt jetzt BMFTR",
+        "sifo macht Spaß",
+        "Mut zum Hauptsatz!",
+        "Moin",
+        "Oha!",
+        "KI-Rechenzentrum kommt bald",
+        "Flughafen Lübeck für Konferenzreisen",
+        "Marzipan oder Printen",
+        "Vibe-Coding im Studium",
+      ],
     },
   },
   en: {
@@ -250,6 +262,18 @@ const CARD_DIALOGUES = {
         ],
       },
       rude: ["Oops! Let's talk about cookies instead. 🍪"],
+      // Hidden: only with the AI on, an elf now and then brings one of these up with a neighbour
+      aiTopics: [
+        "The BMBF is now called BMFTR",
+        "Security research (sifo) is fun",
+        "Dare to write main clauses! (Mut zum Hauptsatz)",
+        "Moin (the northern German hello)",
+        "Oha!",
+        "The AI data centre is coming soon",
+        "Lübeck airport for conference trips",
+        "Lübeck marzipan or Aachen Printen",
+        "Vibe coding at university",
+      ],
     },
   },
 };

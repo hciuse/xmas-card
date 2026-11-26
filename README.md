@@ -64,7 +64,12 @@ On desktop browsers with WebGPU, a button "✨ KI-Elfen (experimentell)"
 appears. The visitor picks a model: Chrome's built-in one (if there is one) or
 a download via WebLLM from jsDelivr – small (Qwen2.5-1.5B, about 1 GB),
 medium (Qwen2.5-3B, about 2 GB) or large (Qwen2.5-7B, about 4.5 GB; only
-offered on GPUs with 1 GB storage buffers). The model runs on the device. Each elf gets its own
+offered on GPUs with 1 GB storage buffers). The model runs on the device.
+Afterwards the button reads "✨ KI: … · wechseln": the visitor can switch to
+another size or switch the AI off, which frees the graphics memory.
+With the AI on, elves now and then bring up a hidden topic with a neighbour
+(`aiTopics` in `dialogues.js`, e.g. "BMBF heißt jetzt BMFTR"), and every line
+the AI wrote gets a light yellow bubble. Each elf gets its own
 personality prompt from `team.js`. Answers are cut to two sentences, filtered,
 and replaced by a rule-based answer if anything goes wrong. Nothing leaves the
 device. The code is in `talk.js`.

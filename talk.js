@@ -65,6 +65,8 @@
       examples: (e) => `So klingst du zum Beispiel: ${e}`,
       overheard: (name, line) =>
         `${name} hat gerade neben dir gesagt: „${line}“ Reagiere darauf in einem kurzen Satz (höchstens 12 Wörter), wie unter Kolleg:innen.`,
+      topic: (topic, partner) =>
+        `Sprich ${partner} spontan auf dieses Thema an: „${topic}“ Ein kurzer Satz (höchstens 12 Wörter), locker wie unter Kolleg:innen.`,
       conversation: (lines, name) =>
         `Ihr unterhaltet euch gerade:\n${lines.map((l) => `${l.name}: „${l.text}“`).join("\n")}\nAntworte als ${name} in einem kurzen Satz (höchstens 12 Wörter). Wiederhole nichts; du darfst das Gespräch auch freundlich beenden.`,
       followUp: (r, text, name, answer) =>
@@ -140,6 +142,8 @@
       examples: (e) => `This is how you sound: ${e}`,
       overheard: (name, line) =>
         `${name}, standing next to you, just said: “${line}” React to that in one short sentence (at most 12 words), like among colleagues.`,
+      topic: (topic, partner) =>
+        `Casually bring up this topic with ${partner}: “${topic}” One short sentence (at most 12 words), like among colleagues.`,
       conversation: (lines, name) =>
         `You are in a conversation:\n${lines.map((l) => `${l.name}: “${l.text}”`).join("\n")}\nReply as ${name} in one short sentence (at most 12 words). Don't repeat anything; you may also end the conversation kindly.`,
       followUp: (r, text, name, answer) =>
@@ -600,12 +604,29 @@
         const src = `import { WebWorkerMLCEngineHandler } from "${WEBLLM_URL}";
           const handler = new WebWorkerMLCEngineHandler();
           self.onmessage = (msg) => handler.onmessage(msg);`;
-        const worker = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })), { type: "module" });
-        ai.engine = await webllm.CreateWebWorkerMLCEngine(worker, model, options);
+        ai.worker = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })), { type: "module" });
+        ai.engine = await webllm.CreateWebWorkerMLCEngine(ai.worker, model, options);
       } catch {
+        unloadAI(); // a half-started worker would keep its memory
         ai.engine = await webllm.CreateMLCEngine(model, options);
       }
     };
+
+    /** Frees the model (graphics memory and all), e.g. before switching to another size. */
+    const unloadAI = async () => {
+      const { engine, worker } = ai;
+      ai.engine = null;
+      ai.worker = null;
+      ai.sessions.forEach((session) => session.destroy());
+      ai.sessions.clear();
+      ai.histories.clear();
+      if (engine && engine.unload) await withTimeout(engine.unload().catch(() => {}), 5000);
+      if (worker) worker.terminate();
+    };
+
+    /** Every line the AI wrote (bubbles with these texts are tinted yellow). */
+    const aiMade = new Set();
+    world.bubbleStyles.push((elf, text) => (aiMade.has(text) ? "bubble--ai" : ""));
 
     const aiReply = async (elf, text, context = "") => {
       // The moment goes with the message (not into the system prompt or the history)
@@ -632,7 +653,10 @@
         ai.histories.set(elf.name, [...history, { role: "user", content: text }, { role: "assistant", content: out }].slice(-6));
       }
       const clean = tidy(out);
-      return clean && !BLOCKED.test(clean) ? clean : null;
+      if (!clean || BLOCKED.test(clean)) return null;
+      aiMade.add(clean); // its bubble gets the yellow AI shade
+      if (aiMade.size > 200) aiMade.delete(aiMade.values().next().value);
+      return clean;
     };
 
     // One model, one request at a time: everything that asks the AI queues up here
@@ -650,6 +674,7 @@
     const aiTalk = {
       start: 0.25, // chance that a normal line starts a conversation
       pause: 25, // seconds between conversations starting
+      topic: 0.5, // chance (checked every 10 s) that an elf brings up one of the hidden topics
       cont: 0.8, // chance that the first AI reply gets answered …
       decay: 0.65, // … multiplied by this every further round: 80 %, 52 %, 34 %, 22 % …
       maxDepth: 10,
@@ -695,7 +720,7 @@
         return;
       }
       // Usually the one who spoke before answers (back and forth); now and then someone nearby joins
-      const before = thread && thread.lines.length > 1 ? thread.lines[thread.lines.length - 2].elf : null;
+      const before = thread && (thread.lines.length > 1 ? thread.lines[thread.lines.length - 2].elf : thread.to);
       const nearby = world.elves
         .filter((e) => e !== speaker && canChat(e) && Math.abs(e.x - speaker.x) < 260 * world.baseScale)
         .sort((a, b) => Math.abs(a.x - speaker.x) - Math.abs(b.x - speaker.x));
@@ -735,6 +760,68 @@
           });
       if (thread) after(1.6, ask);
       else ask();
+    };
+
+    // ---- Hidden topics (only with the AI on) ---------------------------------------------
+    // Now and then an elf brings up one of chat.aiTopics with a neighbour; the neighbour
+    // always answers once, after that the conversation fades out like any other.
+    const TOPIC_PAUSE = 45; // seconds between two hidden topics
+    let topicAt = -1e9;
+    let topicDeck = [];
+    const nextTopic = () => {
+      if (!topicDeck.length) topicDeck = shuffle([...(chat.aiTopics || [])]);
+      return topicDeck.pop();
+    };
+    const raiseTopic = () => {
+      if (!ai.ready || busy || overhearing || !(chat.aiTopics || []).length) return;
+      // own pause (ordinary talks start often), but not right on top of another conversation
+      if (world.time - topicAt < TOPIC_PAUSE || world.time - startedAt < 8 || !chance(aiTalk.topic)) return;
+      const reach = 260 * world.baseScale;
+      const pairs = [];
+      world.elves.filter(canChat).forEach((a) => {
+        world.elves.forEach((b) => b !== a && canChat(b) && Math.abs(a.x - b.x) < reach && pairs.push([a, b]));
+      });
+      const pair = pick(pairs);
+      if (!pair) return;
+      const [speaker, partner] = pair;
+      const topic = nextTopic();
+      startedAt = topicAt = world.time;
+      overhearing = true;
+      withTimeout(
+        queueAI(() => aiReply(speaker, about.topic(topic, partner.name), situation(speaker))),
+        20000
+      )
+        .then((line) => {
+          overhearing = false; // before speaking: the partner answers via overhear()
+          if (!line || busy || !canChat(speaker)) return;
+          // depth 0: CONTINUE_CHANCE(0) is above 1 with the defaults, so the partner answers
+          threads.set(line, { depth: 0, lines: [{ elf: speaker, text: line }], to: partner });
+          speaker.stop();
+          speaker.run(remarkTo(speaker, partner, line), "overhear");
+          if (canChat(partner)) {
+            partner.stop();
+            partner.run(listenTo(partner, speaker), "overhear");
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          overhearing = false;
+        });
+    };
+    let topicTicker = 0;
+    /** Checks every 10 s of card time while the AI is on (stops when it is switched off). */
+    const startTopics = () => {
+      const id = ++topicTicker;
+      let t = 0;
+      world.every((dt) => {
+        if (id !== topicTicker || !ai.ready) return false;
+        t += dt;
+        if (t >= 10) {
+          t = 0;
+          raiseTopic();
+        }
+        return true;
+      });
     };
 
     const withTimeout = (promise, ms) =>
@@ -926,17 +1013,22 @@
       }
     };
 
-    // ---- Switching the AI on: pick a model, then load it -------------------------------
+    // ---- Switching the AI on: pick a model, then load it (or switch / switch off later) ---
+    const OFF = { key: "off", kind: null };
     let chosen = null;
+    let loaded = null; // the choice that is running right now
+    let warned = false;
     const choose = (choice) => {
       chosen = choice;
       aiSizes.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.key === choice.key)));
       const size = ui.aiSizes[choice.key];
-      status.textContent = `${size.note} ${ui.aiPrivate}`;
+      status.textContent = choice === OFF ? size.note : `${size.note} ${ui.aiPrivate}`;
+      aiConfirm.textContent = choice === OFF ? ui.aiOffConfirm : ui.aiConfirm;
+      aiConfirm.hidden = choice === loaded || (choice === OFF && !loaded);
     };
     const showChoices = () => {
       aiSizes.textContent = "";
-      ai.choices.forEach((choice) => {
+      (loaded ? [...ai.choices, OFF] : ai.choices).forEach((choice) => {
         const b = document.createElement("button");
         b.type = "button";
         b.className = "talk__ai-size";
@@ -945,36 +1037,62 @@
         b.addEventListener("click", () => choose(choice));
         aiSizes.appendChild(b);
       });
-      aiSizes.hidden = ai.choices.length < 2; // nothing to pick with a single option
-      choose(chosen || ai.choices[0]);
-      aiConfirm.hidden = false;
+      aiSizes.hidden = ai.choices.length < 2 && !loaded; // nothing to pick with a single option
+      choose(loaded || chosen || ai.choices[0]);
+    };
+    /** After loading, the AI button names the model and opens the picker again. */
+    const labelButton = () => {
+      aiButton.textContent = loaded ? ui.aiSwitch.replace("{model}", ui.aiSizes[loaded.key].label) : ui.ai;
     };
     aiButton.addEventListener("click", showChoices);
     aiConfirm.addEventListener("click", async () => {
-      if (!chosen) return;
-      ai.kind = chosen.kind;
-      ai.size = chosen.size || null;
+      if (!chosen || chosen === loaded) return;
+      const next = chosen;
       aiConfirm.hidden = true;
       aiSizes.hidden = true;
       aiButton.disabled = true;
+      if (loaded) {
+        // Switching: stop new AI requests, let the current one finish, then free the old model
+        ai.ready = false;
+        const i = world.sayListeners.indexOf(overhear);
+        if (i >= 0) world.sayListeners.splice(i, 1);
+        status.textContent = ui.aiUnloading;
+        await withTimeout(aiChain, 8000);
+        await unloadAI();
+        loaded = null;
+        labelButton();
+      }
+      if (next === OFF) {
+        status.textContent = ui.aiOffDone;
+        aiButton.disabled = false;
+        return;
+      }
+      ai.kind = next.kind;
+      ai.size = next.size || null;
       status.textContent = ui.aiLoading.replace("{p}", "0");
       try {
         await loadAI((p) => {
           status.textContent = ui.aiLoading.replace("{p}", String(Math.round((p || 0) * 100)));
         });
         ai.ready = true;
+        loaded = next;
         world.sayListeners.push(overhear); // from now on, elves sometimes answer each other via the AI
+        startTopics();
         status.textContent = ui.aiReady;
-        aiBox.hidden = true;
-        // A word of warning from the fact-checker (and a nod from the automation-bias expert)
-        const warner = world.elves.find((e) => e.visible && e.own("aiWarning"));
-        if (warner) chimeIn(warner, warner.own("aiWarning"), "talk", 0.4);
-        const agree = world.elves.find((e) => e !== warner && e.visible && e.own("aiWarningAgree"));
-        if (agree) chimeIn(agree, agree.own("aiWarningAgree"), "talk", warner ? 3.6 : 0.4);
+        if (!warned) {
+          warned = true;
+          // A word of warning from the fact-checker (and a nod from the automation-bias expert)
+          const warner = world.elves.find((e) => e.visible && e.own("aiWarning"));
+          if (warner) chimeIn(warner, warner.own("aiWarning"), "talk", 0.4);
+          const agree = world.elves.find((e) => e !== warner && e.visible && e.own("aiWarningAgree"));
+          if (agree) chimeIn(agree, agree.own("aiWarningAgree"), "talk", warner ? 3.6 : 0.4);
+        }
       } catch {
+        await unloadAI();
         status.textContent = ui.aiFailed;
-        aiButton.disabled = false; // the visitor can try again, e.g. with a smaller model
       }
+      labelButton();
+      aiButton.disabled = false; // switch later, or try again (e.g. with a smaller model)
     });
 
     return {

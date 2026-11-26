@@ -1111,6 +1111,7 @@
       this.autoScenes = true;
       this.activeStories = [];
       this.sayListeners = []; // functions(elf, text) called for everything said out loud
+      this.bubbleStyles = []; // functions(elf, text) → extra bubble class or "" (e.g. AI lines, talk.js)
       this.recentLines = []; // last things said out loud: {name, text, x, time}
       this.surfaces = []; // extra snow-catching surfaces (functions returning a catcher)
       this.stories = 0;
@@ -1308,7 +1309,8 @@
         if (b.elf === elf && b.age < b.speak) b.speak = b.age; // drift off now
       }
       const el = document.createElement("div");
-      el.className = `bubble${text.length > 70 ? " bubble--long" : ""}${elf.responding ? " bubble--reply" : ""}`;
+      const extra = this.bubbleStyles.map((style) => style(elf, text)).filter(Boolean);
+      el.className = ["bubble", text.length > 70 && "bubble--long", elf.responding && "bubble--reply", ...extra].filter(Boolean).join(" ");
       el.setAttribute("aria-hidden", "true");
       if (name) {
         const strong = document.createElement("strong");
