@@ -1084,6 +1084,8 @@
       this.nextScene = rand(35, 45);
       this.bubbles = [];
       this.autoScenes = true;
+      this.activeStories = [];
+      this.recentLines = []; // last things said out loud: {name, text, x, time}
       this.surfaces = []; // extra snow-catching surfaces (functions returning a catcher)
       this.stories = 0;
       this.running = false;
@@ -1219,12 +1221,15 @@
     }
 
     /** Runs a generator (a scene with several elves) until it finishes. */
-    story(gen) {
+    story(gen, name = "") {
       this.stories = (this.stories || 0) + 1;
+      const entry = { name, since: this.time };
+      this.activeStories.push(entry); // what is going on right now (for the AI elves' context)
       gen.next();
       this.every((dt) => {
         if (!gen.next(dt).done) return true;
         this.stories -= 1;
+        this.activeStories = this.activeStories.filter((s) => s !== entry);
         return false;
       });
     }
@@ -1238,6 +1243,8 @@
     // ---- Speech bubbles ----
     /** Adds a bubble; the speaker's previous bubble floats away. */
     showBubble(elf, text, secs, name) {
+      this.recentLines.push({ name: elf.name, text, x: elf.x, time: this.time });
+      if (this.recentLines.length > 12) this.recentLines.shift();
       for (const b of this.bubbles) {
         if (b.elf === elf && b.age < b.speak) b.speak = b.age; // drift off now
       }

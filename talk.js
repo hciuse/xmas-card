@@ -58,6 +58,54 @@
         `${r || "Die Person"} hat geschrieben: „${text}“ ${name} hat geantwortet: „${answer}“ Reagiere darauf in einem kurzen Satz (höchstens 12 Wörter), aus deiner Sicht.`,
       rules:
         "Regeln: Antworte immer auf Deutsch, herzlich und witzig, in einem kurzen Satz (höchstens 15 Wörter) und mit höchstens einem Emoji. Erfinde nichts über dein Gegenüber oder andere echte Menschen. Keine Politik, Religion, Medizin- oder Rechtsratschläge, nichts Gemeines oder Anzügliches. Lenke unpassende Fragen freundlich auf Weihnachten um. Du bist ein Elf, kein Mensch.",
+      context: {
+        label: "Gerade auf der Karte",
+        rule: "Vor der Nachricht steht in eckigen Klammern, was gerade auf der Karte passiert. Greif es auf, wenn es passt, aber zitiere es nicht und erfinde nichts dazu.",
+        scenes: {
+          flood: "eine Hochwasserübung, alle evakuieren",
+          sar: "eine Such- und Rettungsübung mit KI-Markierung",
+          rumour: "ein Gerücht macht die Runde",
+          lecture: "eine Vorlesung über IT-Sicherheit",
+          calibrate: "die Kalibrierung eines Agentenmodells",
+          bake: "frisch gebackene Kekse werden verteilt",
+          streusel: "eine Streuselbrötchen-Pause der Aachener",
+          usb: "jemand hat einen USB-Stick im Schnee gefunden",
+          masks: "nach einem Niesen werden Masken verteilt",
+          help: "jemand hilft einem hingefallenen Elf",
+        },
+        happening: (list) => `Gerade läuft: ${list}.`,
+        sleigh: "Der Weihnachtsmann fliegt mit dem Schlitten vorbei.",
+        music: "Es läuft Weihnachtsmusik.",
+        snowman: "Im Schnee steht ein Schneemann.",
+        conga: "Ein paar Elfen tanzen Polonaise.",
+        inWater: (names) => `Im Hochwasser stecken: ${names}.`,
+        you: (name, doing) => `Du (${name}) ${doing}.`,
+        holding: (p) => `Du hältst ${p} in der Hand.`,
+        snowy: "Auf deinem Hut liegt viel Schnee.",
+        said: (lines) => `Zuletzt gesagt: ${lines}.`,
+        date: (d) => `Datum: ${d}.`,
+        doing: {
+          idle: "stehst gerade im Schnee",
+          wander: "spazierst gerade durch den Schnee",
+          look: "schaust dich gerade um",
+          dance: "tanzt gerade",
+          muse: "hast gerade laut nachgedacht",
+          woken: "bist gerade aus einem Nickerchen aufgewacht",
+          talk: "redest gerade mit dem Gast der Karte",
+          scene: (x) => `machst gerade mit bei: ${x}`,
+          mushroom: "hast gerade einen Fliegenpilz im Schnee gefunden",
+          drowning: "steckst im Hochwasser fest und wartest auf Rettung",
+          dizzy: "bist gerade durch die Luft geflogen und noch schwindelig",
+          snowball: "hast gerade eine Schneeballschlacht",
+          chat: (n) => `plauderst gerade mit ${n}`,
+          dialogue: (n) => `unterhältst dich gerade mit ${n}`,
+          highFive: (n) => `klatschst gerade mit ${n} ab`,
+          chase: (n) => `spielst gerade Fangen mit ${n}`,
+          snowman: (n) => `baust gerade mit ${n} einen Schneemann`,
+          conga: () => "tanzt gerade Polonaise",
+          gift: () => "rennst gerade einem Geschenk hinterher",
+        },
+      },
       tags: {
         prof: "Du bist der Professor des Teams und erzählst gern von der RWTH Aachen.",
         aachen: "Du kommst aus Aachen, findest alles an der RWTH gut und liebst Streuselbrötchen.",
@@ -81,6 +129,54 @@
         `${r || "The person"} wrote: “${text}” ${name} answered: “${answer}” React to that in one short sentence (at most 12 words), from your point of view.`,
       rules:
         "Rules: Always answer in English, warm and funny, in one short sentence (at most 15 words) with at most one emoji. Don't make up anything about the person you're talking to or other real people. No politics, religion, medical or legal advice, nothing mean or suggestive. Steer unsuitable questions kindly back to Christmas. You are an elf, not a human.",
+      context: {
+        label: "Right now on the card",
+        rule: "Before the message, square brackets say what is happening on the card right now. Use it when it fits, but don't quote it and don't add made-up details.",
+        scenes: {
+          flood: "a flood drill, everyone is evacuating",
+          sar: "a search and rescue exercise with AI highlighting",
+          rumour: "a rumour is going round",
+          lecture: "a lecture on IT security",
+          calibrate: "an agent-based model is being calibrated",
+          bake: "freshly baked cookies are handed out",
+          streusel: "a Streuselbrötchen break of the Aachen folks",
+          usb: "someone found a USB stick in the snow",
+          masks: "masks are handed out after a sneeze",
+          help: "someone helps an elf that fell over",
+        },
+        happening: (list) => `Going on: ${list}.`,
+        sleigh: "Santa is flying past in his sleigh.",
+        music: "Christmas music is playing.",
+        snowman: "There's a snowman in the snow.",
+        conga: "Some elves are dancing a conga line.",
+        inWater: (names) => `Stuck in the flood water: ${names}.`,
+        you: (name, doing) => `You (${name}) ${doing}.`,
+        holding: (p) => `You are holding ${p}.`,
+        snowy: "There's a lot of snow on your hat.",
+        said: (lines) => `Just said: ${lines}.`,
+        date: (d) => `Date: ${d}.`,
+        doing: {
+          idle: "are standing in the snow",
+          wander: "are strolling through the snow",
+          look: "are looking around",
+          dance: "are dancing",
+          muse: "were just thinking out loud",
+          woken: "just woke up from a nap",
+          talk: "are talking to the card's guest",
+          scene: (x) => `are taking part in: ${x}`,
+          mushroom: "just found a fly agaric in the snow",
+          drowning: "are stuck in the flood water waiting to be rescued",
+          dizzy: "just flew through the air and are still dizzy",
+          snowball: "are in a snowball fight",
+          chat: (n) => `are chatting with ${n}`,
+          dialogue: (n) => `are talking with ${n}`,
+          highFive: (n) => `are high-fiving ${n}`,
+          chase: (n) => `are playing tag with ${n}`,
+          snowman: (n) => `are building a snowman with ${n}`,
+          conga: () => "are dancing a conga line",
+          gift: () => "are running after a present",
+        },
+      },
       tags: {
         prof: "You are the team's professor and like to talk about RWTH Aachen.",
         aachen: "You are from Aachen, think everything about RWTH is great and love Streuselbrötchen.",
@@ -403,7 +499,59 @@
       const examples = [...(elf.persona.musing || []), ...(elf.persona.tap || [])].slice(0, 6);
       if (examples.length) parts.push(about.examples(examples.slice(0, 3).map((e) => `„${e}“`).join(" ")));
       parts.push(about.rules);
+      parts.push(about.context.rule);
       return parts.join("\n");
+    };
+
+    /**
+     * A short description of the moment (≈300 characters): what the elf was
+     * doing, what is going on on the card, what was just said, the date.
+     * Taken before the elf turns to the visitor.
+     */
+    const situation = (elf) => {
+      const c = about.context;
+      const others = (s) => ((s && s.members) || []).filter((m) => m && m !== elf).map((m) => m.name).join(", ");
+      let doing = c.doing.idle;
+      const kind = elf.social && elf.social.kind;
+      if (elf.task === "drowning") doing = c.doing.drowning;
+      else if (elf.sleeping) doing = c.doing.woken;
+      else if (elf.anim === "dizzy") doing = c.doing.dizzy;
+      else if (elf.task === "scene") {
+        const story = world.activeStories[world.activeStories.length - 1];
+        doing = c.doing.scene((story && c.scenes[story.name]) || "");
+      } else if (kind && typeof c.doing[kind] === "function") doing = c.doing[kind](others(elf.social));
+      else if (elf.anim === "throw" || elf.anim === "crouch") doing = c.doing.snowball;
+      else if (typeof c.doing[elf.task] === "string") doing = c.doing[elf.task];
+      // Most important first; whatever doesn't fit into ~340 characters is left out
+      const story = world.activeStories[world.activeStories.length - 1];
+      const ownScene = elf.task === "scene" && story ? story.name : null;
+      const scenes = [...new Set(world.activeStories.filter((s) => s.name !== ownScene).map((s) => c.scenes[s.name]).filter(Boolean))];
+      const wet = world.elves.filter((e) => e.task === "drowning" && e !== elf).map((e) => e.name);
+      const prop = elf.propEl.classList.contains("is-visible") ? elf.propEl.textContent : "";
+      const recent = world.recentLines
+        .filter((l) => world.time - l.time < 20 && l.text !== ui.thinking)
+        .slice(-3)
+        .map((l) => `${l.name}: „${l.text.slice(0, 50)}“`);
+      const countdown = document.getElementById("countdown");
+      const candidates = [
+        c.you(elf.name, doing),
+        prop && c.holding(prop),
+        wet.length && c.inWater(wet.join(", ")),
+        scenes.length && c.happening(scenes.join("; ")),
+        world.sleigh && c.sleigh,
+        recent.length && c.said(recent.join("; ")),
+        countdown && !countdown.hidden && countdown.textContent && c.date(countdown.textContent),
+        world.conga && c.conga,
+        world.snowman && !world.snowman.removed && c.snowman,
+        world.isMusicOn() && c.music,
+        elf.snow > 0.6 && c.snowy,
+      ].filter(Boolean);
+      let text = "";
+      for (const part of candidates) {
+        if ((text + " " + part).length > 340) continue;
+        text = text ? `${text} ${part}` : part;
+      }
+      return text;
     };
 
     const detectAI = async () => {
@@ -456,7 +604,9 @@
       }
     };
 
-    const aiReply = async (elf, text) => {
+    const aiReply = async (elf, text, context = "") => {
+      // The moment goes with the message (not into the system prompt or the history)
+      const content = context ? `[${about.context.label}: ${context}]\n${text}` : text;
       let out;
       if (ai.kind === "builtin") {
         let session = ai.sessions.get(elf.name);
@@ -467,11 +617,11 @@
           });
           ai.sessions.set(elf.name, session);
         }
-        out = await session.prompt(text);
+        out = await session.prompt(content);
       } else {
         const history = ai.histories.get(elf.name) || [];
         const res = await ai.engine.chat.completions.create({
-          messages: [{ role: "system", content: systemPrompt(elf) }, ...history, { role: "user", content: text }],
+          messages: [{ role: "system", content: systemPrompt(elf) }, ...history, { role: "user", content }],
           max_tokens: 48,
           temperature: 0.7,
         });
@@ -632,6 +782,7 @@
       const rules = ruleReply(text, elf, intent);
       const everyone = Boolean(intent && intent.everyone) || everyoneRe.test(text);
       const reply = { text: null, act: rules.act, prop: rules.prop, mood: rules.mood };
+      const moment = ai.ready ? situation(elf) : ""; // before everyone turns to the chat box
       noticeAll(elf, rules.rude ? null : intent && intent.mood);
       respond(elf, reply);
       const useAI = ai.ready && !rules.rude && !rules.act && !(intent && intent.everyone);
@@ -644,12 +795,15 @@
       busy = true;
       elf.say(ui.thinking, 20, "", false);
       try {
-        reply.text = (await withTimeout(aiReply(elf, text), 25000)) || rules.text;
+        reply.text = (await withTimeout(aiReply(elf, text, moment), 25000)) || rules.text;
         // Others react right away; a second elf answers what the first one said
         const quick = chorus(elf, intent, text, 1.2, everyone ? Infinity : 1);
         const second = pick(crowd([elf, ...quick]));
         if (second && !everyone) {
-          const follow = await withTimeout(aiReply(second, about.followUp(recipient, text, elf.name, reply.text)), 20000);
+          const follow = await withTimeout(
+            aiReply(second, about.followUp(recipient, text, elf.name, reply.text), situation(second)),
+            20000
+          );
           if (follow) chimeIn(second, follow, "talk", 0.2);
         }
       } catch {
@@ -682,6 +836,8 @@
     });
 
     return {
+      /** For testing: the context an AI elf would get right now. */
+      situation,
       /** Shows the chat button (after the card has been opened). */
       async show() {
         root.hidden = false;

@@ -1023,7 +1023,7 @@
     w.sceneAt.flood = w.time;
     const pool = evacuees.filter((e) => !e.has("sar"));
     const victim = pool.length && (forceVictim || chance(0.3)) ? pick(pool) : null;
-    w.story(floodStory(w, lead, vis, evacuees, opener, victim, rescue));
+    w.story(floodStory(w, lead, vis, evacuees, opener, victim, rescue), "flood");
     return true;
   };
 
@@ -1534,8 +1534,8 @@
   }
 
   // ---- Registration ----------------------------------------------------------------
-  const story = (fn) => (elf, w, ...args) => {
-    w.story(fn(w, elf, ...args));
+  const story = (fn, name) => (elf, w, ...args) => {
+    w.story(fn(w, elf, ...args), name);
   };
 
   window.XmasElves.register({
@@ -1571,7 +1571,7 @@
         start(elf, w) {
           const guests = w.elves.filter((e) => e !== elf && e.has("aachen") && e.available);
           if (!guests.length) return false;
-          story(streuselStory)(elf, w, guests);
+          story(streuselStory, "streusel")(elf, w, guests);
         },
       },
       {
@@ -1581,7 +1581,7 @@
         start(elf, w) {
           const guests = shuffle(othersAvailable(w, [elf])).slice(0, 4);
           if (guests.length < 2) return false;
-          story(bakeStory)(elf, w, guests);
+          story(bakeStory, "bake")(elf, w, guests);
         },
       },
       {
@@ -1592,7 +1592,7 @@
           const partner = withTag(w, "sar", [elf]);
           if (!partner) return false;
           const [spotter, model] = elf.has("ai") && !partner.has("ai") ? [partner, elf] : [elf, partner];
-          w.story(sarStory(w, spotter, model));
+          w.story(sarStory(w, spotter, model), "sar");
         },
       },
       {
@@ -1609,7 +1609,7 @@
           const believers = pool.slice(0, pool.length >= 2 && chance(0.6) ? 2 : 1);
           if (!believers.length) return false;
           const checker = withTag(w, "factcheck", [elf, debunker, ...believers]);
-          w.story(rumourStory(w, elf, believers, debunker, checker));
+          w.story(rumourStory(w, elf, believers, debunker, checker), "rumour");
         },
       },
       {
@@ -1619,7 +1619,7 @@
         start(elf, w) {
           const students = nearestTo(othersAvailable(w, [elf]), elf.x).slice(0, 3);
           if (students.length < 2) return false;
-          story(lectureStory)(elf, w, students, elf.own("quiz"));
+          story(lectureStory, "lecture")(elf, w, students, elf.own("quiz"));
         },
       },
       {
@@ -1629,7 +1629,7 @@
         start(elf, w) {
           const agents = shuffle(othersAvailable(w, [elf])).slice(0, 3);
           if (agents.length < 2) return false;
-          story(calibrateStory)(elf, w, agents);
+          story(calibrateStory, "calibrate")(elf, w, agents);
         },
       },
       {
@@ -1637,7 +1637,7 @@
         cooldown: 180,
         weight: (elf) => (elf.has("security") ? 0 : 0.8),
         start(elf, w) {
-          w.story(usbStory(w, elf, withTag(w, "security", [elf])));
+          w.story(usbStory(w, elf, withTag(w, "security", [elf])), "usb");
         },
       },
       {
@@ -1704,7 +1704,7 @@
             (e) => e !== speaker && e.has("epidemic") && (e.available || (e.task === "talk" && !e.responding))
           );
           if (lead && !speaker.el.classList.contains("has-mask")) {
-            w.story(maskStory(w, lead, speaker));
+            w.story(maskStory(w, lead, speaker), "masks");
           } else {
             const near = nearestTo(w.elves.filter((e) => e !== speaker && e.visible && !e.sleeping), speaker.x)[0];
             if (near) w.later(0.6, () => remark(near, w.sharedLine("bless"), 1.8));
@@ -1733,7 +1733,7 @@
         const helper = withTag(w, "helper", [elf]);
         if (!helper) return;
         w.helpAt = w.time;
-        w.story(helpStory(w, helper, elf));
+        w.story(helpStory(w, helper, elf), "help");
       },
       snowmanMelting(w) {
         if (w.stories > 0 || w.time - (w.sceneAt.flood ?? -1e9) < 60) return;
