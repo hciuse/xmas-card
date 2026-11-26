@@ -56,6 +56,8 @@
       examples: (e) => `So klingst du zum Beispiel: ${e}`,
       overheard: (name, line) =>
         `${name} hat gerade neben dir gesagt: „${line}“ Reagiere darauf in einem kurzen Satz (höchstens 12 Wörter), wie unter Kolleg:innen.`,
+      conversation: (lines, name) =>
+        `Ihr unterhaltet euch gerade:\n${lines.map((l) => `${l.name}: „${l.text}“`).join("\n")}\nAntworte als ${name} in einem kurzen Satz (höchstens 12 Wörter). Wiederhole nichts; du darfst das Gespräch auch freundlich beenden.`,
       followUp: (r, text, name, answer) =>
         `${r || "Die Person"} hat geschrieben: „${text}“ ${name} hat geantwortet: „${answer}“ Reagiere darauf in einem kurzen Satz (höchstens 12 Wörter), aus deiner Sicht.`,
       rules:
@@ -129,6 +131,8 @@
       examples: (e) => `This is how you sound: ${e}`,
       overheard: (name, line) =>
         `${name}, standing next to you, just said: “${line}” React to that in one short sentence (at most 12 words), like among colleagues.`,
+      conversation: (lines, name) =>
+        `You are in a conversation:\n${lines.map((l) => `${l.name}: “${l.text}”`).join("\n")}\nReply as ${name} in one short sentence (at most 12 words). Don't repeat anything; you may also end the conversation kindly.`,
       followUp: (r, text, name, answer) =>
         `${r || "The person"} wrote: “${text}” ${name} answered: “${answer}” React to that in one short sentence (at most 12 words), from your point of view.`,
       rules:
@@ -624,11 +628,21 @@
     };
 
     // ---- Elves overhearing each other (only with the AI on) ---------------------------
-    const OVERHEAR_CHANCE = 0.25;
-    const OVERHEAR_PAUSE = 25; // seconds between overheard replies
-    let overheardAt = -1e9;
+    // A normal line starts a conversation now and then; every AI reply may be answered
+    // again, with a chance that keeps falling, so talks run on for a while and fade out.
+    // Adjustable in the admin panel (card.js)
+    const aiTalk = {
+      start: 0.25, // chance that a normal line starts a conversation
+      pause: 25, // seconds between conversations starting
+      cont: 0.8, // chance that the first AI reply gets answered …
+      decay: 0.65, // … multiplied by this every further round: 80 %, 52 %, 34 %, 22 % …
+      maxDepth: 10,
+    };
+    const CONTINUE_CHANCE = (depth) => aiTalk.cont * aiTalk.decay ** (depth - 1);
+    let startedAt = -1e9;
     let overhearing = false;
-    const aiLines = new Set(); // lines the AI wrote: never answered by the AI again
+    const aiLines = new Set(); // answers to the visitor: not part of elf conversations
+    const threads = new Map(); // AI line → { depth, lines: [{elf, text}] }
 
     function* remarkTo(elf, speaker, line) {
       elf.face(speaker.x);
@@ -636,37 +650,75 @@
       elf.say(line, Math.min(5, 2.2 + line.length * 0.035));
       yield* wait(Math.min(5, 2.2 + line.length * 0.035));
       elf.setAnim("idle");
+      yield* wait(6); // stays and listens: the other one may answer
     }
+
+    /** The other one in the conversation turns to listen for a moment. */
+    function* listenTo(elf, other) {
+      elf.face(other.x);
+      elf.setAnim("idle");
+      yield* wait(8);
+    }
+
+    /** Could this elf say something right now (without interrupting anything important)? */
+    const okToSpeak = (e) => e.visible && !e.dragging && !e.airborne && !e.sleeping && !e.protected;
+
+    /** Can this elf join a conversation right now? */
+    const canChat = (e) =>
+      e.visible && !e.dragging && !e.airborne && !e.sleeping && !e.protected && (e.available || e.task === "overhear");
 
     const overhear = (speaker, text) => {
       if (!ai.ready || busy || overhearing) return;
       if (speaker.responding || aiLines.has(text) || text === ui.thinking) return;
-      if (text.replace(/[^\p{L}]/gu, "").length < 8) return; // emoji and "Hey!" aren't worth it
-      if (world.time - overheardAt < OVERHEAR_PAUSE || !chance(OVERHEAR_CHANCE)) return;
-      const near = world.elves
-        .filter((e) => e !== speaker && e.available && Math.abs(e.x - speaker.x) < 260 * world.baseScale)
-        .sort((a, b) => Math.abs(a.x - speaker.x) - Math.abs(b.x - speaker.x))[0];
+      const thread = threads.get(text);
+      const depth = thread ? thread.depth : 0;
+      if (!thread) {
+        if (text.replace(/[^\p{L}]/gu, "").length < 8) return; // emoji and "Hey!" don't start a talk
+        if (world.time - startedAt < aiTalk.pause || !chance(aiTalk.start)) return;
+      } else if (depth >= aiTalk.maxDepth || !chance(CONTINUE_CHANCE(depth))) {
+        return;
+      }
+      // Usually the one who spoke before answers (back and forth); now and then someone nearby joins
+      const before = thread && thread.lines.length > 1 ? thread.lines[thread.lines.length - 2].elf : null;
+      const nearby = world.elves
+        .filter((e) => e !== speaker && canChat(e) && Math.abs(e.x - speaker.x) < 260 * world.baseScale)
+        .sort((a, b) => Math.abs(a.x - speaker.x) - Math.abs(b.x - speaker.x));
+      const near = before && before !== speaker && canChat(before) && chance(0.75) ? before : nearby[0];
       if (!near) return;
-      overheardAt = world.time;
+      if (!thread) startedAt = world.time;
       overhearing = true;
-      withTimeout(
-        queueAI(() => aiReply(near, about.overheard(speaker.name, text), situation(near))),
-        20000
-      )
-        .then((line) => {
-          if (!line || !near.visible || near.dragging || near.airborne || near.sleeping || near.protected || busy) return;
-          aiLines.add(line);
-          if (scriptLoop() && near.available) {
-            near.stop();
-            near.run(remarkTo(near, speaker, line), "overhear");
-          } else {
-            near.say(line, 4); // busy with something light: just say it
-          }
-        })
-        .catch(() => {})
-        .finally(() => {
-          overhearing = false;
-        });
+      const lines = thread ? thread.lines : [{ elf: speaker, text }];
+      const prompt = thread
+        ? about.conversation(lines.slice(-4).map((l) => ({ name: l.elf.name, text: l.text })), near.name)
+        : about.overheard(speaker.name, text);
+      // a short pause, so the last line can be read before the next one appears
+      const ask = () =>
+        withTimeout(
+          queueAI(() => aiReply(near, prompt, situation(near))),
+          20000
+        )
+          .then((line) => {
+            overhearing = false; // before speaking: the reply itself may be answered again
+            if (!line || !okToSpeak(near) || busy) return;
+            threads.set(line, { depth: depth + 1, lines: [...lines, { elf: near, text: line }].slice(-6) });
+            if (scriptLoop() && (near.available || near.task === "overhear")) {
+              near.stop();
+              near.run(remarkTo(near, speaker, line), "overhear");
+              // the one who was spoken to turns round and listens (unless busy with something)
+              if (speaker !== near && speaker.visible && (speaker.available || speaker.task === "overhear")) {
+                speaker.stop();
+                speaker.run(listenTo(speaker, near), "overhear");
+              }
+            } else {
+              near.say(line, 4); // busy with something light: just say it
+            }
+          })
+          .catch(() => {})
+          .finally(() => {
+            overhearing = false;
+          });
+      if (thread) after(1.6, ask);
+      else ask();
     };
 
     const withTimeout = (promise, ms) =>
@@ -885,6 +937,8 @@
     return {
       /** For testing: the context an AI elf would get right now. */
       situation,
+      /** How often AI elves talk to each other (edited live by the admin panel). */
+      aiTalk,
       /** Shows the chat button (after the card has been opened). */
       async show() {
         root.hidden = false;

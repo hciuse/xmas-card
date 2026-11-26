@@ -196,6 +196,11 @@
       auto: "Automatische Szenen",
       closed: "Erst den Umschlag öffnen.",
       busy: "Gerade kein passender Elf frei – kurz warten, bis die laufende Szene vorbei ist.",
+      aiTitle: "KI-Gespräche (wenn die KI geladen ist)",
+      aiStart: "Gespräch beginnt",
+      aiCont: "Antwort auf Antwort",
+      aiDecay: "Rest je Runde",
+      aiPause: "Pause (s)",
       started: "Gestartet: ",
       names: {
         pair: "Dialog (Paar)",
@@ -225,6 +230,11 @@
       auto: "Automatic scenes",
       closed: "Open the envelope first.",
       busy: "No suitable elf is free – wait a moment for the running scene to end.",
+      aiTitle: "AI conversations (once the AI is loaded)",
+      aiStart: "Conversation starts",
+      aiCont: "Reply to a reply",
+      aiDecay: "Kept per round",
+      aiPause: "Pause (s)",
       started: "Started: ",
       names: {
         pair: "Dialogue (pair)",
@@ -286,7 +296,54 @@
       world.autoScenes = box.checked;
     });
     auto.append(box, ` ${text.auto}`);
-    details.append(summary, grid, auto, status);
+    details.append(summary, grid, auto);
+
+    // Sliders for how often the AI elves talk to each other
+    if (talk && talk.aiTalk) {
+      const STORE = "xmas-admin-ai-talk";
+      try {
+        Object.assign(talk.aiTalk, JSON.parse(localStorage.getItem(STORE) || "{}"));
+      } catch {
+        /* defaults */
+      }
+      const box2 = document.createElement("fieldset");
+      box2.className = "admin__ai";
+      const legend = document.createElement("legend");
+      legend.textContent = text.aiTitle;
+      box2.appendChild(legend);
+      const slider = (key, label, min, max, step, show) => {
+        const row = document.createElement("label");
+        row.className = "admin__slider";
+        const name = document.createElement("span");
+        name.textContent = label;
+        const input = document.createElement("input");
+        input.type = "range";
+        input.min = String(min);
+        input.max = String(max);
+        input.step = String(step);
+        input.value = String(talk.aiTalk[key]);
+        const value = document.createElement("output");
+        value.textContent = show(talk.aiTalk[key]);
+        input.addEventListener("input", () => {
+          talk.aiTalk[key] = Number(input.value);
+          value.textContent = show(talk.aiTalk[key]);
+          try {
+            localStorage.setItem(STORE, JSON.stringify(talk.aiTalk));
+          } catch {
+            /* fine without */
+          }
+        });
+        row.append(name, input, value);
+        box2.appendChild(row);
+      };
+      const percent = (v) => `${Math.round(v * 100)} %`;
+      slider("start", text.aiStart, 0, 1, 0.05, percent);
+      slider("cont", text.aiCont, 0, 1, 0.05, percent);
+      slider("decay", text.aiDecay, 0, 1, 0.05, percent);
+      slider("pause", text.aiPause, 0, 120, 5, (v) => `${v} s`);
+      details.appendChild(box2);
+    }
+    details.appendChild(status);
     panel.appendChild(details);
     document.body.appendChild(panel);
   };

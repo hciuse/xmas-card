@@ -70,7 +70,7 @@ device. The code is in `talk.js`.
 
 ### Admin mode
 
-Add `?admin` to the link (or `&admin` after `?msg=…`) to get a small panel with a button for every scene (including both water rescues and both kinds of dialogue), the sky visitors and the sleigh, plus a switch to pause the automatic scenes. If a button says no elf is free, wait for the running scene to finish.
+Add `?admin` to the link (or `&admin` after `?msg=…`) to get a small panel with a button for every scene (including both water rescues and both kinds of dialogue), the sky visitors and the sleigh, plus a switch to pause the automatic scenes. Sliders set how often the AI elves talk to each other (chance to start, chance to answer a reply, how much of it is kept each round, pause); they are remembered in the browser. If a button says no elf is free, wait for the running scene to finish.
 
 With "reduced motion" turned on in the system settings, the snow is still, the
 elves stand in a row and only answer when tapped.
