@@ -6,9 +6,9 @@ window.FACE_CROPS = {
     "files": [
       "andré.png"
     ],
-    "cx": 588,
-    "cy": 685,
-    "r": 564
+    "cx": 560,
+    "cy": 873,
+    "r": 444
   },
   "leonard": {
     "file": "leonard2.png",
@@ -16,9 +16,9 @@ window.FACE_CROPS = {
       "leonard2.png",
       "leonard.jpg"
     ],
-    "cx": 216,
-    "cy": 277,
-    "r": 261
+    "cx": 214,
+    "cy": 325,
+    "r": 180
   },
   "lilian": {
     "file": "lilian2.png",
@@ -26,9 +26,9 @@ window.FACE_CROPS = {
       "lilian2.png",
       "lilian.jpg"
     ],
-    "cx": 305,
-    "cy": 295,
-    "r": 293
+    "cx": 317,
+    "cy": 342,
+    "r": 209
   },
   "lukas": {
     "file": "lukas2.png",
@@ -36,9 +36,9 @@ window.FACE_CROPS = {
       "lukas2.png",
       "lukas.jpeg"
     ],
-    "cx": 53,
-    "cy": 63,
-    "r": 66
+    "cx": 54,
+    "cy": 73,
+    "r": 39
   },
   "maged": {
     "file": "maged2.png",
@@ -47,8 +47,8 @@ window.FACE_CROPS = {
       "maged.jpg"
     ],
     "cx": 156,
-    "cy": 195,
-    "r": 197
+    "cy": 230,
+    "r": 136
   },
   "marthe": {
     "file": "marthe2.png",
@@ -56,9 +56,9 @@ window.FACE_CROPS = {
       "marthe2.png",
       "marthe.jpg"
     ],
-    "cx": 236,
-    "cy": 284,
-    "r": 282
+    "cx": 246,
+    "cy": 337,
+    "r": 202
   },
   "marvin": {
     "file": "marvin2.png",
@@ -66,9 +66,9 @@ window.FACE_CROPS = {
       "marvin2.png",
       "marvin.png"
     ],
-    "cx": 45,
-    "cy": 55,
-    "r": 55
+    "cx": 46,
+    "cy": 65,
+    "r": 35
   },
   "philipp": {
     "file": "philipp.png",
@@ -76,8 +76,8 @@ window.FACE_CROPS = {
       "philipp.png"
     ],
     "cx": 96,
-    "cy": 82,
-    "r": 48
+    "cy": 87,
+    "r": 31
   },
   "toni": {
     "file": "toni2.png",
@@ -85,8 +85,8 @@ window.FACE_CROPS = {
       "toni2.png",
       "toni.jpg"
     ],
-    "cx": 232,
-    "cy": 294,
-    "r": 288
+    "cx": 239,
+    "cy": 325,
+    "r": 223
   }
 };
