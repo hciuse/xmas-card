@@ -16,7 +16,16 @@
 
   // WebLLM is only fetched when the visitor switches the AI elves on.
   const WEBLLM_URL = "https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.88/+esm";
-  const webllmModel = (f16) => `Qwen2.5-1.5B-Instruct-${f16 ? "q4f16_1" : "q4f32_1"}-MLC`;
+  /**
+   * Model sizes the visitor can pick (WebLLM 0.2.88 prebuilt models). `big` ones need
+   * storage buffers of at least 1 GB, which weaker GPUs don't offer.
+   */
+  const WEBLLM_SIZES = [
+    { key: "small", model: "Qwen2.5-1.5B-Instruct" },
+    { key: "medium", model: "Qwen2.5-3B-Instruct" },
+    { key: "large", model: "Qwen2.5-7B-Instruct", big: true },
+  ];
+  const webllmModel = (size, f16) => `${size.model}-${f16 ? "q4f16_1" : "q4f32_1"}-MLC`;
 
   /** Words that end the conversation politely (input) or discard an AI answer (output). */
   const BLOCKED =
@@ -471,7 +480,7 @@
     };
 
     // ---- AI elves (optional) ----------------------------------------------------------
-    const ai = { kind: null, ready: false, engine: null, sessions: new Map(), histories: new Map(), f16: false };
+    const ai = { kind: null, size: null, choices: [], ready: false, engine: null, sessions: new Map(), histories: new Map(), f16: false };
     const langOptions = () => ({
       expectedInputs: [{ type: "text", languages: [lang] }],
       expectedOutputs: [{ type: "text", languages: [lang] }],
@@ -541,11 +550,17 @@
       return text;
     };
 
+    /** What this device can run: the browser's built-in model and/or WebLLM sizes. */
     const detectAI = async () => {
+      const choices = [];
       try {
         if ("LanguageModel" in self) {
-          const availability = await self.LanguageModel.availability(langOptions());
-          if (availability && availability !== "unavailable") return "builtin";
+          // Some Chrome builds never answer this; don't let that hide the other options
+          const availability = await Promise.race([
+            self.LanguageModel.availability(langOptions()),
+            new Promise((resolve) => setTimeout(() => resolve("unavailable"), 3000)),
+          ]);
+          if (availability && availability !== "unavailable") choices.push({ key: "builtin", kind: "builtin" });
         }
       } catch {
         /* not supported */
@@ -556,13 +571,14 @@
           const adapter = await navigator.gpu.requestAdapter();
           if (adapter) {
             ai.f16 = adapter.features.has("shader-f16");
-            return "webllm";
+            const roomy = adapter.limits.maxStorageBufferBindingSize >= 2 ** 30;
+            WEBLLM_SIZES.filter((size) => roomy || !size.big).forEach((size) => choices.push({ key: size.key, kind: "webllm", size }));
           }
         }
       } catch {
         /* no WebGPU */
       }
-      return null;
+      return choices;
     };
 
     const loadAI = async (onProgress) => {
@@ -578,7 +594,7 @@
       }
       const webllm = await import(WEBLLM_URL);
       const options = { initProgressCallback: (r) => onProgress(r.progress) };
-      const model = webllmModel(ai.f16);
+      const model = webllmModel(ai.size, ai.f16);
       try {
         // In a worker, so the animations keep running smoothly while it thinks
         const src = `import { WebWorkerMLCEngineHandler } from "${WEBLLM_URL}";
@@ -737,6 +753,7 @@
         </div>
         <div class="talk__ai" hidden>
           <button class="talk__ai-button" type="button"></button>
+          <div class="talk__ai-sizes" role="group" hidden></div>
           <button class="talk__ai-confirm" type="button" hidden></button>
         </div>
         <p class="talk__status" aria-live="polite"></p>
@@ -750,6 +767,8 @@
     const aiBox = $(".talk__ai");
     const aiButton = $(".talk__ai-button");
     const aiConfirm = $(".talk__ai-confirm");
+    const aiSizes = $(".talk__ai-sizes");
+    aiSizes.setAttribute("aria-label", ui.aiSizesLabel);
     const chips = $(".talk__chips");
     chips.setAttribute("aria-label", ui.suggestionsLabel);
     input.setAttribute("aria-label", ui.label);
@@ -907,12 +926,36 @@
       }
     };
 
-    aiButton.addEventListener("click", () => {
-      status.textContent = ai.kind === "builtin" ? ui.aiBuiltin : ui.aiDownload;
+    // ---- Switching the AI on: pick a model, then load it -------------------------------
+    let chosen = null;
+    const choose = (choice) => {
+      chosen = choice;
+      aiSizes.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.key === choice.key)));
+      const size = ui.aiSizes[choice.key];
+      status.textContent = `${size.note} ${ui.aiPrivate}`;
+    };
+    const showChoices = () => {
+      aiSizes.textContent = "";
+      ai.choices.forEach((choice) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "talk__ai-size";
+        b.dataset.key = choice.key;
+        b.textContent = ui.aiSizes[choice.key].label;
+        b.addEventListener("click", () => choose(choice));
+        aiSizes.appendChild(b);
+      });
+      aiSizes.hidden = ai.choices.length < 2; // nothing to pick with a single option
+      choose(chosen || ai.choices[0]);
       aiConfirm.hidden = false;
-    });
+    };
+    aiButton.addEventListener("click", showChoices);
     aiConfirm.addEventListener("click", async () => {
+      if (!chosen) return;
+      ai.kind = chosen.kind;
+      ai.size = chosen.size || null;
       aiConfirm.hidden = true;
+      aiSizes.hidden = true;
       aiButton.disabled = true;
       status.textContent = ui.aiLoading.replace("{p}", "0");
       try {
@@ -930,7 +973,7 @@
         if (agree) chimeIn(agree, agree.own("aiWarningAgree"), "talk", warner ? 3.6 : 0.4);
       } catch {
         status.textContent = ui.aiFailed;
-        aiButton.disabled = false;
+        aiButton.disabled = false; // the visitor can try again, e.g. with a smaller model
       }
     });
 
@@ -948,8 +991,8 @@
           const elf = world.elves.find((e) => e.visible && e.available);
           if (elf && panel.hidden) elf.say(ui.hint, 4, "", false);
         }, 14000);
-        ai.kind = await detectAI();
-        aiBox.hidden = !ai.kind;
+        ai.choices = await detectAI();
+        aiBox.hidden = !ai.choices.length;
       },
     };
   };

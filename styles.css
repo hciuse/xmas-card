@@ -2246,6 +2246,7 @@ body.is-open .card > :nth-child(7) { transition-delay: 1.1s; }
 .talk[hidden],
 .talk__panel[hidden],
 .talk__ai[hidden],
+.talk__ai-sizes[hidden],
 .talk__ai-confirm[hidden] {
   display: none;
 }
@@ -2368,6 +2369,36 @@ body.is-open .card > :nth-child(7) { transition-delay: 1.1s; }
 
 .talk__ai-confirm {
   background: var(--orange);
+}
+
+/* model size picker */
+.talk__ai-sizes {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.talk__ai-size {
+  padding: 6px 12px;
+  border: 1.5px solid #c9d6dc;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--navy);
+  background: #fff;
+  cursor: pointer;
+}
+
+.talk__ai-size[aria-pressed="true"] {
+  border-color: var(--navy);
+  color: #fff;
+  background: var(--navy);
+}
+
+.talk__ai-size:focus-visible {
+  outline: 3px solid rgba(227, 96, 15, 0.45);
+  outline-offset: 2px;
 }
 
 .talk__status {

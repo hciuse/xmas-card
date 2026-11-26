@@ -61,9 +61,10 @@ Polonaise, Schneemann, and the scenes (Hochwasser, Drohne, Sternschnuppe,
 Vögel, Pilz, USB, Hatschi, Gerücht, Vorlesung, Seenotrettung).
 
 On desktop browsers with WebGPU, a button "✨ KI-Elfen (experimentell)"
-appears. After a confirmation it uses Chrome's built-in model if there is one,
-otherwise it downloads a small language model (Qwen2.5-1.5B, about 1 GB, via
-WebLLM from jsDelivr) and runs it on the device. Each elf gets its own
+appears. The visitor picks a model: Chrome's built-in one (if there is one) or
+a download via WebLLM from jsDelivr – small (Qwen2.5-1.5B, about 1 GB),
+medium (Qwen2.5-3B, about 2 GB) or large (Qwen2.5-7B, about 4.5 GB; only
+offered on GPUs with 1 GB storage buffers). The model runs on the device. Each elf gets its own
 personality prompt from `team.js`. Answers are cut to two sentences, filtered,
 and replaced by a rule-based answer if anything goes wrong. Nothing leaves the
 device. The code is in `talk.js`.
