@@ -54,6 +54,8 @@
       partner: (r) => `Du chattest mit ${r}, die oder der diese Karte bekommen hat.`,
       partnerUnknown: "Du chattest mit der Person, die diese Karte bekommen hat.",
       examples: (e) => `So klingst du zum Beispiel: ${e}`,
+      overheard: (name, line) =>
+        `${name} hat gerade neben dir gesagt: „${line}“ Reagiere darauf in einem kurzen Satz (höchstens 12 Wörter), wie unter Kolleg:innen.`,
       followUp: (r, text, name, answer) =>
         `${r || "Die Person"} hat geschrieben: „${text}“ ${name} hat geantwortet: „${answer}“ Reagiere darauf in einem kurzen Satz (höchstens 12 Wörter), aus deiner Sicht.`,
       rules:
@@ -125,6 +127,8 @@
       partner: (r) => `You are chatting with ${r}, who received this card.`,
       partnerUnknown: "You are chatting with the person who received this card.",
       examples: (e) => `This is how you sound: ${e}`,
+      overheard: (name, line) =>
+        `${name}, standing next to you, just said: “${line}” React to that in one short sentence (at most 12 words), like among colleagues.`,
       followUp: (r, text, name, answer) =>
         `${r || "The person"} wrote: “${text}” ${name} answered: “${answer}” React to that in one short sentence (at most 12 words), from your point of view.`,
       rules:
@@ -611,6 +615,60 @@
       return clean && !BLOCKED.test(clean) ? clean : null;
     };
 
+    // One model, one request at a time: everything that asks the AI queues up here
+    let aiChain = Promise.resolve();
+    const queueAI = (fn) => {
+      const run = aiChain.then(fn, fn);
+      aiChain = run.catch(() => {});
+      return run;
+    };
+
+    // ---- Elves overhearing each other (only with the AI on) ---------------------------
+    const OVERHEAR_CHANCE = 0.25;
+    const OVERHEAR_PAUSE = 25; // seconds between overheard replies
+    let overheardAt = -1e9;
+    let overhearing = false;
+    const aiLines = new Set(); // lines the AI wrote: never answered by the AI again
+
+    function* remarkTo(elf, speaker, line) {
+      elf.face(speaker.x);
+      elf.setAnim("talk");
+      elf.say(line, Math.min(5, 2.2 + line.length * 0.035));
+      yield* wait(Math.min(5, 2.2 + line.length * 0.035));
+      elf.setAnim("idle");
+    }
+
+    const overhear = (speaker, text) => {
+      if (!ai.ready || busy || overhearing) return;
+      if (speaker.responding || aiLines.has(text) || text === ui.thinking) return;
+      if (text.replace(/[^\p{L}]/gu, "").length < 8) return; // emoji and "Hey!" aren't worth it
+      if (world.time - overheardAt < OVERHEAR_PAUSE || !chance(OVERHEAR_CHANCE)) return;
+      const near = world.elves
+        .filter((e) => e !== speaker && e.available && Math.abs(e.x - speaker.x) < 260 * world.baseScale)
+        .sort((a, b) => Math.abs(a.x - speaker.x) - Math.abs(b.x - speaker.x))[0];
+      if (!near) return;
+      overheardAt = world.time;
+      overhearing = true;
+      withTimeout(
+        queueAI(() => aiReply(near, about.overheard(speaker.name, text), situation(near))),
+        20000
+      )
+        .then((line) => {
+          if (!line || !near.visible || near.dragging || near.airborne || near.sleeping || near.protected || busy) return;
+          aiLines.add(line);
+          if (scriptLoop() && near.available) {
+            near.stop();
+            near.run(remarkTo(near, speaker, line), "overhear");
+          } else {
+            near.say(line, 4); // busy with something light: just say it
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          overhearing = false;
+        });
+    };
+
     const withTimeout = (promise, ms) =>
       Promise.race([promise, new Promise((resolve) => setTimeout(() => resolve(null), ms))]);
 
@@ -776,15 +834,17 @@
       busy = true;
       elf.say(ui.thinking, 20, "", false);
       try {
-        reply.text = (await withTimeout(aiReply(elf, text, moment), 25000)) || rules.text;
+        reply.text = (await withTimeout(queueAI(() => aiReply(elf, text, moment)), 25000)) || rules.text;
+        aiLines.add(reply.text);
         // Others react right away; a second elf answers what the first one said
         const quick = chorus(elf, intent, text, 1.2, everyone ? Infinity : 1);
         const second = pick(crowd([elf, ...quick]));
         if (second && !everyone) {
           const follow = await withTimeout(
-            aiReply(second, about.followUp(recipient, text, elf.name, reply.text), situation(second)),
+            queueAI(() => aiReply(second, about.followUp(recipient, text, elf.name, reply.text), situation(second))),
             20000
           );
+          if (follow) aiLines.add(follow);
           if (follow) chimeIn(second, follow, "talk", 0.2);
         }
       } catch {
@@ -808,6 +868,7 @@
           status.textContent = ui.aiLoading.replace("{p}", String(Math.round((p || 0) * 100)));
         });
         ai.ready = true;
+        world.sayListeners.push(overhear); // from now on, elves sometimes answer each other via the AI
         status.textContent = ui.aiReady;
         aiBox.hidden = true;
         // A word of warning from the fact-checker (and a nod from the automation-bias expert)

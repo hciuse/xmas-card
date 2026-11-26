@@ -1107,6 +1107,7 @@
       this.mushrooms = []; // fly agarics on the ground (scenes.js); running elves trip over them
       this.autoScenes = true;
       this.activeStories = [];
+      this.sayListeners = []; // functions(elf, text) called for everything said out loud
       this.recentLines = []; // last things said out loud: {name, text, x, time}
       this.surfaces = []; // extra snow-catching surfaces (functions returning a catcher)
       this.stories = 0;
@@ -1299,6 +1300,7 @@
     showBubble(elf, text, secs, name) {
       this.recentLines.push({ name: elf.name, text, x: elf.x, time: this.time });
       if (this.recentLines.length > 12) this.recentLines.shift();
+      for (const listen of this.sayListeners) listen(elf, text); // e.g. AI elves overhearing (talk.js)
       for (const b of this.bubbles) {
         if (b.elf === elf && b.age < b.speak) b.speak = b.age; // drift off now
       }
