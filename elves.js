@@ -725,7 +725,8 @@
     for (;;) {
       const dt = yield;
       t += dt;
-      if (social.cancelled || t > 12) return;
+      if (t > 12) social.cancelled = true; // couldn't get together: release the other two
+      if (social.cancelled) return;
       const done = [
         stepToward(a, spots[0], 110 * s, dt),
         stepToward(b, spots[1], 110 * s, dt),

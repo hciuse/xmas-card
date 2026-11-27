@@ -218,6 +218,9 @@
     document.addEventListener("pointerup", (e) => e.pointerId === laser.pointer && end());
     document.addEventListener("pointercancel", (e) => e.pointerId === laser.pointer && end());
     document.addEventListener("contextmenu", (e) => laser.pointer !== null && e.preventDefault()); // long press on touch
+    // While the laser is on, a moving finger steers the dot instead of scrolling the page
+    // (a scroll would cancel the pointer and switch the laser off)
+    document.addEventListener("touchmove", (e) => laser.active && e.preventDefault(), { passive: false });
     // Capture phase: runs before the floor click (mushroom) and the sky click below
     document.addEventListener(
       "click",
