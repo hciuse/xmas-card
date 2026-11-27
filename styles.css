@@ -1505,6 +1505,19 @@ body.is-open .card > :nth-child(7) { transition-delay: 1.1s; }
   }
 }
 
+/* holding on to the hat in a snowstorm */
+.elf.is-holdhat .elf__arm--back {
+  transform: rotate(168deg);
+}
+
+.elf.is-holdhat .elf__arm--front {
+  transform: rotate(-168deg);
+}
+
+.elf.is-holdhat .elf__figure {
+  animation: shiver 0.12s ease-in-out infinite alternate;
+}
+
 /* shaking off snow */
 .elf.is-shiver .elf__figure {
   animation: shiver 0.16s ease-in-out infinite alternate;

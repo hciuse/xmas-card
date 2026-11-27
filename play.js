@@ -27,6 +27,8 @@
       sneak: ["Psst … 🤫", "Pssst!", "Ganz leise …"],
       gotCursor: ["Hab dich! ✨", "Erwischt! 🖱️", "Gefangen!"],
       lostCursor: ["Wo ist er hin? 👀", "Weg ist er!", "Wohin ist der Pfeil?"],
+      storm: ["Mein Hut! 🎩", "Festhalten!", "Huiii! 🌬️", "Was für ein Sturm!"],
+      stormDone: ["Puh, vorbei!", "Hut noch da? ✅", "Das war windig!"],
     },
     en: {
       laserStart: ["A red dot! 🔴", "There! There!", "Get it!"],
@@ -34,6 +36,8 @@
       sneak: ["Shh … 🤫", "Psst!", "Quietly …"],
       gotCursor: ["Got you! ✨", "Caught it! 🖱️", "Gotcha!"],
       lostCursor: ["Where did it go? 👀", "It's gone!", "Where's the arrow?"],
+      storm: ["My hat! 🎩", "Hold on!", "Whoooa! 🌬️", "What a storm!"],
+      stormDone: ["Phew, it's over!", "Hat still there? ✅", "That was windy!"],
     },
   };
 
@@ -54,6 +58,9 @@
   const MAX_CHASERS = 4;
   const DOUBLE_MS = 280; // a sky click waits this long in case it is a double-click
   const STAR_COOLDOWN = 3; // seconds between two shooting stars
+  const SHAKE = { turns: 5, within: 1, minSwing: 30 }; // direction changes of the mouse that make a shake
+  const STORM_SECS = 6;
+  const STORM_COOLDOWN = 15;
 
   /** Clicks on these do what they always did. */
   const UI = ".elf, button, a, input, textarea, select, label, .card, .talk, .admin, .intro, .sleigh, .logo";
@@ -136,6 +143,21 @@
     yield* wait(0.9);
     elf.setAnim("idle");
   }
+
+  /** Holds on to its hat until the storm has passed. */
+  function* holdHat(elf, storm, talks) {
+    const w = elf.world;
+    const text = TEXT[w.lang] || TEXT.de;
+    elf.setAnim("holdhat");
+    if (talks) elf.say(pick(text.storm), 2);
+    while (storm.active) yield;
+    elf.setAnim("idle");
+    if (talks) elf.say(pick(text.stormDone), 2);
+    yield* wait(0.6);
+  }
+
+  /** Set up in the start hook: what the admin actions call. */
+  let api = null;
 
   const setup = (w) => {
     let lastDrop = -1e9;
@@ -261,6 +283,55 @@
       w.action("star", { at: { x: e.clientX, y: e.clientY }, wishes: chance(0.5) ? 3 : 2 });
     });
 
+    // ---- Snowstorm: shake the mouse ----
+    const storm = { active: false, at: -1e9 };
+    const startStorm = (dir = chance(0.5) ? 1 : -1) => {
+      if (!w.running || w.reducedMotion || storm.active || w.time - storm.at < STORM_COOLDOWN) return false;
+      storm.active = true;
+      storm.at = w.time;
+      w.snow.setIntensity(2.2);
+      w.snow.setWind(dir * 260);
+      w.elves.forEach((e) => e.visible && e.shakeOffSnow(30)); // the wind blows the hats clean
+      const holders = w.elves.filter(playful);
+      holders.forEach((e, i) => {
+        e.stop();
+        e.run(holdHat(e, storm, i === 0), "storm");
+      });
+      let t = 0;
+      w.every((dt) => {
+        t += dt;
+        w.elves.forEach((e) => (e.snow = 0)); // no snow stays on a hat in this wind
+        if (t < STORM_SECS) return true;
+        storm.active = false;
+        w.snow.setIntensity(1);
+        w.snow.setWind(0);
+        return false;
+      });
+      return true;
+    };
+    const shake = { x: null, dir: 0, from: 0, turns: [] };
+    document.addEventListener("pointermove", (e) => {
+      if (e.pointerType !== "mouse" || e.buttons) return;
+      const x = e.clientX;
+      const prev = shake.x;
+      shake.x = x;
+      if (prev === null) return;
+      const dir = Math.sign(x - prev);
+      if (!dir) return;
+      const now = performance.now();
+      if (dir !== shake.dir) {
+        // `prev` is where the mouse turned; a swing counts if it was wide enough
+        if (shake.dir && Math.abs(prev - shake.from) >= SHAKE.minSwing) shake.turns.push(now);
+        shake.from = prev;
+        shake.dir = dir;
+      }
+      shake.turns = shake.turns.filter((t) => now - t < SHAKE.within * 1000);
+      if (shake.turns.length >= SHAKE.turns) {
+        shake.turns = [];
+        startStorm(dir);
+      }
+    });
+
     // ---- Cursor chase (mouse only) ----
     const cursor = { x: 0, y: 0, restX: 0, restY: 0, restAt: 0, used: true, chaseAt: -1e9 };
     document.addEventListener("pointermove", (e) => {
@@ -276,7 +347,7 @@
       }
     });
     w.every(() => {
-      if (cursor.used || laser.active || w.reducedMotion) return true;
+      if (cursor.used || laser.active || storm.active || w.reducedMotion) return true;
       if (w.time - cursor.restAt < settings.chaseRest) return true;
       cursor.used = true; // one roll per rest
       if (w.time - cursor.chaseAt < settings.chaseCooldown || !chance(settings.chaseChance)) return true;
@@ -295,8 +366,13 @@
       });
       return true;
     });
+
+    api = { storm: () => startStorm() };
   };
 
   window.XmasPlay = { settings };
-  window.XmasElves.register({ hooks: { start: setup } });
+  window.XmasElves.register({
+    hooks: { start: setup },
+    actions: { storm: () => Boolean(api && api.storm()) },
+  });
 })();

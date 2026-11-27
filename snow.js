@@ -45,7 +45,7 @@
    * @param {HTMLCanvasElement} options.back - Canvas behind the card
    * @param {HTMLCanvasElement} options.front - Canvas in front of everything
    * @param {boolean} options.reducedMotion - Draw a still scene only
-   * @returns {{start: Function, burst: Function, setCatchers: Function, setIntensity: Function}}
+   * @returns {{start: Function, burst: Function, setCatchers: Function, setIntensity: Function, setWind: Function}}
    */
   const create = ({ back, front, reducedMotion = false }) => {
     const sharp = makeSprite(32, 0.45);
@@ -60,6 +60,7 @@
     let intensity = 1;
     let wind = 0;
     let windTarget = 0;
+    let windExtra = 0; // a storm on top of the pointer-driven wind
     let time = 0;
     let running = false;
     let last = 0;
@@ -246,7 +247,7 @@
       time += dt;
       // Gentle gusts on top of the pointer-driven wind
       const gust = Math.sin(time * 0.23) * 14 + Math.sin(time * 0.71) * 6;
-      wind += (windTarget + gust - wind) * Math.min(1, dt * 1.5);
+      wind += (windTarget + windExtra + gust - wind) * Math.min(1, dt * 1.5);
       updateBack(dt);
       updateFront(dt);
       draw();
@@ -280,11 +281,16 @@
       populate();
     };
 
+    /** @param {number} value - extra wind in px/s (a storm), 0 = none */
+    const setWind = (value) => {
+      windExtra = value;
+    };
+
     window.addEventListener("resize", onResize);
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     document.addEventListener("pointerleave", onPointerLeave);
 
-    return { start, burst, setCatchers, setIntensity };
+    return { start, burst, setCatchers, setIntensity, setWind };
   };
 
   window.XmasSnow = { create };
