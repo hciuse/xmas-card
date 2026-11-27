@@ -22,6 +22,11 @@ Plain HTML, CSS and JavaScript: no build step and no dependencies. Open
    - **click the sky** and something drops: a present or a treat (cookie, pretzel, Streuselbrötchen, chocolate, marzipan pig …). The nearest elves race for it; treats get eaten. At most three lie around at once.
    - **press and hold** on the empty scene: a red laser dot follows the pointer and up to four elves chase it like cats (also with a long press on touch screens)
    - **rest the mouse** low over the scene: one or two elves sneak up ("Psst …") and jump for the cursor
+   - **double-click the sky**: a shooting star flies from there and two or three elves make a wish
+   - **shake the mouse** fast: a snowstorm – the elves hold on to their hats and the snow blows off them
+   - **drag along the snow**: you draw a dotted line, and a polonaise follows it (holding still on the snow still gives the laser)
+   - **rest the mouse above two elves standing close**: a mistletoe appears, they blush and high-five
+   - **hover over a sleeping elf** and it snores louder; click it and it wakes up grumpily (and sometimes goes straight back to sleep)
 
 ## The team's scenes
 

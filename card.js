@@ -230,6 +230,8 @@
         handstand: "Handstand",
         headspin: "Kopfdrehung",
         pyramid: "Pyramide",
+        storm: "Schneesturm",
+        mistletoe: "Mistelzweig",
       },
     },
     en: {
@@ -271,6 +273,8 @@
         handstand: "Handstand",
         headspin: "Head spin",
         pyramid: "Pyramid",
+        storm: "Snowstorm",
+        mistletoe: "Mistletoe",
       },
     },
   };

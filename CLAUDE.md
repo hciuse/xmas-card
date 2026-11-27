@@ -59,7 +59,7 @@ xmas-card/
 ├── snow.js                        # Canvas snow (back/front), pointer trail, hat catching
 ├── elves.js                       # Elf village simulation (behaviours, physics, sleigh, gifts)
 ├── scenes.js                      # Personality scenes cast by tags (RWTH, SAR, masks, rumour, flood …)
-├── play.js                        # Mouse play: sky drops, laser pointer, cursor chase
+├── play.js                        # Mouse play: sky drops, laser, cursor chase, shooting star, storm, drawn polonaise, mistletoe
 ├── url-generator.html             # Builds personalised ?msg= links (batch, live preview)
 ├── scripts/deploy.sh              # Upload to the server in .env.deploy (SFTP/FTP; never commit .env.deploy)
 ├── scripts/crop-faces.py          # Writes faces/web/*.jpg from faces/face-crops.js
@@ -80,7 +80,7 @@ xmas-card/
 - **scenes.js** - Registers scenes, topics and hooks with `XmasElves.register()`. Scenes are cast by tag, never by name. Group scenes run as `world.story()` generators; actors are taken over with `enlist()` and given jobs (`go`, `sync`); `lost(elf)` is true once an actor was dragged, tapped or otherwise pulled out. Topics react to text said via `Elf.say()` (e.g. `/RWTH/`). `World.directScene()` starts one group scene about once a minute. Also: sky visitors (birds, drone, shooting star) via the `start` hook, the mushroom and USB-stick scenes, and the water rescue inside the flood drill (`waterRescue`: DGzRS boat or NH90 of MFG 5, only if no `sar` elf is in the water). Pair dialogues (`CARD_TEAM.pairs`, lines `"Name[prop]: text"`) are played from the chat behaviour in elves.js, alternating with `CARD_DIALOGUES` templates (`fillTemplate()`: `{A.field}`, `{#rule}`, `^` capitalises; a template is skipped if a needed fact is missing). Speech bubbles are world-level elements positioned by `World.updateBubbles()`. Admin mode: `?admin` → `World.trigger(name)` / `triggerNames()`.
 - **talk.js** - `XmasTalk.create({ world, ui, chat, lang, recipient })`, shown via `talk.show()` after the card opens. Rule intents from `CARD_DIALOGUES[lang].chat`; optional AI (Chrome `LanguageModel` or WebLLM 0.2.88 from jsDelivr, loaded only after opt-in, in a module worker; the visitor picks the size from `WEBLLM_SIZES`: Qwen2.5 1.5B/3B/7B, labels in `ui.talk.aiSizes`). With the AI on, `raiseTopic()` brings up hidden `CARD_DIALOGUES[lang].chat.aiTopics` (own 45 s pause, chance `aiTalk.topic` every 10 s); AI-written lines get `.bubble--ai` via `world.bubbleStyles`. This is the one place that loads external code, and only on request.
 - **elves.js** - Each elf runs a generator "script" that receives `dt` on every `yield`; the `World.direct()` director assigns behaviours to idle elves. Shared activities use a `social` object (`cancelled`, `ready`) so either elf can abort. Behaviour lines live in `LINES`. Acrobatics (`somersault`, `cartwheel`, `handstand`, `headSpin`, in `kit`) turn the elf with `elf.spin` and lift it with `elf.y`; `stop()` drops a lifted elf under gravity. `pyramid` is a three-elf activity. Hooks registered under the same name are chained.
-- **play.js** - Mouse play via a `start` hook: sky clicks drop items (`world.dropGift(x, y, {emoji, food})`, food is eaten by the race winner, max 3), press-and-hold laser (350 ms; the click that ends a hold is swallowed), cursor chase (mouse only; `window.XmasPlay.settings`). Elves in a rescue, scene, shared activity or answering are never recruited.
+- **play.js** - Mouse play via a `start` hook: sky clicks drop items (`world.dropGift(x, y, {emoji, food})`, food is eaten by the race winner, max 3), press-and-hold laser (350 ms; the click that ends a hold is swallowed), cursor chase (mouse only; `window.XmasPlay.settings`). Round 2: a sky click drops after 280 ms so a double-click can send a shooting star instead (`world.action("star", {at, wishes})`); mouse shake (5 swings ≥ 30 px in 1 s) → 6 s storm (`snow.setWind`, `snow.setIntensity`, task `storm`, every 15 s at most); a press on the snow that moves 24 px before the laser starts draws a path → `world.congaAlong(leader, followers, [{x, depth}])`; mouse resting 0.8 s above two elves ≤ 110 px apart → mistletoe (task `mistletoe`, uses up the rest so no cursor chase). Admin actions `storm`, `mistletoe`. Elves in a rescue, scene, shared activity or answering are never recruited. Sleepers (elves.js): mouse over → `elf.snoring` (big red Zs), click → `grumpyWake`.
 - **snow.js** - `XmasSnow.create()` returns `{ start, burst, setCatchers, setIntensity }`. Catchers (hat tops) are queried every frame.
 - **card.js** - Decodes `?msg=` (base64 or base64url JSON: `to`, `lang`, `title`, `subtitle`, `message`, `closing`, `signature`), then starts snow and elves.
 
@@ -590,6 +590,12 @@ Before committing, verify:
 ---
 
 ## Changelog
+
+### Mouse play, round 2 - 2026-11-27
+- Double-click the sky for a shooting star with wishes; shake the mouse for a snowstorm (elves hold their hats)
+- Draw a path on the snow and a polonaise follows it (depth too)
+- Mistletoe above two elves standing close: blush and high five
+- Sleepers snore louder under the mouse and wake up grumpily when clicked
 
 ### Mouse play - 2026-11-27
 - Acrobatics (somersault, cartwheel, handstand, head spin) and a pyramid of three elves; admin triggers for each
