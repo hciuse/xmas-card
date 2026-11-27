@@ -1450,6 +1450,41 @@ body.is-open .card > :nth-child(7) { transition-delay: 1.1s; }
   animation: legSwing 0.14s linear infinite alternate-reverse;
 }
 
+/* acrobatics: handstand (legs kicking, arms down to the snow) and head spin */
+.elf.is-handstand .elf__arm--back {
+  transform: rotate(160deg);
+}
+
+.elf.is-handstand .elf__arm--front {
+  transform: rotate(-160deg);
+}
+
+.elf.is-handstand .elf__leg--l {
+  animation: legSwing 0.32s ease-in-out infinite alternate;
+}
+
+.elf.is-handstand .elf__leg--r {
+  animation: legSwing 0.32s ease-in-out infinite alternate-reverse;
+}
+
+.elf.is-headspin .elf__figure {
+  animation: headspin 0.4s linear infinite;
+}
+
+.elf.is-headspin .elf__leg--l {
+  transform: rotate(-35deg);
+}
+
+.elf.is-headspin .elf__leg--r {
+  transform: rotate(35deg);
+}
+
+@keyframes headspin {
+  to {
+    transform: rotateY(360deg);
+  }
+}
+
 /* shaking off snow */
 .elf.is-shiver .elf__figure {
   animation: shiver 0.16s ease-in-out infinite alternate;

@@ -114,6 +114,7 @@
       highFive: ["High five!", "Abklatschen!"],
       snowmanDone: ["Fertig! ⛄", "Unser Schneemann!"],
       conga: ["Polonaise! 🎶", "Alle mitmachen!"],
+      acro: ["Hopp!", "Tadaa!", "Olé!", "Kann ich auch!"],
       fling: ["Huiii!", "Hiiilfe!", "Wuuusch!"],
       dizzy: ["Nochmal!", "Mir ist schwindelig …", "Das war toll!"],
       bowled: ["Uff!", "Pass doch auf!"],
@@ -149,6 +150,7 @@
       highFive: ["High five!", "Yeah!"],
       snowmanDone: ["Done! ⛄", "Our snowman!"],
       conga: ["Conga line! 🎶", "Everybody join!"],
+      acro: ["Hup!", "Ta-da!", "Olé!", "I can do that too!"],
       fling: ["Wheee!", "Heeelp!", "Whoosh!"],
       dizzy: ["Again!", "So dizzy …", "That was fun!"],
       bowled: ["Oof!", "Watch it!"],
@@ -448,6 +450,11 @@
       this.sleeping = false;
       this.hold(null);
       if (this.responding) this.setResponding(false);
+      if (!this.flung) this.spin = 0; // stopped mid-somersault or handstand
+      if (this.y > 0 && !this.airborne && !this.dragging) {
+        this.airborne = true; // lifted for a move (or on top of a pyramid): drop back down
+        this.vy = 0;
+      }
       this.setAnim("idle");
     }
 
@@ -595,6 +602,101 @@
     elf.face(elf.x - elf.facing * 10);
     yield* wait(rand(0.3, 0.8));
   }
+
+  // ---- Acrobatics (elf.spin turns the whole elf around .elf__spin, origin 50% 60%) ----
+  /** Height to lift an elf turned by `deg`, so its hat or hands don't sink into the snow. */
+  const liftFor = (elf, deg) => ((1 - Math.cos((deg * Math.PI) / 180)) / 2) * 0.2 * ELF_H * elf.scale;
+
+  /** Turns the elf by `deg` (lifted to match), over `secs`. */
+  function* turnTo(elf, from, to, secs) {
+    let t = 0;
+    while (t < secs) {
+      t += yield;
+      const deg = from + (to - from) * Math.min(1, t / secs);
+      elf.spin = deg;
+      elf.y = liftFor(elf, deg);
+    }
+  }
+
+  /** Back on its feet: no turn, no lift. */
+  const upright = (elf) => {
+    elf.spin = 0;
+    if (!elf.airborne) elf.y = 0;
+  };
+
+  function* finishMove(elf) {
+    upright(elf);
+    elf.setAnim("cheer");
+    if (chance(0.6)) elf.line("acro", 1.4);
+    yield* wait(0.7);
+    elf.setAnim("idle");
+  }
+
+  /** A somersault in the air (dir 1 forwards, -1 backwards, relative to where it faces). */
+  function* somersault(elf, dir = chance(0.7) ? 1 : -1) {
+    elf.setAnim("dangle");
+    yield* wait(0.15);
+    elf.jump(640);
+    const airtime = (2 * elf.vy) / GRAVITY || 0.6;
+    let t = 0;
+    yield;
+    while (elf.airborne) {
+      t += yield;
+      elf.spin = dir * elf.facing * 360 * Math.min(1, t / (airtime * 0.9));
+    }
+    yield* finishMove(elf);
+  }
+
+  /** A cartwheel across the snow. */
+  function* cartwheel(elf) {
+    const w = elf.world;
+    let dir = elf.facing;
+    if (Math.abs(w.clampX(elf.x + dir * 150 * w.baseScale, elf) - elf.x) < 60 * w.baseScale) dir = -dir;
+    elf.face(elf.x + dir * 10);
+    const from = elf.x;
+    const to = w.clampX(elf.x + dir * 150 * w.baseScale, elf);
+    elf.setAnim("cheer"); // arms up, like hands reaching for the ground
+    const secs = 0.95;
+    let t = 0;
+    while (t < secs) {
+      t += yield;
+      const k = Math.min(1, t / secs);
+      const deg = dir * 360 * k;
+      elf.x = from + (to - from) * k;
+      elf.spin = deg;
+      elf.y = liftFor(elf, deg);
+    }
+    yield* finishMove(elf);
+  }
+
+  /** A handstand, legs kicking, with a little wobble. */
+  function* handstand(elf) {
+    const side = elf.facing;
+    elf.setAnim("handstand");
+    yield* turnTo(elf, 0, 180 * side, 0.35);
+    const hold = rand(1.6, 2.4);
+    let t = 0;
+    while (t < hold) {
+      t += yield;
+      elf.spin = 180 * side + Math.sin(t * 7) * 5;
+    }
+    yield* turnTo(elf, 180 * side, 360 * side, 0.35);
+    yield* finishMove(elf);
+  }
+
+  /** Breakdance: spinning on its head. */
+  function* headSpin(elf) {
+    const side = elf.facing;
+    elf.setAnim("dangle");
+    yield* turnTo(elf, 0, 180 * side, 0.35);
+    elf.setAnim("headspin");
+    yield* wait(rand(1.5, 2.5));
+    elf.setAnim("dangle");
+    yield* turnTo(elf, 180 * side, 0, 0.35);
+    yield* finishMove(elf);
+  }
+
+  const ACRO = { somersault, cartwheel, handstand, headspin: headSpin };
 
   function* dance(elf) {
     const w = elf.world;
@@ -976,7 +1078,8 @@
     if (social.winner === elf) {
       elf.setAnim("cheer");
       elf.line("gotGift", 1.6);
-      yield* hop(elf, 500);
+      if (chance(0.5)) yield* somersault(elf, 1);
+      else yield* hop(elf, 500);
       const receiver = other && !other.dragging && !other.airborne ? other : null;
       if (receiver) {
         yield* wait(0.6);
@@ -1763,6 +1866,7 @@
         ["chase", free.length ? 1 : 0],
         ["snowman", free.length && !(this.snowman && !this.snowman.removed) ? 0.7 : 0],
         ["conga", free.length >= 2 && !this.conga ? (music ? 1.6 : 0.35) : 0],
+        ["acro", music ? 1.4 : 0.9],
       ];
       // Solo personal scenes (musing, sneezing); group scenes come from directScene()
       for (const scene of registry.scenes) {
@@ -1817,6 +1921,9 @@
           break;
         case "dance":
           elf.run(dance(elf), "dance");
+          break;
+        case "acro":
+          elf.run(pick(Object.values(ACRO))(elf), "acro");
           break;
         case "nap":
           elf.run(nap(elf));
@@ -2051,7 +2158,7 @@
     // ---- Admin mode: start things by hand ----
     /** Names that trigger() accepts: scenes, sky actions and the sleigh. */
     triggerNames() {
-      return ["pair", "template", ...registry.scenes.map((s) => s.name), ...Object.keys(registry.actions), "sleigh"];
+      return ["pair", "template", ...registry.scenes.map((s) => s.name), ...Object.keys(registry.actions), ...Object.keys(ACRO), "sleigh"];
     }
 
     /**
@@ -2068,6 +2175,14 @@
         return true;
       }
       if (registry.actions[name]) return registry.actions[name](this) !== false;
+      if (ACRO[name]) {
+        const ok = (e) => e.visible && !e.airborne && !e.dragging && !e.sleeping && !e.protected && !e.responding;
+        const elf = pick(this.elves.filter((e) => ok(e) && e.available)) || pick(this.elves.filter(ok));
+        if (!elf) return false;
+        elf.stop();
+        elf.run(ACRO[name](elf), "acro");
+        return true;
+      }
       const scene = registry.scenes.find((s) => s.name === name);
       const talk = name === "pair" || name === "template";
       if (!scene && !talk) return false;
@@ -2280,7 +2395,7 @@
   const create = (options) => new World(options);
 
   /** Building blocks for scenes.js. */
-  const kit = { wait, waitUntil, walkTo, hop, stepToward, lookAround, rand, pick, clamp, chance, shuffle, fill, ELF_W, ELF_H };
+  const kit = { wait, waitUntil, walkTo, hop, stepToward, lookAround, somersault, cartwheel, handstand, headSpin, rand, pick, clamp, chance, shuffle, fill, ELF_W, ELF_H };
 
   /**
    * Adds personal scenes, topics and hooks.
