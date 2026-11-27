@@ -2284,6 +2284,12 @@
     }
 
     // ---- Admin mode: start things by hand ----
+    /** Runs a registered action (e.g. "star") with extra arguments; false if there is none. */
+    action(name, ...args) {
+      if (!this.running || this.reducedMotion || !registry.actions[name]) return false;
+      return registry.actions[name](this, ...args) !== false;
+    }
+
     /** Names that trigger() accepts: scenes, sky actions and the sleigh. */
     triggerNames() {
       return ["pair", "template", ...registry.scenes.map((s) => s.name), ...Object.keys(registry.actions), ...Object.keys(ACRO), "pyramid", "sleigh"];

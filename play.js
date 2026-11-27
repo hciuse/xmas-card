@@ -52,6 +52,8 @@
   const DROP_COOLDOWN = 0.4; // seconds
   const HOLD_MS = 350; // press this long for the laser
   const MAX_CHASERS = 4;
+  const DOUBLE_MS = 280; // a sky click waits this long in case it is a double-click
+  const STAR_COOLDOWN = 3; // seconds between two shooting stars
 
   /** Clicks on these do what they always did. */
   const UI = ".elf, button, a, input, textarea, select, label, .card, .talk, .admin, .intro, .sleigh, .logo";
@@ -232,9 +234,31 @@
       true
     );
 
+    // A sky click drops something a moment later, unless it turns out to be a
+    // double-click: that sends a shooting star instead.
+    let pendingDrop = 0;
+    let lastStar = -1e9;
     document.addEventListener("click", (e) => {
       if (!w.running || w.reducedMotion || !inSky(w, e.target, e.clientY)) return;
-      dropAt(e.clientX, e.clientY);
+      if (pendingDrop) {
+        clearTimeout(pendingDrop); // second click of a double-click
+        pendingDrop = 0;
+        return;
+      }
+      const x = e.clientX;
+      const y = e.clientY;
+      pendingDrop = setTimeout(() => {
+        pendingDrop = 0;
+        dropAt(x, y);
+      }, DOUBLE_MS);
+    });
+    document.addEventListener("dblclick", (e) => {
+      if (!w.running || w.reducedMotion || !inSky(w, e.target, e.clientY)) return;
+      clearTimeout(pendingDrop);
+      pendingDrop = 0;
+      if (w.time - lastStar < STAR_COOLDOWN) return;
+      lastStar = w.time;
+      w.action("star", { at: { x: e.clientX, y: e.clientY }, wishes: chance(0.5) ? 3 : 2 });
     });
 
     // ---- Cursor chase (mouse only) ----

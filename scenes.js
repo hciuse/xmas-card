@@ -1208,8 +1208,8 @@
   const easeIn = (k) => k * k;
 
   /** An elf that can look up; prefers elves with their own line for `key`. */
-  const skyWatcher = (w, key, x, except = null) => {
-    const watchers = w.elves.filter((e) => e !== except && e.visible && !e.dragging && !e.airborne && !e.sleeping);
+  const skyWatcher = (w, key, x, except = null, among = w.elves) => {
+    const watchers = among.filter((e) => e !== except && e.visible && !e.dragging && !e.airborne && !e.sleeping);
     if (!watchers.length) return null;
     const own = watchers.filter((e) => e.own(key));
     const pool = own.length && chance(0.6) ? own : watchers;
@@ -1329,10 +1329,14 @@
     });
   };
 
-  const star = (w) => {
-    const dir = chance(0.5) ? 1 : -1;
-    const x0 = rand(0.15, 0.85) * w.width;
-    const y0 = rand(0.03, 0.15) * w.height;
+  /**
+   * A shooting star. `at` ({x, y}) starts it there (a double-click in the sky);
+   * `wishes` is how many elves make a wish afterwards.
+   */
+  const star = (w, { at = null, wishes = 1 } = {}) => {
+    const dir = at ? (at.x < w.width / 2 ? 1 : -1) : chance(0.5) ? 1 : -1;
+    const x0 = at ? at.x : rand(0.15, 0.85) * w.width;
+    const y0 = at ? at.y : rand(0.03, 0.15) * w.height;
     const len = rand(260, 420) * (w.width < 600 ? 0.6 : 1);
     const angle = (rand(18, 32) * Math.PI) / 180;
     const dx = Math.cos(angle) * len * dir;
@@ -1349,10 +1353,17 @@
     w.later(0.9, () => {
       const seer = lookUp(w, "star", x0);
       if (!seer) return;
-      w.later(2.8, () => {
-        const wisher = skyWatcher(w, "wish", seer.x, seer);
-        if (wisher) remark(wisher, L(wisher, "wish"), 3);
-      });
+      const wished = new Set([seer]);
+      for (let i = 0; i < wishes; i++) {
+        w.later(2.8 + i * 1.3, () => {
+          const pool = w.elves.filter((e) => !wished.has(e));
+          const wisher = skyWatcher(w, "wish", seer.x, null, pool);
+          if (!wisher) return;
+          wished.add(wisher);
+          if (!wisher.script) wisher.face(x0);
+          remark(wisher, L(wisher, "wish"), 3);
+        });
+      }
     });
   };
 
