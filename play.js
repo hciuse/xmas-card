@@ -4,15 +4,37 @@
  *     the nearest elves race for it, treats get eaten on the spot
  *   - press and hold on the empty scene: a laser dot follows the pointer and
  *     up to four elves chase it like cats (the click after a hold does nothing)
+ *   - rest the mouse low over the scene: one or two elves sneak up and jump for
+ *     the cursor (mouse only – touch has no hovering pointer)
+ *
+ * window.XmasPlay.settings can be tuned (e.g. by tests).
  *
  * Hooks into the elf world via XmasElves.register (like scenes.js).
  */
 (() => {
-  const { clamp, pick, chance, rand, stepToward, wait } = window.XmasElves.kit;
+  const { clamp, pick, chance, rand, stepToward, wait, lookAround } = window.XmasElves.kit;
+
+  const settings = {
+    chaseChance: 0.6, // when the cursor rests low over the scene
+    chaseRest: 2.5, // seconds the cursor has to rest
+    chaseCooldown: 20, // seconds between two chases
+  };
 
   const TEXT = {
-    de: { laserStart: ["Ein roter Punkt! 🔴", "Da! Da!", "Fang ihn!"], laserDone: ["Puh! 😮‍💨", "Wo ist er hin?", "Fast gehabt!"] },
-    en: { laserStart: ["A red dot! 🔴", "There! There!", "Get it!"], laserDone: ["Phew! 😮‍💨", "Where did it go?", "So close!"] },
+    de: {
+      laserStart: ["Ein roter Punkt! 🔴", "Da! Da!", "Fang ihn!"],
+      laserDone: ["Puh! 😮‍💨", "Wo ist er hin?", "Fast gehabt!"],
+      sneak: ["Psst … 🤫", "Pssst!", "Ganz leise …"],
+      gotCursor: ["Hab dich! ✨", "Erwischt! 🖱️", "Gefangen!"],
+      lostCursor: ["Wo ist er hin? 👀", "Weg ist er!", "Wohin ist der Pfeil?"],
+    },
+    en: {
+      laserStart: ["A red dot! 🔴", "There! There!", "Get it!"],
+      laserDone: ["Phew! 😮‍💨", "Where did it go?", "So close!"],
+      sneak: ["Shh … 🤫", "Psst!", "Quietly …"],
+      gotCursor: ["Got you! ✨", "Caught it! 🖱️", "Gotcha!"],
+      lostCursor: ["Where did it go? 👀", "It's gone!", "Where's the arrow?"],
+    },
   };
 
   /** What can drop from the sky; `food` gets eaten by whoever gets there first. */
@@ -72,6 +94,45 @@
     elf.setAnim("idle");
     if (laser.talker === elf) elf.say(pick(TEXT[w.lang] ? TEXT[w.lang].laserDone : TEXT.de.laserDone), 2);
     yield* wait(0.6);
+  }
+
+  /**
+   * Sneaks up on the resting cursor, then runs and jumps for it. If the cursor
+   * gets away (moves far from where it rested), the elf looks around for it.
+   */
+  function* chaseCursor(elf, cursor, talks) {
+    const w = elf.world;
+    const text = TEXT[w.lang] || TEXT.de;
+    const fled = () => Math.hypot(cursor.x - cursor.restX, cursor.y - cursor.restY) > 120;
+    if (talks) elf.say(pick(text.sneak), 1.6);
+    let t = 0;
+    let jumped = false;
+    elf.setAnim("walk");
+    while (t < 7) {
+      const dt = yield;
+      t += dt;
+      if (fled()) {
+        while (elf.airborne) yield;
+        if (talks) elf.say(pick(text.lostCursor), 2);
+        yield* lookAround(elf);
+        return;
+      }
+      if (elf.airborne) continue;
+      if (jumped) break; // landed after the jump
+      const dx = Math.abs(cursor.x - elf.x);
+      const sneaking = t < 2.5 && dx > 120 * elf.scale;
+      elf.setAnim(sneaking ? "walk" : "run");
+      stepToward(elf, w.clampX(cursor.x, elf), (sneaking ? 55 : 180) * w.baseScale, dt);
+      if (dx < 40 * elf.scale) {
+        elf.jump(rand(600, 700));
+        jumped = true;
+      }
+    }
+    elf.setAnim("cheer");
+    if (talks) elf.say(pick(jumped ? text.gotCursor : text.lostCursor), 2);
+    if (jumped) w.floater(cursor.x, cursor.y - 10, "✨");
+    yield* wait(0.9);
+    elf.setAnim("idle");
   }
 
   const setup = (w) => {
@@ -172,7 +233,43 @@
       if (!w.running || w.reducedMotion || !inSky(w, e.target, e.clientY)) return;
       dropAt(e.clientX, e.clientY);
     });
+
+    // ---- Cursor chase (mouse only) ----
+    const cursor = { x: 0, y: 0, restX: 0, restY: 0, restAt: 0, used: true, chaseAt: -1e9 };
+    document.addEventListener("pointermove", (e) => {
+      if (e.pointerType !== "mouse") return;
+      cursor.x = e.clientX;
+      cursor.y = e.clientY;
+      const chasing = w.elves.some((el) => el.task === "chaseCursor");
+      if (!chasing && Math.hypot(cursor.x - cursor.restX, cursor.y - cursor.restY) > 6) {
+        cursor.restX = cursor.x;
+        cursor.restY = cursor.y;
+        cursor.restAt = w.time;
+        cursor.used = false;
+      }
+    });
+    w.every(() => {
+      if (cursor.used || laser.active || w.reducedMotion) return true;
+      if (w.time - cursor.restAt < settings.chaseRest) return true;
+      cursor.used = true; // one roll per rest
+      if (w.time - cursor.chaseAt < settings.chaseCooldown || !chance(settings.chaseChance)) return true;
+      if (cursor.y < w.height - groundHeight() - 220) return true; // too high to reach
+      const over = document.elementFromPoint(cursor.x, cursor.y);
+      if (over && !over.closest(".elf") && over.closest(UI)) return true; // resting on the card or the chat
+      const hunters = w.elves
+        .filter((e) => playful(e) && Math.abs(e.x - cursor.x) < 420 * w.baseScale)
+        .sort((a, b) => Math.abs(a.x - cursor.x) - Math.abs(b.x - cursor.x))
+        .slice(0, chance(0.5) ? 2 : 1);
+      if (!hunters.length) return true;
+      cursor.chaseAt = w.time;
+      hunters.forEach((e, i) => {
+        e.stop();
+        e.run(chaseCursor(e, cursor, i === 0), "chaseCursor");
+      });
+      return true;
+    });
   };
 
+  window.XmasPlay = { settings };
   window.XmasElves.register({ hooks: { start: setup } });
 })();
