@@ -29,6 +29,8 @@
       lostCursor: ["Wo ist er hin? 👀", "Weg ist er!", "Wohin ist der Pfeil?"],
       storm: ["Mein Hut! 🎩", "Festhalten!", "Huiii! 🌬️", "Was für ein Sturm!"],
       stormDone: ["Puh, vorbei!", "Hut noch da? ✅", "Das war windig!"],
+      mistletoe: ["Oh … ein Mistelzweig! 😳", "Huch, Mistelzweig!", "Äh … Mistelzweig? 😳"],
+      mistletoeFive: ["High five statt Küsschen! ✋", "Kollegial abklatschen!", "Abklatschen! ✋"],
     },
     en: {
       laserStart: ["A red dot! 🔴", "There! There!", "Get it!"],
@@ -38,6 +40,8 @@
       lostCursor: ["Where did it go? 👀", "It's gone!", "Where's the arrow?"],
       storm: ["My hat! 🎩", "Hold on!", "Whoooa! 🌬️", "What a storm!"],
       stormDone: ["Phew, it's over!", "Hat still there? ✅", "That was windy!"],
+      mistletoe: ["Oh … mistletoe! 😳", "Whoa, mistletoe!", "Uh … mistletoe? 😳"],
+      mistletoeFive: ["High five instead! ✋", "A colleague-style high five!", "Up top! ✋"],
     },
   };
 
@@ -61,6 +65,7 @@
   const SHAKE = { turns: 5, within: 1, minSwing: 30 }; // direction changes of the mouse that make a shake
   const STORM_SECS = 6;
   const STORM_COOLDOWN = 15;
+  const MISTLETOE = { rest: 0.8, cooldown: 12, apart: 110, reach: 260 };
 
   /** Clicks on these do what they always did. */
   const UI = ".elf, button, a, input, textarea, select, label, .card, .talk, .admin, .intro, .sleigh, .logo";
@@ -153,6 +158,34 @@
     while (storm.active) yield;
     elf.setAnim("idle");
     if (talks) elf.say(pick(text.stormDone), 2);
+    yield* wait(0.6);
+  }
+
+  /** Under the mistletoe: the two turn to each other, blush, then high-five. */
+  function* underMistletoe(elf, other, social, lead) {
+    const w = elf.world;
+    const text = TEXT[w.lang] || TEXT.de;
+    elf.face(other.x);
+    elf.setAnim("idle");
+    yield* wait(0.3);
+    if (social.cancelled) return;
+    elf.el.classList.add("is-blush");
+    if (lead) elf.say(pick(text.mistletoe), 2.2);
+    yield* wait(1.6);
+    if (social.cancelled) return;
+    elf.setAnim("cheer");
+    elf.jump(560);
+    yield* wait(0.22);
+    if (lead) {
+      const mid = (elf.x + other.x) / 2;
+      const y = Math.min(elf.headPoint().y, other.headPoint().y) - 60 * elf.scale;
+      w.floater(mid, y, "✋✨", "floater--big");
+      w.snow.burst(mid, y + 20, { count: 18, speed: 200 });
+    } else elf.say(pick(text.mistletoeFive), 2);
+    yield;
+    while (elf.airborne) yield;
+    elf.el.classList.remove("is-blush");
+    elf.setAnim("idle");
     yield* wait(0.6);
   }
 
@@ -332,8 +365,51 @@
       }
     });
 
+    // ---- Mistletoe: the mouse rests above two elves standing close ----
+    let lastMistletoe = -1e9;
+    const pairBelow = (x, y) => {
+      const free = w.elves.filter(playful).sort((a, b) => a.x - b.x);
+      let best = null;
+      for (let i = 0; i + 1 < free.length; i++) {
+        const [a, b] = [free[i], free[i + 1]];
+        const gap = b.x - a.x;
+        const mid = (a.x + b.x) / 2;
+        const head = Math.min(a.headPoint().y, b.headPoint().y);
+        if (gap > MISTLETOE.apart * w.baseScale || Math.abs(x - mid) > 70 * w.baseScale) continue;
+        if (y > head + 20 || head - y > MISTLETOE.reach * w.baseScale) continue;
+        if (!best || Math.abs(x - mid) < best.off) best = { a, b, off: Math.abs(x - mid), head };
+      }
+      return best;
+    };
+    const mistletoe = (x, y) => {
+      if (!w.running || w.reducedMotion || w.time - lastMistletoe < MISTLETOE.cooldown) return false;
+      const pair = pairBelow(x, y);
+      if (!pair) return false;
+      lastMistletoe = w.time;
+      const { a, b } = pair;
+      const sprig = document.createElement("div");
+      sprig.className = "mistletoe";
+      sprig.setAttribute("aria-hidden", "true");
+      sprig.textContent = "🌿";
+      sprig.style.left = `${((a.x + b.x) / 2).toFixed(1)}px`;
+      sprig.style.top = `${Math.min(y, pair.head - 40 * w.baseScale).toFixed(1)}px`;
+      w.container.appendChild(sprig);
+      w.later(4.5, () => {
+        sprig.classList.add("is-leaving");
+        w.later(0.6, () => sprig.remove());
+      });
+      const social = { kind: "mistletoe", members: [a, b], ready: new Set(), cancelled: false };
+      [a, b].forEach((e, i) => {
+        e.stop();
+        e.social = social;
+        e.run(underMistletoe(e, i ? a : b, social, i === 0), "mistletoe");
+      });
+      w.later(5, () => [a, b].forEach((e) => e.el.classList.remove("is-blush"))); // also if interrupted
+      return true;
+    };
+
     // ---- Cursor chase (mouse only) ----
-    const cursor = { x: 0, y: 0, restX: 0, restY: 0, restAt: 0, used: true, chaseAt: -1e9 };
+    const cursor = { x: 0, y: 0, restX: 0, restY: 0, restAt: 0, used: true, mistled: true, chaseAt: -1e9 };
     document.addEventListener("pointermove", (e) => {
       if (e.pointerType !== "mouse") return;
       cursor.x = e.clientX;
@@ -344,10 +420,18 @@
         cursor.restY = cursor.y;
         cursor.restAt = w.time;
         cursor.used = false;
+        cursor.mistled = false;
       }
     });
     w.every(() => {
       if (cursor.used || laser.active || storm.active || w.reducedMotion) return true;
+      if (!cursor.mistled && w.time - cursor.restAt >= MISTLETOE.rest) {
+        cursor.mistled = true; // one look per rest
+        if (mistletoe(cursor.x, cursor.y)) {
+          cursor.used = true; // no cursor chase on top
+          return true;
+        }
+      }
       if (w.time - cursor.restAt < settings.chaseRest) return true;
       cursor.used = true; // one roll per rest
       if (w.time - cursor.chaseAt < settings.chaseCooldown || !chance(settings.chaseChance)) return true;
@@ -367,12 +451,27 @@
       return true;
     });
 
-    api = { storm: () => startStorm() };
+    api = {
+      storm: () => startStorm(),
+      mistletoe: () => {
+        const free = w.elves.filter(playful).sort((a, b) => a.x - b.x);
+        for (let i = 0; i + 1 < free.length; i++) {
+          const [a, b] = [free[i], free[i + 1]];
+          if (b.x - a.x > MISTLETOE.apart * w.baseScale) continue;
+          lastMistletoe = -1e9;
+          return mistletoe((a.x + b.x) / 2, Math.min(a.headPoint().y, b.headPoint().y) - 60 * w.baseScale);
+        }
+        return false;
+      },
+    };
   };
 
   window.XmasPlay = { settings };
   window.XmasElves.register({
     hooks: { start: setup },
-    actions: { storm: () => Boolean(api && api.storm()) },
+    actions: {
+      storm: () => Boolean(api && api.storm()),
+      mistletoe: () => Boolean(api && api.mistletoe()),
+    },
   });
 })();
