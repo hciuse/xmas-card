@@ -293,6 +293,7 @@
       this.prop = face.prop || "";
       this.quoteProp = face.quoteProp || "";
       this.museWeight = face.museWeight ?? 1;
+      this.trick = face.trick || ""; // favourite acrobatic move (team.js), a key of ACRO
       this.task = "";
       this.depth = (index % 4) / 3;
       this.x = 0;
@@ -2024,7 +2025,7 @@
         ["chase", free.length ? 1 : 0],
         ["snowman", free.length && !(this.snowman && !this.snowman.removed) ? 0.7 : 0],
         ["conga", free.length >= 2 && !this.conga ? (music ? 1.6 : 0.35) : 0],
-        ["acro", music ? 1.4 : 0.9],
+        ["acro", (music ? 1.4 : 0.9) * (ACRO[elf.trick] ? 1.6 : 1)],
         ["pyramid", free.length >= 2 ? 0.25 : 0],
       ];
       // Solo personal scenes (musing, sneezing); group scenes come from directScene()
@@ -2082,7 +2083,7 @@
           elf.run(dance(elf), "dance");
           break;
         case "acro":
-          elf.run(pick(Object.values(ACRO))(elf), "acro");
+          elf.run((ACRO[elf.trick] && chance(0.7) ? ACRO[elf.trick] : pick(Object.values(ACRO)))(elf), "acro");
           break;
         case "nap":
           elf.run(nap(elf));
@@ -2359,7 +2360,10 @@
       if (registry.actions[name]) return registry.actions[name](this) !== false;
       if (ACRO[name]) {
         const ok = (e) => e.visible && !e.airborne && !e.dragging && !e.sleeping && !e.protected && !e.responding;
-        const elf = pick(this.elves.filter((e) => ok(e) && e.available)) || pick(this.elves.filter(ok));
+        const elf =
+          this.elves.find((e) => ok(e) && e.trick === name) ||
+          pick(this.elves.filter((e) => ok(e) && e.available)) ||
+          pick(this.elves.filter(ok));
         if (!elf) return false;
         elf.stop();
         elf.run(ACRO[name](elf), "acro");

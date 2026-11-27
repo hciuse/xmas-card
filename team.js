@@ -19,6 +19,8 @@
  *   prop       Emoji the elf holds while musing.
  *   quoteProp  Emoji the elf holds while quoting (tag "quotes").
  *   museWeight How often the elf muses on its own (default 1; higher = chattier).
+ *   trick      Favourite acrobatic move (somersault, cartwheel, handstand, headspin): done
+ *              more often, and the admin button for it picks this elf when it is free.
  *   facts      Per language, used by the dialogue templates in dialogues.js (any two
  *              people with facts can talk; a template needs every field it uses).
  *              Each field is a list – one entry is picked at random. Phrase them so
@@ -160,18 +162,37 @@ const CARD_TEAM = {
       file: "antonia.jpg",
       tags: ["flood"],
       prop: "🌊",
+      trick: "handstand",
       facts: {
         de: {
-          topic: ["Hochwassersimulation", "Evakuierungslogistik"],
-          method: ["Simulationsmodellen"],
-          pitch: ["Ich simuliere Hochwasser in Gelsenkirchen – und plane, wie Einsatzkräfte rechtzeitig evakuieren und Material bereitstellen."],
-          problem: ["Zu wenig Sandsäcke im Lager! 🧮"],
+          topic: ["Hochwassersimulation", "Evakuierungslogistik", "Präferenzstudien", "Modellierung", "kritische Infrastruktur"],
+          method: ["Simulationsmodellen", "Agentenmodellen", "Web-Apps", "Kartendaten"],
+          pitch: [
+            "Ich helfe dabei, Vorhersagen für Krankheiten und Überflutungen zu verbessern, um so Menschen zu schützen.",
+            "Ich simuliere Hochwasser in Gelsenkirchen – und plane, wie Einsatzkräfte rechtzeitig evakuieren und Material bereitstellen.",
+          ],
+          problem: ["Bürokratie! 📑", "Zu wenig Sandsäcke im Lager! 🧮"],
+          food: ["Zuckererbsen"],
+          hobby: ["im Schnee spazieren gehen"],
+          funFact: ["Ich tracke jede Öffi-Fahrt."],
+          dreamJob: ["Triebfahrzeugführerin werden"],
+          xmasWish: ["Ich wünsche mir eine gerechtere Welt."],
+          catchphrase: ["Machste nix."],
         },
         en: {
-          topic: ["flood simulation", "evacuation logistics"],
-          method: ["simulation models"],
-          pitch: ["I simulate floods in Gelsenkirchen – and plan how rescue teams evacuate in time and keep supplies ready."],
-          problem: ["Not enough sandbags in stock! 🧮"],
+          topic: ["flood simulation", "evacuation logistics", "preference studies", "modelling", "critical infrastructure"],
+          method: ["simulation models", "agent-based models", "web apps", "map data"],
+          pitch: [
+            "I help improve forecasts for diseases and floods, so we can protect people.",
+            "I simulate floods in Gelsenkirchen – and plan how rescue teams evacuate in time and keep supplies ready.",
+          ],
+          problem: ["Bureaucracy! 📑", "Not enough sandbags in stock! 🧮"],
+          food: ["sugar snap peas"],
+          hobby: ["going for walks in the snow"],
+          funFact: ["I track every single public transport ride."],
+          dreamJob: ["become a train driver"],
+          xmasWish: ["I wish for a fairer world."],
+          catchphrase: ["Nothing you can do. (Machste nix!)"],
         },
       },
       lines: {
@@ -182,12 +203,22 @@ const CARD_TEAM = {
             "Lagerbestand: 3 Thermoskannen, 0 Sandsäcke.",
             "Evakuierung ist vor allem eins: Logistik.",
             "Lilian, dein Modell und meins – das wird gut!",
+            "Machste nix. 🤷‍♀️",
+            "Bürokratie! 📑😩",
+            "Fahrt Nr. 1.247 getrackt. Schlitten zählt auch! 🚆",
+            "Eigentlich wär ich gern Triebfahrzeugführerin. 🚆",
+            "Ich wünsche mir eine gerechtere Welt. 🌍",
           ],
           tap: [
             "Ich simuliere Hochwasser in Gelsenkirchen. 🌊",
             "Wo steht eigentlich der nächste Einsatzwagen? 🚒",
             "Gute Planung ist alles – auch bei Geschenken.",
+            "Hast du Zuckererbsen dabei? 🫛",
+            "Gleich geh ich im Schnee spazieren. ❄️",
+            "Bessere Vorhersagen für Krankheiten und Hochwasser – damit alle sicher sind.",
           ],
+          acro: ["Handstand! 🤸‍♀️", "Machste nix – Handstand! 🤸‍♀️"],
+          wish: ["Ich wünsch mir eine gerechtere Welt. 🌍", "Weniger Bürokratie! 🤞"],
           drill: ["Hochwasser-Übung! Alle zum Sammelpunkt! 📣", "Achtung, der Pegel steigt! Evakuierung!"],
           melt: ["Schmelzwasser! Die Hochwasser-Simulation startet! 🌊"],
           stock: ["Sandsäcke: 3 vorrätig, 12 benötigt. 🧮", "Nachschub für die Einsatzkräfte anfordern!"],
@@ -203,12 +234,22 @@ const CARD_TEAM = {
             "Stock: 3 thermos flasks, 0 sandbags.",
             "Evacuation is mostly one thing: logistics.",
             "Lilian, your model and mine – this will be great!",
+            "Nothing you can do. 🤷‍♀️",
+            "Bureaucracy! 📑😩",
+            "Ride no. 1,247 tracked. Sleighs count too! 🚆",
+            "Honestly, I'd love to be a train driver. 🚆",
+            "I wish for a fairer world. 🌍",
           ],
           tap: [
             "I simulate floods in Gelsenkirchen. 🌊",
             "Where's the nearest emergency vehicle? 🚒",
             "Good planning is everything – presents too.",
+            "Got any sugar snap peas? 🫛",
+            "I'm off for a walk in the snow soon. ❄️",
+            "Better forecasts for diseases and floods – so everyone stays safe.",
           ],
+          acro: ["Handstand! 🤸‍♀️", "Nothing you can do – handstand! 🤸‍♀️"],
+          wish: ["I wish for a fairer world. 🌍", "Less bureaucracy! 🤞"],
           drill: ["Flood drill! Everyone to the assembly point! 📣", "Water's rising! Evacuate!"],
           melt: ["Meltwater! Starting the flood simulation! 🌊"],
           stock: ["Sandbags: 3 in stock, 12 needed. 🧮", "Request supplies for the rescue teams!"],
