@@ -14,9 +14,14 @@ Plain HTML, CSS and JavaScript: no build step and no dependencies. Open
    - have snowball fights, and the elf that gets hit often throws back
    - collect snow on their hats while they stand around. Sleeping elves collect it faster. Once they are snowed in they shake it off with a "Brrr!"
    - can be **tapped** (they jump and say something), and **dragged and thrown** (they spin, bounce, knock over the elves they hit and land dizzy)
+   - do acrobatics: somersaults, cartwheels, handstands, head spins and a pyramid of three (more often while the music plays)
    - have **personalities**: each team member's elf talks about their own work now and then, and they play short scenes together (see below)
 4. **Santa's sleigh** flies past now and then. The elves run out to wave, and the present it drops starts a race. The winner gives it to the elf who lost. Clicking the sleigh drops another present.
 5. **Snow** that follows the mouse or finger, plus wind that shifts with the pointer position.
+6. **Mouse play** (`play.js`):
+   - **click the sky** and something drops: a present or a treat (cookie, pretzel, Streuselbrötchen, chocolate, marzipan pig …). The nearest elves race for it; treats get eaten. At most three lie around at once.
+   - **press and hold** on the empty scene: a red laser dot follows the pointer and up to four elves chase it like cats (also with a long press on touch screens)
+   - **rest the mouse** low over the scene: one or two elves sneak up ("Psst …") and jump for the cursor
 
 ## The team's scenes
 
@@ -35,6 +40,8 @@ About once a minute one of these starts, cast from the tags in `team.js`:
 - **Bench press:** Lilian now and then lies down on a bench and presses a barbell (also on request in the chat: "Training", "Bankdrücken").
 - **Pair dialogues:** every pair of team members has its own short dialogue about their work (`pairs` in `team.js`), played now and then when those two meet for a chat.
 - **Template dialogues:** on top of those, `dialogues.js` holds templates with gaps that are filled from each person's `facts` in `team.js` (topics, methods, a one-sentence pitch, pet peeves, favourite snacks, hobbies, …). Any two people with facts can talk, and a template switches on once both people have the facts it needs. More facts mean more, and more personal, dialogues.
+
+Maged quotes memes now and then (holding his phone), André mushroom facts and Leonard lines from recent Steam games.
 
 Smaller things happen in between: birds, drones and shooting stars fly by (Toni's model sometimes boxes a drone, not always correctly), Toni's model sometimes "detects" Santa's sleigh, and André now and then finds a fly agaric in the snow, says "Oh, ein Pilz – den muss ich melden!" and photographs it. The mushroom slowly gets snowed in. Clicking the snowy floor plants a fly agaric
 there (André usually comes to report it), and elves that run over a mushroom

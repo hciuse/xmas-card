@@ -59,6 +59,7 @@ xmas-card/
 ├── snow.js                        # Canvas snow (back/front), pointer trail, hat catching
 ├── elves.js                       # Elf village simulation (behaviours, physics, sleigh, gifts)
 ├── scenes.js                      # Personality scenes cast by tags (RWTH, SAR, masks, rumour, flood …)
+├── play.js                        # Mouse play: sky drops, laser pointer, cursor chase
 ├── url-generator.html             # Builds personalised ?msg= links (batch, live preview)
 ├── scripts/deploy.sh              # Upload to the server in .env.deploy (SFTP/FTP; never commit .env.deploy)
 ├── scripts/crop-faces.py          # Writes faces/web/*.jpg from faces/face-crops.js
@@ -78,7 +79,8 @@ xmas-card/
 - **team.js** - `CARD_TEAM = { members, shared }`. Each member: `name`, `file`, `tags`, `prop`, `museWeight`, `lines.{de,en}`. Personal versions of `LINES` keys override the generic line now and then (`Elf.line()`); `Elf.own(key)` returns a personal line.
 - **scenes.js** - Registers scenes, topics and hooks with `XmasElves.register()`. Scenes are cast by tag, never by name. Group scenes run as `world.story()` generators; actors are taken over with `enlist()` and given jobs (`go`, `sync`); `lost(elf)` is true once an actor was dragged, tapped or otherwise pulled out. Topics react to text said via `Elf.say()` (e.g. `/RWTH/`). `World.directScene()` starts one group scene about once a minute. Also: sky visitors (birds, drone, shooting star) via the `start` hook, the mushroom and USB-stick scenes, and the water rescue inside the flood drill (`waterRescue`: DGzRS boat or NH90 of MFG 5, only if no `sar` elf is in the water). Pair dialogues (`CARD_TEAM.pairs`, lines `"Name[prop]: text"`) are played from the chat behaviour in elves.js, alternating with `CARD_DIALOGUES` templates (`fillTemplate()`: `{A.field}`, `{#rule}`, `^` capitalises; a template is skipped if a needed fact is missing). Speech bubbles are world-level elements positioned by `World.updateBubbles()`. Admin mode: `?admin` → `World.trigger(name)` / `triggerNames()`.
 - **talk.js** - `XmasTalk.create({ world, ui, chat, lang, recipient })`, shown via `talk.show()` after the card opens. Rule intents from `CARD_DIALOGUES[lang].chat`; optional AI (Chrome `LanguageModel` or WebLLM 0.2.88 from jsDelivr, loaded only after opt-in, in a module worker; the visitor picks the size from `WEBLLM_SIZES`: Qwen2.5 1.5B/3B/7B, labels in `ui.talk.aiSizes`). With the AI on, `raiseTopic()` brings up hidden `CARD_DIALOGUES[lang].chat.aiTopics` (own 45 s pause, chance `aiTalk.topic` every 10 s); AI-written lines get `.bubble--ai` via `world.bubbleStyles`. This is the one place that loads external code, and only on request.
-- **elves.js** - Each elf runs a generator "script" that receives `dt` on every `yield`; the `World.direct()` director assigns behaviours to idle elves. Shared activities use a `social` object (`cancelled`, `ready`) so either elf can abort. Behaviour lines live in `LINES`.
+- **elves.js** - Each elf runs a generator "script" that receives `dt` on every `yield`; the `World.direct()` director assigns behaviours to idle elves. Shared activities use a `social` object (`cancelled`, `ready`) so either elf can abort. Behaviour lines live in `LINES`. Acrobatics (`somersault`, `cartwheel`, `handstand`, `headSpin`, in `kit`) turn the elf with `elf.spin` and lift it with `elf.y`; `stop()` drops a lifted elf under gravity. `pyramid` is a three-elf activity. Hooks registered under the same name are chained.
+- **play.js** - Mouse play via a `start` hook: sky clicks drop items (`world.dropGift(x, y, {emoji, food})`, food is eaten by the race winner, max 3), press-and-hold laser (350 ms; the click that ends a hold is swallowed), cursor chase (mouse only; `window.XmasPlay.settings`). Elves in a rescue, scene, shared activity or answering are never recruited.
 - **snow.js** - `XmasSnow.create()` returns `{ start, burst, setCatchers, setIntensity }`. Catchers (hat tops) are queried every frame.
 - **card.js** - Decodes `?msg=` (base64 or base64url JSON: `to`, `lang`, `title`, `subtitle`, `message`, `closing`, `signature`), then starts snow and elves.
 
@@ -588,6 +590,11 @@ Before committing, verify:
 ---
 
 ## Changelog
+
+### Mouse play - 2026-11-27
+- Acrobatics (somersault, cartwheel, handstand, head spin) and a pyramid of three elves; admin triggers for each
+- `play.js`: drop presents and treats from the sky, laser pointer, elves chasing a resting cursor
+- Quote scene: Maged's memes, André's mushroom facts, Leonard's game lines
 
 ### Christmas 2026 Edition - 2026-11-26
 - Envelope intro addressed to the recipient; opening it starts the music
