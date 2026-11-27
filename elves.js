@@ -712,7 +712,8 @@
     const w = elf.world;
     const [a, b, top] = social.members;
     const s = w.baseScale;
-    const x0 = w.clampX(clamp(elf.x, w.width * 0.15, w.width * 0.85), elf);
+    const middle = (a.x + b.x + top.x) / 3; // meet halfway, so nobody walks across the whole screen
+    const x0 = w.clampX(clamp(middle, w.width * 0.15, w.width * 0.85), elf);
     const spots = [w.clampX(x0 - 30 * a.scale, a), w.clampX(x0 + 30 * b.scale, b)];
     const centre = (spots[0] + spots[1]) / 2;
     const side = top.x < centre ? -1 : 1;
@@ -722,7 +723,7 @@
     for (;;) {
       const dt = yield;
       t += dt;
-      if (social.cancelled || t > 9) return;
+      if (social.cancelled || t > 12) return;
       const done = [
         stepToward(a, spots[0], 110 * s, dt),
         stepToward(b, spots[1], 110 * s, dt),
