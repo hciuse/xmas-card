@@ -1546,6 +1546,11 @@ body.is-open .card > :nth-child(7) { transition-delay: 1.1s; }
   animation-duration: 2.2s;
 }
 
+.floater--zz {
+  font-size: 30px;
+  color: #c0392b;
+}
+
 .floater--santa {
   font-family: var(--serif);
   font-size: 22px;

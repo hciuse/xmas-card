@@ -127,6 +127,8 @@
       screenHit: ["Volltreffer auf den Bildschirm! 😆", "Ups – sorry! 😅", "Treffer! ❄️", "Wer putzt das jetzt? 😄"],
       brrr: ["Brrr!", "Kalt!", "Hatschi!"],
       wake: ["Hä? Was?", "Ich war wach!"],
+      snore: ["Chrrr … pfffh", "Schnarch …", "Zzz … Kekse … zzz"],
+      grumpy: ["Mmpf … fünf Minuten noch!", "Wer stört?", "Ich hab gar nicht geschlafen!", "Ruhe bitte! 😤"],
       santa: ["Tschüss, Weihnachtsmann!", "Ho ho ho!", "Da oben!"],
       gotGift: ["Juhu!", "Meins!"],
       lostGift: ["Menno!", "Och …"],
@@ -168,6 +170,8 @@
       screenHit: ["Right on the screen! 😆", "Oops – sorry! 😅", "Got you! ❄️", "Who's cleaning that up? 😄"],
       brrr: ["Brrr!", "Cold!", "Achoo!"],
       wake: ["Huh? What?", "I was awake!"],
+      snore: ["Snrrk … pfff", "Snore …", "Zzz … cookies … zzz"],
+      grumpy: ["Mmpf … five more minutes!", "Who's there?", "I wasn't asleep!", "Quiet, please! 😤"],
       santa: ["Bye, Santa!", "Ho ho ho!", "Up there!"],
       gotGift: ["Yay!", "Mine!"],
       lostGift: ["Aww!", "Oh …"],
@@ -306,6 +310,7 @@
       this.flung = false;
       this.dragging = false;
       this.sleeping = false;
+      this.snoring = false; // the mouse is over the sleeping elf
       this.cooldown = rand(0.5, 2.5);
       this.walkPhase = Math.random() * 6;
       this.bowledAt = -10;
@@ -830,9 +835,11 @@
       t += dt;
       nextZ -= dt;
       if (nextZ <= 0) {
+        // The mouse over a sleeper makes it snore louder
         const head = elf.headPoint();
-        w.floater(head.x + 18 * elf.scale, head.y - 40 * elf.scale, "z", "floater--z");
-        nextZ = 1.1;
+        if (elf.snoring) w.floater(head.x + 18 * elf.scale, head.y - 40 * elf.scale, "Z", "floater--z floater--zz");
+        else w.floater(head.x + 18 * elf.scale, head.y - 40 * elf.scale, "z", "floater--z");
+        nextZ = elf.snoring ? 0.4 : 1.1;
       }
     }
     elf.sleeping = false;
@@ -844,6 +851,20 @@
       elf.line("wake");
       yield* wait(1);
     }
+  }
+
+  /** Woken up by a click: grumbles, and half the time goes back to sleep. */
+  function* grumpyWake(elf) {
+    const w = elf.world;
+    elf.snoring = false;
+    const head = elf.headPoint();
+    w.floater(head.x + 14 * elf.scale, head.y - 58 * elf.scale, "💢", "floater--big");
+    elf.line("grumpy", 2.4);
+    elf.setAnim("shiver");
+    yield* hop(elf, 260);
+    elf.setAnim("idle");
+    yield* wait(1.4);
+    if (chance(0.5)) yield* nap(elf);
   }
 
   function* shakeOff(elf) {
@@ -1682,17 +1703,23 @@
           return;
         }
         if (elf.dragging || elf.airborne) return;
+        const wasAsleep = elf.sleeping;
         elf.stop();
         if (this.reducedMotion) {
           elf.say((chance(0.3) && elf.own("tap")) || pick(this.phrases), 3.2, elf.name);
           return;
         }
-        elf.run(poked(elf));
+        elf.run(wasAsleep ? grumpyWake(elf) : poked(elf));
       });
 
       el.addEventListener("pointerenter", (e) => {
-        if (e.pointerType === "mouse" && !elf.busy && !this.reducedMotion) elf.run(greet(elf), "greet");
+        if (e.pointerType !== "mouse" || this.reducedMotion) return;
+        if (elf.sleeping && !elf.snoring) {
+          elf.snoring = true;
+          elf.line("snore", 1.8);
+        } else if (!elf.busy) elf.run(greet(elf), "greet");
       });
+      el.addEventListener("pointerleave", () => (elf.snoring = false));
     }
 
     /** A thrown elf knocks over the grounded elves it flies into. */
