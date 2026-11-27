@@ -1209,7 +1209,10 @@
 
   /** An elf that can look up; prefers elves with their own line for `key`. */
   const skyWatcher = (w, key, x, except = null, among = w.elves) => {
-    const watchers = among.filter((e) => e !== except && e.visible && !e.dragging && !e.airborne && !e.sleeping);
+    // Not elves in a rescue or a scene, nor one answering the visitor
+    const watchers = among.filter(
+      (e) => e !== except && e.visible && !e.dragging && !e.airborne && !e.sleeping && !e.protected && !e.responding
+    );
     if (!watchers.length) return null;
     const own = watchers.filter((e) => e.own(key));
     const pool = own.length && chance(0.6) ? own : watchers;

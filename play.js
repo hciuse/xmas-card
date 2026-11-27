@@ -364,26 +364,34 @@
 
     // A sky click drops something a moment later, unless it turns out to be a
     // double-click: that sends a shooting star instead.
-    let pendingDrop = 0;
+    let pendingDrop = null; // { timer, x, y }
     let lastStar = -1e9;
+    const cancelDrop = () => {
+      if (pendingDrop) clearTimeout(pendingDrop.timer);
+      pendingDrop = null;
+    };
     document.addEventListener("click", (e) => {
       if (!w.running || w.reducedMotion || !inSky(w, e.target, e.clientY)) return;
-      if (pendingDrop) {
-        clearTimeout(pendingDrop); // second click of a double-click
-        pendingDrop = 0;
+      if (e.detail >= 2) {
+        cancelDrop(); // part of a double (or triple) click: the star, not a drop
         return;
+      }
+      if (pendingDrop) {
+        // a new single click elsewhere: the earlier one drops now
+        const { x, y } = pendingDrop;
+        cancelDrop();
+        dropAt(x, y);
       }
       const x = e.clientX;
       const y = e.clientY;
-      pendingDrop = setTimeout(() => {
-        pendingDrop = 0;
+      pendingDrop = { x, y, timer: setTimeout(() => {
+        pendingDrop = null;
         dropAt(x, y);
-      }, DOUBLE_MS);
+      }, DOUBLE_MS) };
     });
     document.addEventListener("dblclick", (e) => {
       if (!w.running || w.reducedMotion || !inSky(w, e.target, e.clientY)) return;
-      clearTimeout(pendingDrop);
-      pendingDrop = 0;
+      cancelDrop();
       if (w.time - lastStar < STAR_COOLDOWN) return;
       lastStar = w.time;
       w.action("star", { at: { x: e.clientX, y: e.clientY }, wishes: chance(0.5) ? 3 : 2 });
@@ -500,7 +508,9 @@
       if (cursor.used || laser.active || storm.active || w.reducedMotion) return true;
       if (!cursor.mistled && w.time - cursor.restAt >= MISTLETOE.rest) {
         cursor.mistled = true; // one look per rest
-        if (mistletoe(cursor.x, cursor.y)) {
+        const over = document.elementFromPoint(cursor.x, cursor.y);
+        const onUI = over && !over.closest(".elf") && over.closest(UI); // reading the card, typing in the chat
+        if (!onUI && mistletoe(cursor.x, cursor.y)) {
           cursor.used = true; // no cursor chase on top
           return true;
         }
