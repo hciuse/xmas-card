@@ -115,6 +115,10 @@
       snowmanDone: ["Fertig! ⛄", "Unser Schneemann!"],
       conga: ["Polonaise! 🎶", "Alle mitmachen!"],
       acro: ["Hopp!", "Tadaa!", "Olé!", "Kann ich auch!"],
+      pyramidCall: ["Pyramide! Wer macht mit?", "Wir bauen eine Pyramide!"],
+      pyramidTop: ["Tadaa! 🙌", "Ich seh den Weihnachtsmann!", "Haltet still!"],
+      pyramidBase: ["Uff, schwer!", "Wackel nicht!"],
+      pyramidFall: ["Hoppla!", "Waaah!"],
       fling: ["Huiii!", "Hiiilfe!", "Wuuusch!"],
       dizzy: ["Nochmal!", "Mir ist schwindelig …", "Das war toll!"],
       bowled: ["Uff!", "Pass doch auf!"],
@@ -151,6 +155,10 @@
       snowmanDone: ["Done! ⛄", "Our snowman!"],
       conga: ["Conga line! 🎶", "Everybody join!"],
       acro: ["Hup!", "Ta-da!", "Olé!", "I can do that too!"],
+      pyramidCall: ["Pyramid! Who's in?", "Let's build a pyramid!"],
+      pyramidTop: ["Ta-da! 🙌", "I can see Santa!", "Hold still!"],
+      pyramidBase: ["Oof, heavy!", "Don't wobble!"],
+      pyramidFall: ["Whoops!", "Waaah!"],
       fling: ["Wheee!", "Heeelp!", "Whoosh!"],
       dizzy: ["Again!", "So dizzy …", "That was fun!"],
       bowled: ["Oof!", "Watch it!"],
@@ -697,6 +705,93 @@
   }
 
   const ACRO = { somersault, cartwheel, handstand, headspin: headSpin };
+
+  // ---- Pyramid: two elves side by side, a third climbs on their shoulders ----
+  /** The first base elf runs the whole pyramid; the others follow pyramidMember(). */
+  function* pyramidLeader(elf, social) {
+    const w = elf.world;
+    const [a, b, top] = social.members;
+    const s = w.baseScale;
+    const x0 = w.clampX(clamp(elf.x, w.width * 0.15, w.width * 0.85), elf);
+    const spots = [w.clampX(x0 - 30 * a.scale, a), w.clampX(x0 + 30 * b.scale, b)];
+    const centre = (spots[0] + spots[1]) / 2;
+    const side = top.x < centre ? -1 : 1;
+    const climbFrom = w.clampX(centre + side * 75 * s, top);
+    elf.line("pyramidCall", 2);
+    let t = 0;
+    for (;;) {
+      const dt = yield;
+      t += dt;
+      if (social.cancelled || t > 9) return;
+      const done = [
+        stepToward(a, spots[0], 110 * s, dt),
+        stepToward(b, spots[1], 110 * s, dt),
+        stepToward(top, climbFrom, 120 * s, dt),
+      ];
+      [a, b, top].forEach((e, i) => e.setAnim(done[i] ? "idle" : "walk"));
+      if (done.every(Boolean)) break;
+    }
+    a.face(b.x);
+    b.face(a.x);
+    top.face(centre);
+    yield* wait(0.4);
+    // Up it goes: a jump towards the middle, landing on the shoulders
+    const shoulders = Math.max(a.groundY, b.groundY) - 0.62 * ELF_H * Math.min(a.scale, b.scale);
+    const standY = top.groundY - shoulders;
+    top.setAnim("dangle");
+    top.jump(760);
+    t = 0;
+    for (;;) {
+      const dt = yield;
+      t += dt;
+      if (social.cancelled) return;
+      top.x += (centre - top.x) * Math.min(1, dt * 7);
+      top.vx = 0;
+      if ((top.vy < 0 && top.y <= standY) || !top.airborne || t > 1.5) break;
+    }
+    top.airborne = false;
+    top.vy = 0;
+    top.x = centre;
+    top.y = standY;
+    [a, b, top].forEach((e) => e.setAnim("cheer"));
+    top.line("pyramidTop", 2.2);
+    w.later(0.9, () => !social.cancelled && pick([a, b]).line("pyramidBase", 1.8));
+    t = 0;
+    while (t < 2.6) {
+      t += yield;
+      if (social.cancelled) return;
+      top.x = centre + Math.sin(t * 5) * 1.5; // a little wobble on top
+    }
+    social.done = true;
+    [a, b].forEach((e) => e.setAnim("idle"));
+    yield* wait(0.6);
+  }
+
+  function* pyramidMember(elf, social) {
+    while (!social.done && !social.cancelled) yield;
+    if (!(elf.y > 0) || elf.airborne || elf.dragging) return;
+    // the one on top comes down: a little flip when it's over, a tumble when someone pulled out
+    const side = elf.facing;
+    elf.airborne = true;
+    if (social.cancelled) {
+      elf.vy = 0;
+      elf.setAnim("hit");
+      elf.line("pyramidFall", 1.4);
+    } else {
+      elf.vy = 420 * Math.sqrt(elf.world.baseScale);
+      elf.vx = side * 140 * elf.world.baseScale;
+      elf.setAnim("dangle");
+    }
+    let t = 0;
+    while (elf.airborne) {
+      t += yield;
+      if (!social.cancelled) elf.spin = side * Math.min(360, t * 720);
+    }
+    elf.spin = 0;
+    elf.vx = 0;
+    elf.setAnim("cheer");
+    yield* wait(0.6);
+  }
 
   function* dance(elf) {
     const w = elf.world;
@@ -1867,6 +1962,7 @@
         ["snowman", free.length && !(this.snowman && !this.snowman.removed) ? 0.7 : 0],
         ["conga", free.length >= 2 && !this.conga ? (music ? 1.6 : 0.35) : 0],
         ["acro", music ? 1.4 : 0.9],
+        ["pyramid", free.length >= 2 ? 0.25 : 0],
       ];
       // Solo personal scenes (musing, sneezing); group scenes come from directScene()
       for (const scene of registry.scenes) {
@@ -1975,6 +2071,23 @@
             f.social = social;
             f.run(congaFollower(f, social, 0.75 * (i + 1)));
           });
+          break;
+        }
+        case "pyramid": {
+          const partners = free.slice().sort((p, q) => Math.abs(p.x - elf.x) - Math.abs(q.x - elf.x)).slice(0, 2);
+          if (partners.length < 2) {
+            elf.run(wander(elf), "wander");
+            break;
+          }
+          const [base, top] = shuffle(partners);
+          const social = { kind: "pyramid", members: [elf, base, top], ready: new Set(), cancelled: false, done: false };
+          social.members.forEach((e) => {
+            if (e !== elf) e.stop();
+            e.social = social;
+          });
+          elf.run(pyramidLeader(elf, social), "pyramid");
+          base.run(pyramidMember(base, social), "pyramid");
+          top.run(pyramidMember(top, social), "pyramid");
           break;
         }
         default:
@@ -2158,7 +2271,7 @@
     // ---- Admin mode: start things by hand ----
     /** Names that trigger() accepts: scenes, sky actions and the sleigh. */
     triggerNames() {
-      return ["pair", "template", ...registry.scenes.map((s) => s.name), ...Object.keys(registry.actions), ...Object.keys(ACRO), "sleigh"];
+      return ["pair", "template", ...registry.scenes.map((s) => s.name), ...Object.keys(registry.actions), ...Object.keys(ACRO), "pyramid", "sleigh"];
     }
 
     /**
@@ -2185,10 +2298,16 @@
       }
       const scene = registry.scenes.find((s) => s.name === name);
       const talk = name === "pair" || name === "template";
-      if (!scene && !talk) return false;
+      if (!scene && !talk && name !== "pyramid") return false;
       for (const e of this.elves) {
         const acting = e.social && e.social.kind === "scene";
         if (e.visible && e.script && !e.airborne && !e.dragging && !e.sleeping && !acting && !e.responding && e.task !== "drowning") e.stop();
+      }
+      if (name === "pyramid") {
+        const lead = pick(this.elves.filter((e) => e.visible && !e.busy && !e.protected));
+        if (!lead) return false;
+        this.direct(lead, "pyramid");
+        return lead.task === "pyramid";
       }
       if (talk) {
         const ready = shuffle(this.elves.filter((e) => e.available));
