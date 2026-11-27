@@ -88,6 +88,15 @@ window.FACE_CROPS = {
     "cy": 87,
     "r": 31
   },
+  "soumya": {
+    "file": "soumya.jpg",
+    "files": [
+      "soumya.jpg"
+    ],
+    "cx": 440,
+    "cy": 335,
+    "r": 228
+  },
   "toni": {
     "file": "toni2.png",
     "files": [

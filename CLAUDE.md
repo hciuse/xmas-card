@@ -596,6 +596,7 @@ Before committing, verify:
 - Typing `iddqd` in the chat switches admin mode on and off (Maged: "Watch out, we got a badass over here!")
 - AI-written lines are only tinted in admin mode
 - Antonia's photo, facts and lines from her answers; `trick: "handstand"` in team.js
+- New member Soumya (visiting professor, SEMinR, creative work with AI): photo, facts, lines, a `teacher` quiz (open science, AI methods, SEM, creativity) and a pair dialogue with everyone
 
 ### Mouse play, round 2 - 2026-11-27
 - Double-click the sky for a shooting star with wishes; shake the mouse for a snowstorm (elves hold their hats)

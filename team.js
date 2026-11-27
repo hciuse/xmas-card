@@ -759,6 +759,86 @@ const CARD_TEAM = {
       },
     },
     {
+      name: "Soumya",
+      file: "soumya.jpg",
+      tags: ["teacher"],
+      prop: "📦",
+      facts: {
+        de: {
+          topic: ["kreatives Arbeiten mit KI", "Informationssysteme", "Strukturgleichungsmodelle", "Open Science", "KI-Methoden"],
+          method: ["R", "SEMinR", "Strukturgleichungsmodellen"],
+          pitch: [
+            "Ich erforsche, wie Menschen gemeinsam mit KI kreativ arbeiten.",
+            "Ich untersuche, wann KI uns kreativer macht – und wann nicht.",
+          ],
+          problem: ["Zu viele Pfeile im Pfadmodell! 🕸️", "Code ohne Daten, Daten ohne Code! 🔓"],
+          funFact: ["Ich bin aus Taiwan als Gastprofessor nach Lübeck gekommen."],
+        },
+        en: {
+          topic: ["creative work with AI", "information systems", "structural equation models", "open science", "AI methods"],
+          method: ["R", "SEMinR", "structural equation models"],
+          pitch: [
+            "I study how people do creative work together with AI.",
+            "I look at when AI makes us more creative – and when it doesn't.",
+          ],
+          problem: ["Too many arrows in the path model! 🕸️", "Code without data, data without code! 🔓"],
+          funFact: ["I came from Taiwan to Lübeck as a visiting professor."],
+        },
+      },
+      lines: {
+        de: {
+          musing: [
+            "library(seminr) 📦 – und los geht's!",
+            "Pfad von Glühwein zu Glück: hoch signifikant. 📈",
+            "Ist ein Weihnachtsgedicht von der KI eigentlich kreativ? 🤔",
+            "Die Idee ist von mir, die Reime von der KI. 🎨",
+            "Von Taiwan nach Lübeck – und hier gibt's Marzipan! 😋",
+            "Bootstrapping mit 5.000 Stichproben … das dauert. ⏳",
+            "Daten, Code, Preprint – alles offen! 🔓",
+          ],
+          tap: [
+            "Hallo! Ich bin Soumya, Gastprofessor hier in Lübeck. 👋",
+            "Schon mal SEMinR ausprobiert? install.packages(\"seminr\") 📦",
+            "Wer war kreativer – du oder die KI? 🎨",
+          ],
+          wish: ["Ich wünsch mir mehr kreative Ideen – von Menschen und KI. 🤞"],
+          quiz: [
+            ["Vortrag! Heute: Open Science. 🔓", "Daten und Code geheim halten, damit keiner Fehler findet?"],
+            ["Vortrag! Heute: KI-Methoden. 🤖", "Testet man ein Modell auf seinen Trainingsdaten?"],
+            ["Vorlesung! Heute: Strukturgleichungsmodelle. 📦", "Heißt ein signifikanter Pfad, dass X Y verursacht?"],
+            ["Vorlesung! Heute: Kreativität mit KI. 🎨", "Ist alles, was die KI schreibt, automatisch originell?"],
+          ],
+          quizRight: ["Richtig! Sehr gut. 👏", "Genau – das kommt in die Klausur! 📝"],
+          quizWrong: ["Hmm … nein. Nochmal ins SEMinR-Handbuch schauen! 📦", "Leider falsch – Korrelation ist nicht Kausalität!"],
+        },
+        en: {
+          musing: [
+            "library(seminr) 📦 – here we go!",
+            "Path from mulled wine to happiness: highly significant. 📈",
+            "Is a Christmas poem written by AI actually creative? 🤔",
+            "The idea is mine, the rhymes are the AI's. 🎨",
+            "From Taiwan to Lübeck – and they have marzipan here! 😋",
+            "Bootstrapping with 5,000 samples … this takes a while. ⏳",
+            "Data, code, preprint – all open! 🔓",
+          ],
+          tap: [
+            "Hi! I'm Soumya, visiting professor here in Lübeck. 👋",
+            "Tried SEMinR yet? install.packages(\"seminr\") 📦",
+            "Who was more creative – you or the AI? 🎨",
+          ],
+          wish: ["I wish for more creative ideas – from people and AI. 🤞"],
+          quiz: [
+            ["Talk! Today: open science. 🔓", "Keep data and code secret so nobody finds mistakes?"],
+            ["Talk! Today: AI methods. 🤖", "Do you test a model on its training data?"],
+            ["Lecture! Today: structural equation models. 📦", "Does a significant path mean X causes Y?"],
+            ["Lecture! Today: creativity with AI. 🎨", "Is everything an AI writes automatically original?"],
+          ],
+          quizRight: ["Correct! Very good. 👏", "Exactly – that's on the exam! 📝"],
+          quizWrong: ["Hmm … no. Back to the SEMinR handbook! 📦", "Sorry, wrong – correlation isn't causation!"],
+        },
+      },
+    },
+    {
       name: "Toni",
       file: "toni.jpg",
       tags: ["sar", "ai", "security", "teacher"],
@@ -1353,6 +1433,136 @@ const CARD_TEAM = {
         "Leonard[📈]: Lilian, you're using agent-based models now too?",
         "Lilian[📋]: Sure – with psychosocial processes built in!",
         "Leonard: Then we'll soon have 48 parameters. 🤯",
+      ],
+    },
+    {
+      names: ["André", "Soumya"],
+      de: [
+        "André: Soumya, SEMinR hat schon wieder neue Sterne auf GitHub! ⭐",
+        "Soumya[📦]: Dann schreiben wir gleich das nächste Release!",
+        "André: Aber erst nach den Plätzchen. 🍪",
+      ],
+      en: [
+        "André: Soumya, SEMinR got new stars on GitHub again! ⭐",
+        "Soumya[📦]: Then let's write the next release right away!",
+        "André: After the cookies, though. 🍪",
+      ],
+    },
+    {
+      names: ["Antonia", "Soumya"],
+      de: [
+        "Soumya: Antonia, womit modellierst du eigentlich Hochwasser?",
+        "Antonia[🌊]: Mit Agentenmodellen und Kartendaten!",
+        "Soumya[📦]: Und wenn du ein Pfadmodell brauchst – SEMinR!",
+      ],
+      en: [
+        "Soumya: Antonia, what do you model floods with?",
+        "Antonia[🌊]: Agent-based models and map data!",
+        "Soumya[📦]: And if you need a path model – SEMinR!",
+      ],
+    },
+    {
+      names: ["Leonard", "Soumya"],
+      de: [
+        "Leonard: Soumya, wie viele Pfade hat dein Modell?",
+        "Soumya[📦]: Zwölf. Und deins?",
+        "Leonard[📈]: 47 Parameter … reden wir nicht drüber. 🙈",
+      ],
+      en: [
+        "Leonard: Soumya, how many paths does your model have?",
+        "Soumya[📦]: Twelve. And yours?",
+        "Leonard[📈]: 47 parameters … let's not talk about it. 🙈",
+      ],
+    },
+    {
+      names: ["Lilian", "Soumya"],
+      de: [
+        "Lilian[📋]: Soumya, ich hab einen Fragebogen mit 87 Items!",
+        "Soumya[📦]: Perfekt fürs Messmodell in SEMinR!",
+        "Lilian: Endlich freut sich mal jemand! 😄",
+      ],
+      en: [
+        "Lilian[📋]: Soumya, I have a questionnaire with 87 items!",
+        "Soumya[📦]: Perfect for a measurement model in SEMinR!",
+        "Lilian: Finally someone who's happy about it! 😄",
+      ],
+    },
+    {
+      names: ["Lukas", "Soumya"],
+      de: [
+        "Soumya: Lukas, nutzt du schon KI für kreative Ideen?",
+        "Lukas: Nur für meine Weihnachtskarten. 🎄",
+        "Soumya[🎨]: Zählt auch! Kreativ ist kreativ.",
+      ],
+      en: [
+        "Soumya: Lukas, do you use AI for creative ideas yet?",
+        "Lukas: Only for my Christmas cards. 🎄",
+        "Soumya[🎨]: That counts! Creative is creative.",
+      ],
+    },
+    {
+      names: ["Maged", "Soumya"],
+      de: [
+        "Maged[🍪]: Soumya, probier mal – Kekse nach einem KI-Rezept!",
+        "Soumya: Kreativ! Und wer hat sie gebacken?",
+        "Maged: Ich natürlich – die KI hat nur Zimt vorgeschlagen. 😄",
+      ],
+      en: [
+        "Maged[🍪]: Soumya, try these – cookies from an AI recipe!",
+        "Soumya: Creative! And who baked them?",
+        "Maged: Me, of course – the AI only suggested cinnamon. 😄",
+      ],
+    },
+    {
+      names: ["Marthe", "Soumya"],
+      de: [
+        "Soumya: Marthe, hilft die KI bei der Suche auf See?",
+        "Marthe[🔭]: Sie markiert – suchen müssen aber immer noch Menschen!",
+        "Soumya: Genau das: Mensch und KI zusammen. 🤝",
+      ],
+      en: [
+        "Soumya: Marthe, does AI help with the search at sea?",
+        "Marthe[🔭]: It marks things – but people still have to search!",
+        "Soumya: Exactly: people and AI together. 🤝",
+      ],
+    },
+    {
+      names: ["Marvin", "Soumya"],
+      de: [
+        "Marvin[📰]: Soumya, KI schreibt jetzt auch Fake News.",
+        "Soumya: Kreativ ist das leider auch … 😬",
+        "Marvin: Darum gibt's ja uns! 🔍",
+      ],
+      en: [
+        "Marvin[📰]: Soumya, AI writes fake news now too.",
+        "Soumya: Sadly, that's creative as well … 😬",
+        "Marvin: That's why we're here! 🔍",
+      ],
+    },
+    {
+      names: ["Philipp", "Soumya"],
+      de: [
+        "Philipp[📊]: Soumya, soll ich dir das Pfadmodell visualisieren?",
+        "Soumya[📦]: Ja! Mit Pfeilen in Weihnachtsfarben. 🎄",
+        "Philipp: Kommt aufs Dashboard! 📊",
+      ],
+      en: [
+        "Philipp[📊]: Soumya, shall I visualise your path model?",
+        "Soumya[📦]: Yes! With arrows in Christmas colours. 🎄",
+        "Philipp: Going on the dashboard! 📊",
+      ],
+    },
+    {
+      names: ["Soumya", "Toni"],
+      de: [
+        "Toni[💻]: Soumya, du hältst auch einen Vortrag? Worüber?",
+        "Soumya[🔓]: Open Science und KI-Methoden. Und du?",
+        "Toni: Passwörter. Wieder. 🔐",
+      ],
+      en: [
+        "Toni[💻]: Soumya, you're giving a talk too? On what?",
+        "Soumya[🔓]: Open science and AI methods. And you?",
+        "Toni: Passwords. Again. 🔐",
       ],
     },
   ],
