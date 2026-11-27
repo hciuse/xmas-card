@@ -14,6 +14,7 @@
  *                teacher   gives a short lecture       abm       calibrates agent-based models
  *                epidemic  hands out masks when someone sneezes
  *                flood     runs the flood drill        vis       shows the live dashboard
+ *                memes     quotes internet memes now and then (lines.meme)
  *   prop       Emoji the elf holds while musing.
  *   museWeight How often the elf muses on its own (default 1; higher = chattier).
  *   facts      Per language, used by the dialogue templates in dialogues.js (any two
@@ -369,7 +370,7 @@ const CARD_TEAM = {
     {
       name: "Maged",
       file: "maged.jpg",
-      tags: ["aachen", "baker", "helper", "factcheck"],
+      tags: ["aachen", "baker", "helper", "factcheck", "memes"],
       prop: "🍪",
       facts: {
         de: {
@@ -408,6 +409,21 @@ const CARD_TEAM = {
           factcheck: ["Mein LLM sagt: falsch. ✅ Faktencheck!", "Quellen geprüft – stimmt nicht! 🔍"],
           giveGift: ["Für dich – Kekse gibt's auch noch!"],
           aiWarning: ["KI-Elfen können Quatsch machen. 🤖"],
+          meme: [
+            "This is fine. 🔥☕",
+            "One does not simply … am Freitag deployen.",
+            "Much wow. Such Schnee. 🐶",
+            "Hold my Glühwein. 🍷",
+            "Stonks 📈",
+            "Das ist kein Bug, das ist ein Feature.",
+            "Ich hab da mal was vorbereitet. 📋",
+            "Never gonna give you up … 🎵",
+            "Wer das liest, ist doof. 😜",
+            "Es ist über 9000! ❄️",
+            "Ich bin nicht sauer, ich bin nur enttäuscht. 😔",
+            "Das Internet ist für uns alle Neuland. 🌐",
+            "Habe fertig! ⚽",
+          ],
           benchCheer: ["Danach gibt's Proteinkekse! 🍪", "Testesserin und Gewichtheberin – stark! 💪"],
           wish: ["Mehr Zeit zum Backen! 🍪"],
         },
@@ -431,6 +447,20 @@ const CARD_TEAM = {
           factcheck: ["My LLM says: false. ✅ Fact check!", "Sources checked – not true! 🔍"],
           giveGift: ["For you – and there are cookies too!"],
           aiWarning: ["AI elves can get up to nonsense. 🤖"],
+          meme: [
+            "This is fine. 🔥☕",
+            "One does not simply … deploy on a Friday.",
+            "Much wow. Such snow. 🐶",
+            "Hold my eggnog. 🥛",
+            "Stonks 📈",
+            "It's not a bug, it's a feature.",
+            "I am once again asking for cookies. 🍪",
+            "Never gonna give you up … 🎵",
+            "All your cookies are belong to us. 🍪",
+            "It's over 9000! ❄️",
+            "Y U NO bring Streuselbrötchen?",
+            "I'm not mad, I'm just disappointed. 😔",
+          ],
           benchCheer: ["Protein cookies afterwards! 🍪", "Taste-tester and weightlifter – impressive! 💪"],
           wish: ["More time for baking! 🍪"],
         },

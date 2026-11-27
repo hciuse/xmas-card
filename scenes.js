@@ -226,6 +226,20 @@
   };
 
   // ---- Solo ------------------------------------------------------------------------
+  /** A meme quote, read off the phone (elves tagged "memes"). */
+  function* meme(elf) {
+    const line = elf.own("meme");
+    if (!line) return;
+    elf.hold("📱");
+    elf.setAnim("talk");
+    elf.say(line, 3.4);
+    yield* wait(2.4);
+    elf.setAnim("cheer");
+    yield* wait(0.8);
+    elf.setAnim("idle");
+    elf.hold(null);
+  }
+
   function* muse(elf) {
     const line = elf.own("musing");
     if (!line) return;
@@ -1645,6 +1659,14 @@
         warmup: 6,
         weight: (elf) => (elf.persona.musing ? elf.museWeight : 0),
         start: (elf) => elf.run(muse(elf), "muse"),
+      },
+      {
+        name: "meme",
+        solo: true,
+        cooldown: 45,
+        warmup: 30,
+        weight: (elf) => (elf.has("memes") ? 1.2 : 0),
+        start: (elf) => elf.run(meme(elf), "muse"),
       },
       {
         name: "sneeze",
