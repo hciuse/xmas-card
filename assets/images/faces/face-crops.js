@@ -15,9 +15,9 @@ window.FACE_CROPS = {
     "files": [
       "antonia.png"
     ],
-    "cx": 299,
-    "cy": 352,
-    "r": 262
+    "cx": 300,
+    "cy": 390,
+    "r": 289
   },
   "leonard": {
     "file": "leonard2.png",
