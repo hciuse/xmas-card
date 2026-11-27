@@ -275,6 +275,7 @@
       this.facts = facts[world.lang] || facts.de || {};
       this.hasFacts = Object.keys(this.facts).length > 0;
       this.prop = face.prop || "";
+      this.quoteProp = face.quoteProp || "";
       this.museWeight = face.museWeight ?? 1;
       this.task = "";
       this.depth = (index % 4) / 3;

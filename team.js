@@ -14,8 +14,10 @@
  *                teacher   gives a short lecture       abm       calibrates agent-based models
  *                epidemic  hands out masks when someone sneezes
  *                flood     runs the flood drill        vis       shows the live dashboard
- *                memes     quotes internet memes now and then (lines.meme)
+ *                quotes    quotes something now and then (lines.quote, holding quoteProp):
+ *                          memes (Maged), mushroom facts (André), game lines (Leonard)
  *   prop       Emoji the elf holds while musing.
+ *   quoteProp  Emoji the elf holds while quoting (tag "quotes").
  *   museWeight How often the elf muses on its own (default 1; higher = chattier).
  *   facts      Per language, used by the dialogue templates in dialogues.js (any two
  *              people with facts can talk; a template needs every field it uses).
@@ -44,8 +46,9 @@ const CARD_TEAM = {
     {
       name: "André",
       file: "andre.jpg",
-      tags: ["prof", "aachen"],
+      tags: ["prof", "aachen", "quotes"],
       prop: "🎓",
+      quoteProp: "🍄",
       museWeight: 2,
       facts: {
         de: {
@@ -65,6 +68,20 @@ const CARD_TEAM = {
       },
       lines: {
         de: {
+          quote: [
+            "Pilze sind näher mit Tieren verwandt als mit Pflanzen. 🍄",
+            "Der größte Organismus der Welt ist ein Hallimasch – fast 10 km² groß!",
+            "Der Fliegenpilz heißt so, weil man damit früher Fliegen gefangen hat.",
+            "Pilze haben Chitin in den Zellwänden – wie Insektenpanzer.",
+            "Der Pilz, den wir sehen, ist nur die Frucht – das Myzel lebt unter der Erde.",
+            "Über Pilznetzwerke tauschen Bäume Nährstoffe aus – das Wood Wide Web! 🌲",
+            "Manche Pilze leuchten im Dunkeln. Biolumineszenz! ✨",
+            "Champignons bilden Vitamin D, wenn sie Sonne abbekommen. ☀️",
+            "Hefe ist auch ein Pilz – ohne Pilze keine Streuselbrötchen!",
+            "Penicillin stammt aus einem Schimmelpilz. Danke, Pilz! 💊",
+            "Es gibt Millionen Pilzarten – beschrieben sind erst rund 150.000.",
+            "Pilze sammeln? Nur, was man sicher kennt. Und dann melden! 📱",
+          ],
           musing: [
             "Also an der RWTH haben wir dafür Kuchen gebacken.",
             "Das hatten wir an der RWTH schon 2009 – mit Lochkarten.",
@@ -94,6 +111,20 @@ const CARD_TEAM = {
           wish: ["Ich wünsch mir einen bewilligten Antrag. 🤞"],
         },
         en: {
+          quote: [
+            "Fungi are more closely related to animals than to plants. 🍄",
+            "The largest organism on Earth is a honey fungus – almost 10 km²!",
+            "Fly agaric got its name because it was once used to catch flies.",
+            "Fungi have chitin in their cell walls – like insect shells.",
+            "The mushroom we see is just the fruit – the mycelium lives underground.",
+            "Trees swap nutrients through fungal networks – the Wood Wide Web! 🌲",
+            "Some mushrooms glow in the dark. Bioluminescence! ✨",
+            "Button mushrooms make vitamin D when they get some sun. ☀️",
+            "Yeast is a fungus too – no fungi, no Streuselbrötchen!",
+            "Penicillin comes from a mould. Thanks, fungus! 💊",
+            "There are millions of fungal species – only about 150,000 are described.",
+            "Picking mushrooms? Only the ones you know for sure. Then report them! 📱",
+          ],
           musing: [
             "Well, back at RWTH we baked a cake for that.",
             "We had that at RWTH back in 2009 – with punch cards.",
@@ -191,8 +222,9 @@ const CARD_TEAM = {
     {
       name: "Leonard",
       file: "leonard.jpg",
-      tags: ["aachen", "abm"],
+      tags: ["aachen", "abm", "quotes"],
       prop: "📈",
+      quoteProp: "🎮",
       facts: {
         de: {
           topic: ["agentenbasierte Pandemiemodelle", "Modellkalibrierung"],
@@ -211,6 +243,17 @@ const CARD_TEAM = {
       },
       lines: {
         de: {
+          quote: [
+            "„Rock and Stone!“ ⛏️ – Deep Rock Galactic",
+            "„For those who come after.“ – Expedition 33",
+            "„Shaw!“ 🪡 – Hollow Knight: Silksong",
+            "Für Super-Erde! Für die gelenkte Demokratie! 🫡 – Helldivers 2",
+            "„Try finger, but hole.“ – Elden Ring 💍",
+            "Noch eine Runde Balatro, dann schlaf ich. 🃏",
+            "Die Quote ist noch nicht erfüllt! 📦 – Lethal Company",
+            "„Wake up, Samurai. We have a city to burn.“ 🌃",
+            "Mein agentenbasiertes Modell spielt besser Factorio als ich. 🏭",
+          ],
           musing: [
             "Ihr verhaltet euch genau wie die Agenten in meinem Modell.",
             "Zu viele Parameter … 🤯",
@@ -234,6 +277,17 @@ const CARD_TEAM = {
           benchCheer: ["Ich modelliere gerade die Muskelermüdung. 📈"],
         },
         en: {
+          quote: [
+            "“Rock and Stone!” ⛏️ – Deep Rock Galactic",
+            "“For those who come after.” – Expedition 33",
+            "“Shaw!” 🪡 – Hollow Knight: Silksong",
+            "For Super Earth! For managed democracy! 🫡 – Helldivers 2",
+            "“Try finger, but hole.” – Elden Ring 💍",
+            "One more round of Balatro, then I'll sleep. 🃏",
+            "We haven't met the quota yet! 📦 – Lethal Company",
+            "“Wake up, Samurai. We have a city to burn.” 🌃",
+            "My agent-based model plays Factorio better than I do. 🏭",
+          ],
           musing: [
             "You behave exactly like the agents in my model.",
             "Too many parameters … 🤯",
@@ -370,8 +424,9 @@ const CARD_TEAM = {
     {
       name: "Maged",
       file: "maged.jpg",
-      tags: ["aachen", "baker", "helper", "factcheck", "memes"],
+      tags: ["aachen", "baker", "helper", "factcheck", "quotes"],
       prop: "🍪",
+      quoteProp: "📱",
       facts: {
         de: {
           topic: ["KI gegen Desinformation", "Sprachmodelle"],
@@ -409,7 +464,7 @@ const CARD_TEAM = {
           factcheck: ["Mein LLM sagt: falsch. ✅ Faktencheck!", "Quellen geprüft – stimmt nicht! 🔍"],
           giveGift: ["Für dich – Kekse gibt's auch noch!"],
           aiWarning: ["KI-Elfen können Quatsch machen. 🤖"],
-          meme: [
+          quote: [
             "This is fine. 🔥☕",
             "One does not simply … am Freitag deployen.",
             "Much wow. Such Schnee. 🐶",
@@ -447,7 +502,7 @@ const CARD_TEAM = {
           factcheck: ["My LLM says: false. ✅ Fact check!", "Sources checked – not true! 🔍"],
           giveGift: ["For you – and there are cookies too!"],
           aiWarning: ["AI elves can get up to nonsense. 🤖"],
-          meme: [
+          quote: [
             "This is fine. 🔥☕",
             "One does not simply … deploy on a Friday.",
             "Much wow. Such snow. 🐶",
