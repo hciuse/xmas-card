@@ -1576,6 +1576,31 @@ body.is-open .card > :nth-child(7) { transition-delay: 1.1s; }
   color: #c0392b;
 }
 
+/* a path drawn on the snow; the polonaise follows it */
+.path {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 9;
+  pointer-events: none;
+  overflow: visible;
+  transition: opacity 0.8s;
+}
+
+.path polyline {
+  fill: none;
+  stroke: rgba(120, 150, 190, 0.85);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 12;
+}
+
+.path.is-leaving {
+  opacity: 0;
+}
+
 .mistletoe {
   position: absolute;
   z-index: 65;

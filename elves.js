@@ -1118,16 +1118,18 @@
     yield* wait(0.8);
   }
 
+  /** Leads the polonaise: across the snow, or along `social.path` ({x, depth} points) if drawn. */
   function* congaLeader(elf, social) {
     const w = elf.world;
     w.conga = social;
     elf.line("conga", 2);
-    const legs = [w.minX(elf) + 40, w.maxX(elf) - 40, w.width / 2];
+    let legs = [w.minX(elf) + 40, w.maxX(elf) - 40, w.width / 2].map((x) => ({ x, depth: elf.depth }));
     if (elf.x > w.width / 2) legs.reverse();
+    if (social.path) legs = social.path;
     let nextNote = 0;
-    for (const x of legs) {
+    for (const leg of legs) {
       elf.setAnim("conga");
-      const target = w.clampX(x, elf);
+      const target = w.clampX(leg.x, elf);
       while (!social.cancelled) {
         const dt = yield;
         nextNote -= dt;
@@ -1136,6 +1138,7 @@
           w.floater(head.x, head.y - 70 * elf.scale, pick(["🎵", "🎶"]));
           nextNote = 0.8;
         }
+        elf.depth += (leg.depth - elf.depth) * Math.min(1, dt * 5);
         if (stepToward(elf, target, 95 * w.baseScale, dt)) break;
       }
       if (social.cancelled) break;
@@ -1154,6 +1157,7 @@
       const dt = yield;
       const x = w.trailAt(w.time - delay);
       if (x === null) continue;
+      if (social.path) elf.depth += (w.trailAt(w.time - delay, "depth") - elf.depth) * Math.min(1, dt * 5);
       // Catching up every other frame must not flip the animation each time
       // (that restarts it and looks like shivering): dance only after standing still a while.
       still = stepToward(elf, x, 230 * w.baseScale, dt) ? still + dt : 0;
@@ -1619,14 +1623,31 @@
       this.container.appendChild(el);
     }
 
-    trailAt(t) {
+    /** Where the polonaise leader was at time `t` (`key` "x" or "depth"). */
+    trailAt(t, key = "x") {
       const trail = this.trail;
       if (!trail.length) return null;
-      if (t <= trail[0].t) return trail[0].x;
+      if (t <= trail[0].t) return trail[0][key];
       for (let i = trail.length - 1; i >= 0; i--) {
-        if (trail[i].t <= t) return trail[i].x;
+        if (trail[i].t <= t) return trail[i][key];
       }
-      return trail[0].x;
+      return trail[0][key];
+    }
+
+    /**
+     * A polonaise along a drawn line: `path` is a list of {x, depth} points;
+     * `leader` walks it, `followers` step in its footsteps.
+     */
+    congaAlong(leader, followers, path) {
+      if (!this.running || this.reducedMotion || this.conga || !leader || path.length < 2) return false;
+      const members = [leader, ...followers];
+      const social = { kind: "conga", members, ready: new Set(), cancelled: false, done: false, path };
+      members.forEach((e) => e.stop());
+      this.trail = [];
+      members.forEach((e) => (e.social = social));
+      leader.run(congaLeader(leader, social), "conga");
+      followers.forEach((f, i) => f.run(congaFollower(f, social, 0.75 * (i + 1)), "conga"));
+      return social;
     }
 
     // ---- Pointer: tap, drag & throw ----
@@ -2406,7 +2427,7 @@
 
       if (this.conga && !this.conga.done && !this.conga.cancelled) {
         const leader = this.conga.members[0];
-        this.trail.push({ t: this.time, x: leader.x });
+        this.trail.push({ t: this.time, x: leader.x, depth: leader.depth });
         while (this.trail.length > 2 && this.time - this.trail[0].t > 6) this.trail.shift();
       } else if (this.conga) {
         this.conga = null;

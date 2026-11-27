@@ -65,6 +65,8 @@
   const SHAKE = { turns: 5, within: 1, minSwing: 30 }; // direction changes of the mouse that make a shake
   const STORM_SECS = 6;
   const STORM_COOLDOWN = 15;
+  const PATH = { startAfter: 24, step: 12, min: 120 }; // px: move before it draws, point spacing, shortest path
+  const SVG_NS = "http://www.w3.org/2000/svg";
   const MISTLETOE = { rest: 0.8, cooldown: 12, apart: 110, reach: 260 };
 
   /** Clicks on these do what they always did. */
@@ -259,6 +261,77 @@
       setTimeout(() => (laser.swallowClick = false), 400);
     };
 
+    // ---- Drawing a path on the snow: a polonaise follows it ----
+    // A press on the snow that moves before the laser would start draws instead.
+    const draw = { pointer: null, sx: 0, sy: 0, active: false, points: [], svg: null, line: null };
+    const fadePath = (svg) => {
+      svg.classList.add("is-leaving");
+      setTimeout(() => svg.remove(), 900);
+    };
+    const beginDrawing = () => {
+      clearTimeout(laser.timer);
+      laser.pointer = null; // no laser for this press
+      draw.active = true;
+      draw.points = [{ x: draw.sx, y: draw.sy }];
+      draw.svg = document.createElementNS(SVG_NS, "svg");
+      draw.svg.setAttribute("class", "path");
+      draw.svg.setAttribute("aria-hidden", "true");
+      draw.line = document.createElementNS(SVG_NS, "polyline");
+      draw.svg.appendChild(draw.line);
+      w.container.appendChild(draw.svg);
+    };
+    const addPoint = (x, y) => {
+      const last = draw.points[draw.points.length - 1];
+      if (Math.hypot(x - last.x, y - last.y) < PATH.step) return;
+      draw.points.push({ x, y });
+      draw.line.setAttribute("points", draw.points.map((q) => `${q.x.toFixed(0)},${q.y.toFixed(0)}`).join(" "));
+    };
+    const finishDrawing = (cancelled) => {
+      const { svg, points } = draw;
+      draw.pointer = null;
+      draw.active = false;
+      laser.swallowClick = true; // the click that ends the drawing mustn't sprout a mushroom
+      setTimeout(() => (laser.swallowClick = false), 400);
+      let length = 0;
+      for (let i = 1; i < points.length; i++) length += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+      const free = w.elves.filter(playful).sort((a, b) => Math.abs(a.x - points[0].x) - Math.abs(b.x - points[0].x));
+      const path = points.map((q) => ({ x: q.x, depth: clamp((w.height - 6 - q.y) / (30 * w.baseScale), 0, 1) }));
+      const social = !cancelled && length >= PATH.min && free.length >= 2 && w.congaAlong(free[0], free.slice(1, 5), path);
+      if (!social) {
+        fadePath(svg);
+        return;
+      }
+      let t = 0;
+      w.every((dt) => {
+        t += dt;
+        if (!social.done && !social.cancelled && t < 60) return true;
+        fadePath(svg);
+        return false;
+      });
+    };
+    document.addEventListener("pointerdown", (e) => {
+      if (!w.running || w.reducedMotion || e.button > 0 || e.target.closest(UI)) return;
+      if (e.clientY < w.height - groundHeight()) return; // only on the snow
+      draw.pointer = e.pointerId;
+      draw.sx = e.clientX;
+      draw.sy = e.clientY;
+    });
+    document.addEventListener("pointermove", (e) => {
+      if (e.pointerId !== draw.pointer) return;
+      if (!draw.active) {
+        if (laser.active || Math.hypot(e.clientX - draw.sx, e.clientY - draw.sy) < PATH.startAfter) return;
+        beginDrawing();
+      }
+      addPoint(e.clientX, e.clientY);
+    });
+    const endPress = (e, cancelled) => {
+      if (e.pointerId !== draw.pointer) return;
+      if (draw.active) finishDrawing(cancelled);
+      else draw.pointer = null;
+    };
+    document.addEventListener("pointerup", (e) => endPress(e, false));
+    document.addEventListener("pointercancel", (e) => endPress(e, true));
+
     document.addEventListener("pointerdown", (e) => {
       if (!w.running || w.reducedMotion || e.button > 0 || e.target.closest(UI)) return;
       laser.pointer = e.pointerId;
@@ -275,9 +348,9 @@
     document.addEventListener("pointerup", (e) => e.pointerId === laser.pointer && end());
     document.addEventListener("pointercancel", (e) => e.pointerId === laser.pointer && end());
     document.addEventListener("contextmenu", (e) => laser.pointer !== null && e.preventDefault()); // long press on touch
-    // While the laser is on, a moving finger steers the dot instead of scrolling the page
+    // While the laser is on (or a finger draws on the snow), a moving finger steers instead of scrolling the page
     // (a scroll would cancel the pointer and switch the laser off)
-    document.addEventListener("touchmove", (e) => laser.active && e.preventDefault(), { passive: false });
+    document.addEventListener("touchmove", (e) => (laser.active || draw.pointer !== null) && e.preventDefault(), { passive: false });
     // Capture phase: runs before the floor click (mushroom) and the sky click below
     document.addEventListener(
       "click",
