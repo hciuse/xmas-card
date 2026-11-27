@@ -219,8 +219,10 @@
    * @param {Object} options.chat - Rule-based replies (dialogues.js chat)
    * @param {string} options.lang
    * @param {string} [options.recipient] - Name from the link, if any
+   * @param {(text: string) => boolean} [options.onCommand] - Gets each message first; returning true
+   *   swallows it (a code word such as "iddqd"): not shown, no elf answers.
    */
-  const create = ({ world, ui, chat, lang, recipient = "" }) => {
+  const create = ({ world, ui, chat, lang, recipient = "", onCommand = null }) => {
     const about = ABOUT[lang] || ABOUT.de;
     const intents = (chat.intents || []).map((i) => ({ ...i, re: new RegExp(i.pattern, "i") }));
     let lastElf = null;
@@ -956,6 +958,10 @@
 
     const send = async (raw) => {
       const text = String(raw).trim().slice(0, 160);
+      if (text && onCommand && onCommand(text)) {
+        input.value = "";
+        return;
+      }
       if (!text || busy) return;
       input.value = "";
       sent += 1;

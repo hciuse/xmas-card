@@ -445,6 +445,7 @@ const CARD_TEAM = {
       },
       lines: {
         de: {
+          iddqd: ["Vorsicht, wir haben hier einen ganz Harten! 😎"],
           musing: [
             "Hat jemand Hunger? Ich hab gebacken! 🍰",
             "Mein LLM erkennt Fake News – aber keine Rosinen im Keks.",
@@ -483,6 +484,7 @@ const CARD_TEAM = {
           wish: ["Mehr Zeit zum Backen! 🍪"],
         },
         en: {
+          iddqd: ["Watch out, we got a badass over here! 😎"],
           musing: [
             "Anyone hungry? I baked! 🍰",
             "My LLM detects fake news – but not raisins in cookies.",

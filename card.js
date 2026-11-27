@@ -186,6 +186,8 @@
         chat: (CARD_DIALOGUES[lang] || CARD_DIALOGUES.de).chat,
         lang,
         recipient: recipientName,
+        // Typing "iddqd" in the chat switches admin mode on and off.
+        onCommand: (text) => text.toLowerCase() === "iddqd" && toggleAdmin(),
       })
     : null;
 
@@ -279,6 +281,22 @@
     },
   };
 
+  let adminPanel = null;
+
+  /** Shows the admin panel (built on first use) or hides it again. Always true. */
+  const toggleAdmin = () => {
+    if (adminPanel) adminPanel.hidden = !adminPanel.hidden;
+    else buildAdmin();
+    const on = !adminPanel.hidden;
+    document.body.classList.toggle("is-admin", on); // AI lines are only tinted in admin mode
+    if (on && opened) {
+      // Someone with an "iddqd" line in team.js comments on god mode
+      const fan = world.elves.find((e) => !e.protected && e.own("iddqd"));
+      if (fan) fan.say(fan.own("iddqd"), 3.2);
+    }
+    return true;
+  };
+
   const buildAdmin = () => {
     const text = ADMIN_TEXT[lang] || ADMIN_TEXT.de;
     const panel = document.createElement("aside");
@@ -365,6 +383,7 @@
     details.appendChild(status);
     panel.appendChild(details);
     document.body.appendChild(panel);
+    adminPanel = panel;
   };
 
   // ---- Envelope ------------------------------------------------------------------------
@@ -400,6 +419,6 @@
 
   // ---- Go --------------------------------------------------------------------------------
   applyText();
-  if (params.has("admin")) buildAdmin();
+  if (params.has("admin")) toggleAdmin();
   document.body.classList.add("is-ready");
 })();
