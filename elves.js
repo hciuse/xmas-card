@@ -115,6 +115,7 @@
       snowmanDone: ["Fertig! ⛄", "Unser Schneemann!"],
       conga: ["Polonaise! 🎶", "Alle mitmachen!"],
       acro: ["Hopp!", "Tadaa!", "Olé!", "Kann ich auch!"],
+      eat: ["Mmh, lecker! 😋", "Meins! 😋", "Mmh!"],
       pyramidCall: ["Pyramide! Wer macht mit?", "Wir bauen eine Pyramide!"],
       pyramidTop: ["Tadaa! 🙌", "Ich seh den Weihnachtsmann!", "Haltet still!"],
       pyramidBase: ["Uff, schwer!", "Wackel nicht!"],
@@ -155,6 +156,7 @@
       snowmanDone: ["Done! ⛄", "Our snowman!"],
       conga: ["Conga line! 🎶", "Everybody join!"],
       acro: ["Hup!", "Ta-da!", "Olé!", "I can do that too!"],
+      eat: ["Yum! 😋", "Mine! 😋", "Mmm!"],
       pyramidCall: ["Pyramid! Who's in?", "Let's build a pyramid!"],
       pyramidTop: ["Ta-da! 🙌", "I can see Santa!", "Hold still!"],
       pyramidBase: ["Oof, heavy!", "Don't wobble!"],
@@ -1171,6 +1173,15 @@
     elf.setAnim("idle");
     if (social.cancelled || gift.removed) return;
 
+    if (social.winner === elf && gift.item && gift.item.food) {
+      // Something to eat: the winner eats it on the spot
+      elf.setAnim("cheer");
+      elf.line("eat", 1.8);
+      yield* wait(0.9);
+      w.removeGift(gift);
+      yield* hop(elf, 380);
+      return;
+    }
     if (social.winner === elf) {
       elf.setAnim("cheer");
       elf.line("gotGift", 1.6);
@@ -1783,10 +1794,11 @@
     }
 
     // ---- Gifts ----
-    dropGift(x, y) {
+    /** Drops a present (or `item`: {emoji, food}) at x, y; elves race for it once it lands. */
+    dropGift(x, y, item = null) {
       const el = document.createElement("span");
       el.className = "gift";
-      el.textContent = "🎁";
+      el.textContent = item ? item.emoji : "🎁";
       this.container.appendChild(el);
       const gift = {
         el,
@@ -1799,6 +1811,7 @@
         removed: false,
         age: 0,
         depth: 0.5,
+        item,
       };
       this.gifts.push(gift);
       return gift;
@@ -2524,7 +2537,11 @@
   const register = ({ scenes = [], topics = [], hooks = {}, actions = {} }) => {
     registry.scenes.push(...scenes);
     registry.topics.push(...topics);
-    Object.assign(registry.hooks, hooks);
+    // several files may hook the same moment (scenes.js and play.js both use "start")
+    for (const [name, fn] of Object.entries(hooks)) {
+      const before = registry.hooks[name];
+      registry.hooks[name] = before ? (...args) => (before(...args), fn(...args)) : fn;
+    }
     Object.assign(registry.actions, actions);
   };
 

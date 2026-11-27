@@ -178,7 +178,7 @@ build() {
   shopt -s nullglob
   FILES=(
     index.html url-generator.html styles.css
-    config.js team.js dialogues.js snow.js elves.js scenes.js talk.js card.js
+    config.js team.js dialogues.js snow.js elves.js scenes.js play.js talk.js card.js
     assets/images/background.jpg assets/images/og-image.jpg
     assets/logo/hciuse-web.png assets/audio/music.mp3
     assets/images/faces/web/*.jpg
