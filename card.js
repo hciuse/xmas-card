@@ -225,6 +225,11 @@
         drone: "Drohne",
         star: "Sternschnuppe",
         sleigh: "Schlitten",
+        somersault: "Salto",
+        cartwheel: "Rad schlagen",
+        handstand: "Handstand",
+        headspin: "Kopfdrehung",
+        pyramid: "Pyramide",
       },
     },
     en: {
@@ -261,6 +266,11 @@
         drone: "Drone",
         star: "Shooting star",
         sleigh: "Sleigh",
+        somersault: "Somersault",
+        cartwheel: "Cartwheel",
+        handstand: "Handstand",
+        headspin: "Head spin",
+        pyramid: "Pyramid",
       },
     },
   };
