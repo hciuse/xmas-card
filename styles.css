@@ -1450,6 +1450,26 @@ body.is-open .card > :nth-child(7) { transition-delay: 1.1s; }
   animation: legSwing 0.14s linear infinite alternate-reverse;
 }
 
+/* laser pointer dot (play.js) */
+.laser {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 6;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ff1a1a;
+  box-shadow: 0 0 6px 3px rgba(255, 30, 30, 0.75), 0 0 18px 8px rgba(255, 60, 60, 0.35);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.laser.is-on {
+  opacity: 1;
+}
+
 /* acrobatics: handstand (legs kicking, arms down to the snow) and head spin */
 .elf.is-handstand .elf__arm--back {
   transform: rotate(160deg);
