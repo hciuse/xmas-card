@@ -49,6 +49,33 @@
         color: var(--red);
       }
 
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+      }
+
+      .ui-lang {
+        display: flex;
+        flex-shrink: 0;
+        gap: 2px;
+        padding: 3px;
+        border-radius: 999px;
+        background: #e8eef1;
+      }
+
+      .ui-lang button {
+        padding: 6px 12px;
+        color: var(--navy);
+        background: transparent;
+      }
+
+      .ui-lang button[aria-pressed="true"] {
+        color: #fff;
+        background: var(--navy);
+      }
+
       header p {
         margin-top: 6px;
         color: var(--muted);
@@ -226,26 +253,32 @@
   </head>
   <body>
     <div class="layout">
-      <header>
-        <h1>🎄 Kartenlinks erstellen</h1>
-        <p>
-          Namen eintragen, Texte bei Bedarf anpassen, Links kopieren. Der Text
-          steckt Base64-kodiert im Link, damit er in der Vorschau einer
-          E-Mail nicht schon zu lesen ist. Leere oder unveränderte Felder
-          übernehmen den Standardtext aus <code>config.js</code>.
-        </p>
+      <header class="header">
+        <div>
+          <h1 data-i18n="heading">🎄 Kartenlinks erstellen</h1>
+          <p data-i18n-html="intro">
+            Namen eintragen, Texte bei Bedarf anpassen, Links kopieren. Der Text
+            steckt Base64-kodiert im Link, damit er in der Vorschau einer
+            E-Mail nicht schon zu lesen ist. Leere oder unveränderte Felder
+            übernehmen den Standardtext aus <code>config.js</code>.
+          </p>
+        </div>
+        <div class="ui-lang" role="group" aria-label="Sprache der Seite" data-i18n-aria="uiLang">
+          <button type="button" data-ui-lang="de" aria-pressed="true">DE</button>
+          <button type="button" data-ui-lang="en" aria-pressed="false">EN</button>
+        </div>
       </header>
 
       <form class="panel" id="form" autocomplete="off">
-        <h2>Empfänger:innen</h2>
+        <h2 data-i18n="recipients">Empfänger:innen</h2>
         <div class="field">
-          <label for="recipients">Namen (eine Zeile pro Karte)</label>
-          <textarea id="recipients" placeholder="Anna&#10;Familie Schmidt&#10;Prof. Müller"></textarea>
-          <p class="hint">Erscheint auf dem Umschlag („Für Anna“). Leer lassen für einen allgemeinen Link.</p>
+          <label for="recipients" data-i18n="recipientsLabel">Namen (eine Zeile pro Karte)</label>
+          <textarea id="recipients" placeholder="Anna&#10;Familie Schmidt&#10;Prof. Müller" data-i18n-placeholder="recipientsPlaceholder"></textarea>
+          <p class="hint" data-i18n="recipientsHint">Erscheint auf dem Umschlag („Für Anna“). Leer lassen für einen allgemeinen Link.</p>
         </div>
 
         <div class="field">
-          <label for="lang">Sprache</label>
+          <label for="lang" data-i18n="cardLang">Sprache der Karte</label>
           <select id="lang">
             <option value="de">Deutsch</option>
             <option value="en">English</option>
@@ -253,44 +286,44 @@
         </div>
 
         <details>
-          <summary>Texte anpassen</summary>
+          <summary data-i18n="customise">Texte anpassen</summary>
           <div class="field">
-            <label for="title">Überschrift</label>
+            <label for="title" data-i18n="title">Überschrift</label>
             <input id="title" />
           </div>
           <div class="field">
-            <label for="subtitle">Untertitel</label>
+            <label for="subtitle" data-i18n="subtitle">Untertitel</label>
             <input id="subtitle" />
-            <p class="hint"><code>{nextYear}</code> wird zum kommenden Jahr.</p>
+            <p class="hint" data-i18n-html="subtitleHint"><code>{nextYear}</code> wird zum kommenden Jahr.</p>
           </div>
           <div class="field">
-            <label for="message">Nachricht</label>
+            <label for="message" data-i18n="message">Nachricht</label>
             <textarea id="message" rows="5"></textarea>
           </div>
           <div class="row">
             <div class="field">
-              <label for="closing">Grußformel</label>
+              <label for="closing" data-i18n="closing">Grußformel</label>
               <input id="closing" />
             </div>
             <div class="field">
-              <label for="signature">Unterschrift</label>
+              <label for="signature" data-i18n="signature">Unterschrift</label>
               <input id="signature" />
             </div>
           </div>
-          <button type="button" class="button--ghost" id="reset">Standardtexte wiederherstellen</button>
+          <button type="button" class="button--ghost" id="reset" data-i18n="reset">Standardtexte wiederherstellen</button>
         </details>
 
-        <h2>Links</h2>
+        <h2 data-i18n="links">Links</h2>
         <div class="links" id="links" aria-live="polite"></div>
         <div class="actions">
-          <button type="button" id="copyAll">Alle Links kopieren</button>
+          <button type="button" id="copyAll" data-i18n="copyAll">Alle Links kopieren</button>
         </div>
       </form>
 
-      <section class="panel preview" aria-label="Vorschau">
-        <h2>Vorschau</h2>
-        <iframe class="preview__frame" id="preview" title="Vorschau der Karte"></iframe>
-        <p class="hint">Zeigt den ersten Link. Klicke auf den Umschlag, um die Karte zu öffnen.</p>
+      <section class="panel preview" aria-label="Vorschau" data-i18n-aria="preview">
+        <h2 data-i18n="preview">Vorschau</h2>
+        <iframe class="preview__frame" id="preview" title="Vorschau der Karte" data-i18n-title="previewFrame"></iframe>
+        <p class="hint" data-i18n="previewHint">Zeigt den ersten Link. Klicke auf den Umschlag, um die Karte zu öffnen.</p>
       </section>
     </div>
 
@@ -306,6 +339,85 @@
         const binary = Array.from(bytes, (b) => String.fromCharCode(b)).join("");
         return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
       };
+
+      /** Interface texts of this page (the card's own texts live in config.js). */
+      const UI = {
+        de: {
+          pageTitle: "Kartenlinks erstellen",
+          heading: "🎄 Kartenlinks erstellen",
+          intro:
+            "Namen eintragen, Texte bei Bedarf anpassen, Links kopieren. Der Text steckt Base64-kodiert im Link, damit er in der Vorschau einer E-Mail nicht schon zu lesen ist. Leere oder unveränderte Felder übernehmen den Standardtext aus <code>config.js</code>.",
+          uiLang: "Sprache der Seite",
+          recipients: "Empfänger:innen",
+          recipientsLabel: "Namen (eine Zeile pro Karte)",
+          recipientsPlaceholder: "Anna\nFamilie Schmidt\nProf. Müller",
+          recipientsHint: "Erscheint auf dem Umschlag („Für Anna“). Leer lassen für einen allgemeinen Link.",
+          cardLang: "Sprache der Karte",
+          customise: "Texte anpassen",
+          title: "Überschrift",
+          subtitle: "Untertitel",
+          subtitleHint: "<code>{nextYear}</code> wird zum kommenden Jahr.",
+          message: "Nachricht",
+          closing: "Grußformel",
+          signature: "Unterschrift",
+          reset: "Standardtexte wiederherstellen",
+          links: "Links",
+          copyAll: "Alle Links kopieren",
+          preview: "Vorschau",
+          previewFrame: "Vorschau der Karte",
+          previewHint: "Zeigt den ersten Link. Klicke auf den Umschlag, um die Karte zu öffnen.",
+          general: "Allgemeiner Link",
+          open: "Öffnen",
+          copy: "Kopieren",
+          copied: "Kopiert ✓",
+          copyPrompt: "Link kopieren:",
+        },
+        en: {
+          pageTitle: "Create card links",
+          heading: "🎄 Create card links",
+          intro:
+            "Enter names, adjust the texts if you like, copy the links. The text is base64-encoded in the link so it can't be read in an email preview. Empty or unchanged fields use the default text from <code>config.js</code>.",
+          uiLang: "Page language",
+          recipients: "Recipients",
+          recipientsLabel: "Names (one line per card)",
+          recipientsPlaceholder: "Anna\nThe Smith family\nProf. Miller",
+          recipientsHint: "Shown on the envelope (“For Anna”). Leave empty for a general link.",
+          cardLang: "Card language",
+          customise: "Edit texts",
+          title: "Heading",
+          subtitle: "Subtitle",
+          subtitleHint: "<code>{nextYear}</code> becomes the coming year.",
+          message: "Message",
+          closing: "Closing",
+          signature: "Signature",
+          reset: "Restore default texts",
+          links: "Links",
+          copyAll: "Copy all links",
+          preview: "Preview",
+          previewFrame: "Card preview",
+          previewHint: "Shows the first link. Click the envelope to open the card.",
+          general: "General link",
+          open: "Open",
+          copy: "Copy",
+          copied: "Copied ✓",
+          copyPrompt: "Copy link:",
+        },
+      };
+
+      const pickUiLang = () => {
+        const asked = new URLSearchParams(window.location.search).get("ui");
+        if (UI[asked]) return asked;
+        try {
+          const saved = localStorage.getItem("generator-ui-lang");
+          if (UI[saved]) return saved;
+        } catch {
+          /* storage blocked: fall back to the browser language */
+        }
+        return (navigator.language || "").toLowerCase().startsWith("de") ? "de" : "en";
+      };
+
+      let uiLang = pickUiLang();
+      const t = (key) => UI[uiLang][key];
 
       const FIELDS = ["title", "subtitle", "message", "closing", "signature"];
       const $ = (id) => document.getElementById(id);
@@ -338,14 +450,14 @@
         try {
           await navigator.clipboard.writeText(text);
           const label = button.textContent;
-          button.textContent = "Kopiert ✓";
+          button.textContent = t("copied");
           button.classList.add("is-copied");
           setTimeout(() => {
             button.textContent = label;
             button.classList.remove("is-copied");
           }, 1600);
         } catch {
-          window.prompt("Link kopieren:", text);
+          window.prompt(t("copyPrompt"), text);
         }
       };
 
@@ -363,7 +475,7 @@
           const text = document.createElement("div");
           const title = document.createElement("span");
           title.className = "link__name";
-          title.textContent = name || "Allgemeiner Link";
+          title.textContent = name || t("general");
           const small = document.createElement("span");
           small.className = "link__url";
           small.textContent = url;
@@ -373,10 +485,10 @@
           open.href = url;
           open.target = "_blank";
           open.rel = "noopener";
-          open.textContent = "Öffnen";
+          open.textContent = t("open");
           const copyButton = document.createElement("button");
           copyButton.type = "button";
-          copyButton.textContent = "Kopieren";
+          copyButton.textContent = t("copy");
           copyButton.addEventListener("click", () => copy(url, copyButton));
           row.append(text, open, copyButton);
           list.appendChild(row);
@@ -404,6 +516,32 @@
       $("form").addEventListener("submit", (e) => e.preventDefault());
       $("copyAll").addEventListener("click", (e) => copy($("links").dataset.all, e.currentTarget));
 
+      /** Puts the interface texts of the chosen language into the page. */
+      const applyUiLang = () => {
+        document.documentElement.lang = uiLang;
+        document.title = t("pageTitle");
+        document.querySelectorAll("[data-i18n]").forEach((el) => (el.textContent = t(el.dataset.i18n)));
+        document.querySelectorAll("[data-i18n-html]").forEach((el) => (el.innerHTML = t(el.dataset.i18nHtml)));
+        document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => (el.placeholder = t(el.dataset.i18nPlaceholder)));
+        document.querySelectorAll("[data-i18n-aria]").forEach((el) => el.setAttribute("aria-label", t(el.dataset.i18nAria)));
+        document.querySelectorAll("[data-i18n-title]").forEach((el) => (el.title = t(el.dataset.i18nTitle)));
+        document.querySelectorAll("[data-ui-lang]").forEach((el) => el.setAttribute("aria-pressed", String(el.dataset.uiLang === uiLang)));
+      };
+
+      document.querySelectorAll("[data-ui-lang]").forEach((el) =>
+        el.addEventListener("click", () => {
+          uiLang = el.dataset.uiLang;
+          try {
+            localStorage.setItem("generator-ui-lang", uiLang);
+          } catch {
+            /* not remembered; the page still switches */
+          }
+          applyUiLang();
+          render();
+        })
+      );
+
+      applyUiLang();
       fillDefaults();
       render();
     </script>
