@@ -39,11 +39,28 @@
 
   const mentions = (text, name) => new RegExp(`(^|[^a-z])${normalise(name)}([^a-z]|$)`).test(normalise(text));
 
+  /**
+   * Drops a leading speaker label with the elf's own name ("André: …", "Elf André – …"):
+   * the models copy the "Name: „…“" lines of the prompt, but the bubble already shows who talks.
+   * @param {string} text
+   * @param {string} name
+   * @returns {string}
+   */
+  const dropOwnName = (text, name) => {
+    const m = name && text.match(/^\s*([^:：—–\n]{1,40}?)\s*[:：—–]\s*/);
+    if (!m) return text;
+    const label = normalise(m[1].replace(/\([^)]*\)/g, "")).replace(/^(elf|elfe)\s+/, "").trim();
+    return label === normalise(name).trim() ? text.slice(m[0].length) : text;
+  };
+
   /** Keeps an AI answer bubble-sized: one sentence (two if both are short), at most ~110 characters. */
-  const tidy = (raw) => {
-    let t = String(raw || "")
-      .replace(/<think>[\s\S]*?<\/think>/gi, "")
-      .replace(/\*+/g, "")
+  const tidy = (raw, name = "") => {
+    let t = dropOwnName(
+      String(raw || "")
+        .replace(/<think>[\s\S]*?<\/think>/gi, "")
+        .replace(/\*+/g, ""),
+      name
+    )
       .replace(/^[\s"„“'»«]+|[\s"“”'»«]+$/g, "")
       .replace(/\s+/g, " ")
       .trim();
@@ -654,7 +671,7 @@
         out = res.choices[0].message.content;
         ai.histories.set(elf.name, [...history, { role: "user", content: text }, { role: "assistant", content: out }].slice(-6));
       }
-      const clean = tidy(out);
+      const clean = tidy(out, elf.name);
       if (!clean || BLOCKED.test(clean)) return null;
       aiMade.add(clean); // its bubble gets the yellow AI shade
       if (aiMade.size > 200) aiMade.delete(aiMade.values().next().value);
