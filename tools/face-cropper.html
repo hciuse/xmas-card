@@ -95,6 +95,41 @@
         box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
       }
 
+      .moods {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        max-width: 1100px;
+        margin: -6px auto 16px;
+      }
+
+      .moods[hidden] {
+        display: none;
+      }
+
+      .mood {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px 4px 4px;
+        border: 2px solid transparent;
+        border-radius: 999px;
+        font: inherit;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--navy);
+        background: var(--paper);
+        cursor: pointer;
+      }
+
+      .mood[aria-pressed="true"] {
+        border-color: var(--orange);
+      }
+
+      .mood .face {
+        border-width: 2px;
+      }
+
       .layout {
         display: grid;
         grid-template-columns: minmax(0, 1fr) 280px;
@@ -170,6 +205,31 @@
         background: var(--orange);
         box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
         cursor: nwse-resize;
+      }
+
+      /* Mouth line: drag its ends onto the corners of the mouth */
+      .mouth {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        pointer-events: none;
+      }
+
+      .mouth line {
+        stroke: #ff4d6d;
+        stroke-width: 3;
+        stroke-dasharray: 6 4;
+      }
+
+      .mouth circle {
+        fill: #ff4d6d;
+        stroke: #fff;
+        stroke-width: 2;
+        cursor: grab;
+        pointer-events: all;
       }
 
       .hint {
@@ -318,6 +378,8 @@
     <header>
       <h1>✂️ Gesichter zuschneiden</h1>
       <p>
+        Wer einen Ordner mit Gefühlsfotos hat (z. B. <code>faces/andre/happy.jpg</code>), bekommt darunter eine
+        Reihe mit einem Kreis pro Gefühl. Neue Ordner trägt <code>scripts/crop-faces.py</code> ein.
         Kreis verschieben (ziehen), Größe am orangen Punkt, mit dem Mausrad oder dem Regler ändern. Pfeiltasten
         verschieben fein, <kbd>+</kbd>/<kbd>−</kbd> ändern die Größe. Rechts siehst du das Gesicht so, wie es auf dem Elf
         erscheint. Zum Schluss „Speichern“ und die Datei als
@@ -326,6 +388,7 @@
     </header>
 
     <nav class="people" id="people" aria-label="Personen"></nav>
+    <nav class="moods" id="moods" aria-label="Gefühle" hidden></nav>
 
     <div class="layout">
       <section class="panel">
@@ -333,6 +396,11 @@
           <img id="photo" alt="" />
           <div class="ring" id="ring" tabindex="0" role="slider" aria-label="Ausschnitt verschieben"></div>
           <span class="handle" id="handle" aria-hidden="true"></span>
+          <svg class="mouth" id="mouth" style="display: none" aria-hidden="true">
+            <line id="mouthLine" />
+            <circle id="mouthA" r="9" data-end="0" />
+            <circle id="mouthB" r="9" data-end="1" />
+          </svg>
         </div>
         <p class="hint">Der gestrichelte Rahmen ist der genaue Bildausschnitt; auf dem Elf ist er rund.</p>
       </section>
@@ -351,12 +419,14 @@
         </div>
         <iframe class="elf-preview" id="elfPreview" src="elf-preview.html" title="Der Elf mit diesem Gesicht"></iframe>
         <div class="anims" id="anims" role="group" aria-label="Bewegung des Elfs">
-          <button type="button" data-anim="idle" aria-pressed="true">steht</button>
+          <button type="button" data-anim="cycle" aria-pressed="true">▶ abwechselnd</button>
+          <button type="button" data-anim="idle">steht</button>
           <button type="button" data-anim="wave">winkt</button>
           <button type="button" data-anim="talk">redet</button>
           <button type="button" data-anim="dance">tanzt</button>
           <button type="button" data-anim="cheer">jubelt</button>
         </div>
+        <p class="hint" id="previewStep" aria-live="off"></p>
         <div class="field">
           <label for="source">Originalfoto</label>
           <select id="source"></select>
@@ -364,6 +434,10 @@
         <div class="field">
           <label for="size">Größe</label>
           <input id="size" type="range" min="10" max="100" step="1" />
+        </div>
+        <div class="field">
+          <button class="action action--ghost" id="mouthToggle" type="button">👄 Mundlinie setzen</button>
+          <p class="numbers" id="mouthHint" hidden>Die roten Enden auf die Mundwinkel ziehen. Beim Reden klappt der Kopf über der Linie auf.</p>
         </div>
         <p class="numbers" id="numbers"></p>
         <div class="actions">
@@ -386,13 +460,26 @@
       let crops = clone(saved);
       try {
         const draft = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
-        if (draft && typeof draft === "object") crops = { ...crops, ...draft };
+        if (draft && typeof draft === "object") {
+          // The draft wins, but moods added to the file since then (crop-faces.py) still show up.
+          Object.entries(draft).forEach(([name, entry]) => {
+            const file = crops[name] || {};
+            const moods = { ...(file.moods || {}), ...(entry.moods || {}) };
+            crops[name] = { ...file, ...entry, ...(Object.keys(moods).length ? { moods } : {}) };
+          });
+        }
       } catch {
         /* no storage: start from the file */
       }
       const names = Object.keys(crops);
       let current = names[0];
+      let currentMood = ""; // "" = the standard photo, otherwise a key of crops[current].moods
       const sizes = {}; // natural size per file
+      const fileUrl = (file) => FACES_DIR + file.split("/").map(encodeURIComponent).join("/");
+      /** The crop being edited: the person's standard photo or one of their moods. */
+      const cropOf = (name, mood) => (mood ? crops[name].moods[mood] : crops[name]);
+      const MOODS = { neutral: "neutral", happy: "fröhlich", sad: "traurig", concerned: "besorgt" };
+      const moodLabel = (mood) => (mood ? MOODS[mood] || mood : "Standardfoto");
 
       const NAMES = { andre: "André" };
       const label = (name) => NAMES[name] || name.charAt(0).toUpperCase() + name.slice(1);
@@ -409,7 +496,7 @@
       /** Paints a face circle (element of `px` size) for a crop, like the elf's face. */
       const paintFace = (el, crop, px) => {
         const size = sizes[crop.file];
-        el.style.backgroundImage = `url("${FACES_DIR}${encodeURIComponent(crop.file)}")`;
+        el.style.backgroundImage = `url("${fileUrl(crop.file)}")`;
         if (!size) return;
         const inner = px - 6; // minus the white ring
         const k = inner / (2 * crop.r);
@@ -423,7 +510,7 @@
           const img = new Image();
           img.onload = () => resolve((sizes[file] = { w: img.naturalWidth, h: img.naturalHeight }));
           img.onerror = () => resolve(null);
-          img.src = FACES_DIR + encodeURIComponent(file);
+          img.src = fileUrl(file);
         });
 
       // ---- People row -------------------------------------------------------------
@@ -451,7 +538,7 @@
       let scale = 1; // displayed px per original px
 
       const layout = () => {
-        const crop = crops[current];
+        const crop = cropOf(current, currentMood);
         const size = sizes[crop.file];
         if (!size || !photo.clientWidth) return;
         scale = photo.clientWidth / size.w;
@@ -464,34 +551,78 @@
         $("size").max = String(Math.round(Math.max(size.w, size.h)));
         $("size").min = String(Math.round(Math.min(size.w, size.h) / 12));
         $("size").value = String(Math.round(crop.r * 2));
+        const mouth = crop.mouth;
+        $("mouth").style.display = mouth ? "" : "none"; // (SVG elements ignore `hidden`)
+        $("mouthHint").hidden = !mouth;
+        $("mouthToggle").textContent = mouth ? "✕ Mundlinie entfernen" : "👄 Mundlinie setzen";
+        if (mouth) {
+          const [x1, y1, x2, y2] = mouth.map((v) => v * scale);
+          Object.entries({ x1, y1, x2, y2 }).forEach(([k, v]) => $("mouthLine").setAttribute(k, v));
+          $("mouthA").setAttribute("cx", x1);
+          $("mouthA").setAttribute("cy", y1);
+          $("mouthB").setAttribute("cx", x2);
+          $("mouthB").setAttribute("cy", y2);
+        }
         $("numbers").textContent = `Mitte ${Math.round(crop.cx)}, ${Math.round(crop.cy)} · Radius ${Math.round(crop.r)} px · Foto ${size.w}×${size.h}`;
         paintFace($("previewBig"), crop, 140);
         paintFace($("previewElf"), crop, 60);
         sendToElf();
         const button = [...$("people").children][names.indexOf(current)];
         if (button) {
-          paintFace(button.querySelector(".face"), crop, 60);
+          if (!currentMood) paintFace(button.querySelector(".face"), crop, 60);
           button.classList.toggle("is-changed", changed(current));
         }
+        const moodButton = [...$("moods").children].find((b) => b.dataset.mood === currentMood);
+        if (moodButton) paintFace(moodButton.querySelector(".face"), crop, 34);
       };
 
-      const select = async (name) => {
+      const select = async (name, mood = "") => {
         current = name;
-        const crop = crops[name];
-        $("who").textContent = label(name);
+        currentMood = crops[name].moods && crops[name].moods[mood] ? mood : "";
+        const crop = cropOf(name, currentMood);
+        $("who").textContent = currentMood ? `${label(name)} · ${moodLabel(currentMood)}` : label(name);
         const source = $("source");
         source.textContent = "";
-        (crop.files || [crop.file]).forEach((f) => source.add(new Option(f, f, f === crop.file, f === crop.file)));
+        const files = currentMood ? [crop.file] : crop.files || [crop.file];
+        files.forEach((f) => source.add(new Option(f, f, f === crop.file, f === crop.file)));
+        source.disabled = files.length < 2;
         await loadSize(crop.file);
         photo.onload = () => layout();
-        photo.src = FACES_DIR + encodeURIComponent(crop.file);
+        photo.src = fileUrl(crop.file);
         photo.alt = `Originalfoto von ${label(name)}`;
+        if (cycling && name !== cycledFor) {
+          cycledFor = name;
+          startCycle();
+        }
         renderPeople();
+        renderMoods();
+      };
+
+      // ---- Mood row (only for people with a mood folder) ----------------------------
+      const renderMoods = () => {
+        const nav = $("moods");
+        const moods = Object.keys(crops[current].moods || {});
+        nav.hidden = moods.length === 0;
+        nav.textContent = "";
+        ["", ...moods].forEach((mood) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "mood";
+          b.dataset.mood = mood;
+          b.setAttribute("aria-pressed", String(mood === currentMood));
+          const face = document.createElement("span");
+          face.className = "face";
+          face.style.width = face.style.height = "34px";
+          paintFace(face, cropOf(current, mood), 34);
+          b.append(face, moodLabel(mood));
+          b.addEventListener("click", () => select(current, mood));
+          nav.appendChild(b);
+        });
       };
 
       const update = (patch) => {
-        Object.assign(crops[current], patch);
-        const c = crops[current];
+        const c = cropOf(current, currentMood);
+        Object.assign(c, patch);
         c.cx = Math.round(c.cx);
         c.cy = Math.round(c.cy);
         c.r = Math.max(4, Math.round(c.r));
@@ -504,7 +635,7 @@
       const startDrag = (e, resize) => {
         e.preventDefault();
         e.currentTarget.setPointerCapture(e.pointerId);
-        const c = crops[current];
+        const c = cropOf(current, currentMood);
         drag = { resize, x: e.clientX, y: e.clientY, cx: c.cx, cy: c.cy, r: c.r };
         ring.classList.add("is-dragging");
         ring.focus();
@@ -531,13 +662,13 @@
         "wheel",
         (e) => {
           e.preventDefault();
-          update({ r: crops[current].r * (e.deltaY > 0 ? 0.96 : 1.04) });
+          update({ r: cropOf(current, currentMood).r * (e.deltaY > 0 ? 0.96 : 1.04) });
         },
         { passive: false }
       );
       ring.addEventListener("keydown", (e) => {
         const step = (e.shiftKey ? 10 : 1) / scale;
-        const c = crops[current];
+        const c = cropOf(current, currentMood);
         const moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
         if (moves[e.key]) {
           e.preventDefault();
@@ -547,12 +678,45 @@
       });
       $("size").addEventListener("input", (e) => update({ r: Number(e.target.value) / 2 }));
 
+      // Mouth line: toggle, and drag either end
+      $("mouthToggle").addEventListener("click", () => {
+        const c = cropOf(current, currentMood);
+        if (c.mouth) {
+          delete c.mouth;
+          update({});
+        } else {
+          const y = c.cy + c.r * 0.42;
+          update({ mouth: [c.cx - c.r * 0.3, y, c.cx + c.r * 0.3, y].map(Math.round) });
+        }
+      });
+      let mouthDrag = null;
+      ["mouthA", "mouthB"].forEach((id) => {
+        const knob = $(id);
+        knob.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          knob.setPointerCapture(e.pointerId);
+          const c = cropOf(current, currentMood);
+          mouthDrag = { end: Number(knob.dataset.end), x: e.clientX, y: e.clientY, from: c.mouth.slice() };
+        });
+        knob.addEventListener("pointermove", (e) => {
+          if (!mouthDrag) return;
+          const m = mouthDrag.from.slice();
+          m[mouthDrag.end * 2] += (e.clientX - mouthDrag.x) / scale;
+          m[mouthDrag.end * 2 + 1] += (e.clientY - mouthDrag.y) / scale;
+          update({ mouth: m.map(Math.round) });
+        });
+        const end = () => (mouthDrag = null);
+        knob.addEventListener("pointerup", end);
+        knob.addEventListener("pointercancel", end);
+      });
+
       $("source").addEventListener("change", async (e) => {
         const file = e.target.value;
         const size = await loadSize(file);
         if (!size) return;
         // a different photo has different coordinates: start from a centred circle
-        crops[current].file = file;
+        cropOf(current, currentMood).file = file;
         update({ cx: size.w / 2, cy: size.h * 0.42, r: Math.min(size.w, size.h) * 0.42 });
         await select(current);
       });
@@ -561,16 +725,64 @@
         if (!saved[current]) return;
         crops[current] = clone(saved[current]);
         remember();
-        await select(current);
+        await select(current, currentMood);
         $("status").textContent = `${label(current)} zurückgesetzt.`;
       });
 
       // ---- The whole elf (tools/elf-preview.html, same styles as the card) -----------
       const HAT_COLORS = ["#c8102e", "#e3600f", "#b3123a", "#d9480f"];
       const TUNIC_COLORS = ["#2f7d4f", "#1f6f5c", "#3f8f3a", "#246a8a"];
-      let elfAnim = "idle";
+      // The preview plays four animations in turn ("abwechselnd") until one is picked.
+      // People with mood photos: each mood with its animation on the card, then talking
+      // with that face (to check its mouth line). Everyone else: four animations.
+      const CYCLE = ["wave", "talk", "dance", "cheer"];
+      const MOOD_ORDER = ["neutral", "happy", "sad", "concerned"];
+      const MOOD_ANIM = { neutral: "wave", happy: "cheer", sad: "hit", concerned: "shiver" };
+      const ANIM_LABELS = { idle: "steht", wave: "winkt", talk: "redet", dance: "tanzt", cheer: "jubelt", hit: "getroffen", shiver: "zittert" };
+      const cycleSteps = () => {
+        const moods = Object.keys(crops[current].moods || {}).sort(
+          (a, b) => (MOOD_ORDER.indexOf(a) + 1 || 99) - (MOOD_ORDER.indexOf(b) + 1 || 99)
+        );
+        if (!moods.length) return CYCLE.map((anim) => ({ anim, mood: null, secs: 3 }));
+        return moods.flatMap((mood) => [
+          { anim: MOOD_ANIM[mood] || "idle", mood, secs: 1.8 },
+          { anim: "talk", mood, secs: 1.8 },
+        ]);
+      };
+      let elfAnim = CYCLE[0];
+      let previewMood = null; // the cycle's mood; null = the crop being edited
+      let cycleTimer = null;
+      let cycling = true; // starts playing as soon as the first person is shown
+      let cycledFor = "";
+      const showStep = (step) => {
+        elfAnim = step.anim;
+        previewMood = step.mood;
+        const who = step.mood ? `${moodLabel(step.mood)} · ` : "";
+        $("previewStep").textContent = `${who}${ANIM_LABELS[step.anim] || step.anim}`;
+        sendToElf();
+      };
+      const startCycle = () => {
+        clearTimeout(cycleTimer);
+        cycling = true;
+        let i = 0;
+        const next = () => {
+          const steps = cycleSteps();
+          const step = steps[i % steps.length];
+          i += 1;
+          showStep(step);
+          cycleTimer = setTimeout(next, step.secs * 1000);
+        };
+        next();
+      };
+      const stopCycle = () => {
+        clearTimeout(cycleTimer);
+        cycling = false;
+        previewMood = null;
+        $("previewStep").textContent = "";
+      };
       const sendToElf = () => {
-        const crop = crops[current];
+        const mood = cycling && previewMood && crops[current].moods && crops[current].moods[previewMood] ? previewMood : currentMood;
+        const crop = cropOf(current, mood);
         const size = sizes[crop.file];
         const frame = $("elfPreview").contentWindow;
         if (!size || !frame) return;
@@ -578,12 +790,13 @@
         frame.postMessage(
           {
             type: "face",
-            src: new URL(FACES_DIR + encodeURIComponent(crop.file), location.href).href,
+            src: new URL(fileUrl(crop.file), location.href).href,
             w: size.w,
             h: size.h,
             cx: crop.cx,
             cy: crop.cy,
             r: crop.r,
+            mouth: crop.mouth || null,
             hat: HAT_COLORS[i % HAT_COLORS.length],
             tunic: TUNIC_COLORS[(i * 3) % TUNIC_COLORS.length],
             anim: elfAnim,
@@ -597,8 +810,10 @@
       $("anims").addEventListener("click", (e) => {
         const b = e.target.closest("button[data-anim]");
         if (!b) return;
-        elfAnim = b.dataset.anim;
         [...$("anims").children].forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        if (b.dataset.anim === "cycle") return startCycle();
+        stopCycle();
+        elfAnim = b.dataset.anim;
         sendToElf();
       });
 
@@ -608,6 +823,8 @@
         names.forEach((n) => {
           const c = crops[n];
           out[n] = { file: c.file, files: c.files, cx: c.cx, cy: c.cy, r: c.r };
+          if (c.mouth) out[n].mouth = c.mouth;
+          if (c.moods) out[n].moods = c.moods;
         });
         return (
           "// Face crops for the elves: a circle (centre cx/cy, radius r, in pixels of the original\n" +
@@ -651,7 +868,8 @@
       });
 
       window.addEventListener("resize", layout);
-      Promise.all(names.map((n) => loadSize(crops[n].file))).then(() => select(current));
+      const allFiles = names.flatMap((n) => [crops[n].file, ...Object.values(crops[n].moods || {}).map((m) => m.file)]);
+      Promise.all(allFiles.map(loadSize)).then(() => select(current));
     </script>
   </body>
 </html>

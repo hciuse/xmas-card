@@ -6,9 +6,59 @@ window.FACE_CROPS = {
     "files": [
       "andré.png"
     ],
-    "cx": 560,
-    "cy": 873,
-    "r": 444
+    "cx": 549,
+    "cy": 928,
+    "r": 385,
+    "mouth": [
+      233,
+      1119,
+      901,
+      1045
+    ],
+    "moods": {
+      "concerned": {
+        "file": "andre/concerned.jpg",
+        "cx": 1171,
+        "cy": 731,
+        "r": 243
+      },
+      "happy": {
+        "file": "andre/happy.jpg",
+        "cx": 975,
+        "cy": 715,
+        "r": 236,
+        "mouth": [
+          781,
+          856,
+          1139,
+          843
+        ]
+      },
+      "neutral": {
+        "file": "andre/neutral.jpg",
+        "cx": 964,
+        "cy": 775,
+        "r": 263,
+        "mouth": [
+          748,
+          894,
+          1185,
+          886
+        ]
+      },
+      "sad": {
+        "file": "andre/sad.jpg",
+        "cx": 1006,
+        "cy": 771,
+        "r": 241,
+        "mouth": [
+          838,
+          930,
+          1205,
+          906
+        ]
+      }
+    }
   },
   "antonia": {
     "file": "antonia.png",
@@ -17,7 +67,13 @@ window.FACE_CROPS = {
     ],
     "cx": 300,
     "cy": 390,
-    "r": 289
+    "r": 289,
+    "mouth": [
+      40,
+      511,
+      562,
+      509
+    ]
   },
   "leonard": {
     "file": "leonard2.png",
@@ -27,7 +83,13 @@ window.FACE_CROPS = {
     ],
     "cx": 214,
     "cy": 325,
-    "r": 180
+    "r": 180,
+    "mouth": [
+      68,
+      434,
+      363,
+      433
+    ]
   },
   "lilian": {
     "file": "lilian2.png",
@@ -37,7 +99,13 @@ window.FACE_CROPS = {
     ],
     "cx": 317,
     "cy": 342,
-    "r": 209
+    "r": 209,
+    "mouth": [
+      144,
+      456,
+      498,
+      447
+    ]
   },
   "lukas": {
     "file": "lukas2.png",
@@ -47,7 +115,13 @@ window.FACE_CROPS = {
     ],
     "cx": 54,
     "cy": 73,
-    "r": 39
+    "r": 39,
+    "mouth": [
+      26,
+      98,
+      93,
+      101
+    ]
   },
   "maged": {
     "file": "maged2.png",
@@ -57,7 +131,13 @@ window.FACE_CROPS = {
     ],
     "cx": 156,
     "cy": 230,
-    "r": 136
+    "r": 136,
+    "mouth": [
+      48,
+      310,
+      272,
+      303
+    ]
   },
   "marthe": {
     "file": "marthe2.png",
@@ -67,7 +147,13 @@ window.FACE_CROPS = {
     ],
     "cx": 246,
     "cy": 337,
-    "r": 202
+    "r": 202,
+    "mouth": [
+      84,
+      450,
+      414,
+      449
+    ]
   },
   "marvin": {
     "file": "marvin2.png",
@@ -77,7 +163,13 @@ window.FACE_CROPS = {
     ],
     "cx": 46,
     "cy": 65,
-    "r": 35
+    "r": 35,
+    "mouth": [
+      20,
+      84,
+      79,
+      84
+    ]
   },
   "philipp": {
     "file": "philipp.png",
@@ -86,16 +178,28 @@ window.FACE_CROPS = {
     ],
     "cx": 96,
     "cy": 87,
-    "r": 31
+    "r": 31,
+    "mouth": [
+      71,
+      105,
+      123,
+      106
+    ]
   },
   "soumya": {
     "file": "soumya.jpg",
     "files": [
       "soumya.jpg"
     ],
-    "cx": 440,
-    "cy": 335,
-    "r": 228
+    "cx": 445,
+    "cy": 360,
+    "r": 146,
+    "mouth": [
+      313,
+      440,
+      570,
+      443
+    ]
   },
   "toni": {
     "file": "toni2.png",
@@ -105,6 +209,12 @@ window.FACE_CROPS = {
     ],
     "cx": 239,
     "cy": 325,
-    "r": 223
+    "r": 223,
+    "mouth": [
+      59,
+      454,
+      432,
+      438
+    ]
   }
 };

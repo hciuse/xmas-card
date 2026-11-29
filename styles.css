@@ -706,6 +706,50 @@ body.is-open .card > :nth-child(7) { transition-delay: 1.1s; }
   color: var(--navy);
 }
 
+/* Talking head: the top of the head (lid + hat + snow on it) flaps open at the mouth
+   line while the elf talks (elves.js updateJaw). Only for faces with a mouth line. */
+.elf__top {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: block;
+}
+
+.elf__lid {
+  position: absolute;
+  top: 44px;
+  left: 15px;
+  z-index: 2;
+  display: none;
+  width: 60px;
+  height: 60px;
+  overflow: hidden;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  background: #f2c9a0;
+}
+
+.elf__lid img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.elf.is-jawing .elf__lid {
+  display: block;
+}
+
+/* the lid's clip path is in photo coordinates, so the whole lid turns with the elf */
+.elf--left .elf__lid {
+  transform: scaleX(-1);
+}
+
+.elf.is-misinformed .elf__lid {
+  border-color: #b57edc;
+}
+
 .elf__body {
   position: absolute;
   top: 96px;

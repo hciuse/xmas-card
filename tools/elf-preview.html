@@ -74,11 +74,14 @@
               </g>
             </svg>
             <span class="elf__face"><span class="crop" id="crop"></span></span>
-            <svg class="elf__hat" viewBox="0 0 100 64" aria-hidden="true">
-              <path class="elf__hat-cone" d="M14 52 C20 30 34 10 56 6 C70 4 82 10 88 22 C80 18 72 18 66 22 C74 32 80 42 86 52 Z" />
-              <circle cx="88" cy="24" r="7" fill="#ffffff" />
-              <rect x="8" y="46" width="84" height="16" rx="8" fill="#ffffff" />
-            </svg>
+            <span class="elf__top" id="top">
+              <span class="elf__lid" id="lid"><span class="crop" id="lidCrop"></span></span>
+              <svg class="elf__hat" viewBox="0 0 100 64" aria-hidden="true">
+                <path class="elf__hat-cone" d="M14 52 C20 30 34 10 56 6 C70 4 82 10 88 22 C80 18 72 18 66 22 C74 32 80 42 86 52 Z" />
+                <circle cx="88" cy="24" r="7" fill="#ffffff" />
+                <rect x="8" y="46" width="84" height="16" rx="8" fill="#ffffff" />
+              </svg>
+            </span>
           </span>
         </span>
       </div>
@@ -86,9 +89,16 @@
 
     <script>
       // Shows one elf with a face crop sent by tools/face-cropper.html (postMessage):
-      // { src, w, h, cx, cy, r, hat, tunic, anim }
+      // { src, w, h, cx, cy, r, mouth, hat, tunic, anim }. With a mouth line the head flaps while talking.
       const elf = document.getElementById("elf");
       const crop = document.getElementById("crop");
+      const lidCrop = document.getElementById("lidCrop");
+      const face = document.querySelector(".elf__face");
+      const headTop = document.getElementById("top");
+      let shape = null; // jaw geometry for the current mouth line, as in elves.js
+      let jaw = 0;
+      let target = 0;
+      let timer = 0;
       const FACE_INNER = 54; // the 60 px face circle minus its 3 px white ring
       let anim = "idle";
 
@@ -110,15 +120,50 @@
         if (d.type !== "face") return;
         if (d.src) {
           const k = FACE_INNER / (2 * d.r);
-          crop.style.backgroundImage = `url("${d.src}")`;
-          crop.style.backgroundSize = `${d.w * k}px ${d.h * k}px`;
-          crop.style.backgroundPosition = `${-(d.cx - d.r) * k}px ${-(d.cy - d.r) * k}px`;
+          [crop, lidCrop].forEach((el) => {
+            el.style.backgroundImage = `url("${d.src}")`;
+            el.style.backgroundSize = `${d.w * k}px ${d.h * k}px`;
+            el.style.backgroundPosition = `${-(d.cx - d.r) * k}px ${-(d.cy - d.r) * k}px`;
+          });
+          shape = null;
+          if (Array.isArray(d.mouth)) {
+            const at = (x, y) => ({ x: ((x - (d.cx - d.r)) / (2 * d.r)) * FACE_INNER, y: ((y - (d.cy - d.r)) / (2 * d.r)) * FACE_INNER });
+            let a = at(d.mouth[0], d.mouth[1]);
+            let b = at(d.mouth[2], d.mouth[3]);
+            if (a.x > b.x) [a, b] = [b, a];
+            const slope = (b.y - a.y) / Math.max(0.5, b.x - a.x);
+            const yAt = (x) => (a.y + slope * (x - a.x)).toFixed(1);
+            shape = { a };
+            face.style.clipPath = `polygon(0px ${(+yAt(-3) + 3).toFixed(1)}px, 60px ${(+yAt(57) + 3).toFixed(1)}px, 60px 60px, 0px 60px)`;
+            document.getElementById("lid").style.clipPath = `polygon(0px 0px, 60px 0px, 60px ${(+yAt(57) + 3).toFixed(1)}px, 0px ${(+yAt(-3) + 3).toFixed(1)}px)`;
+            headTop.style.transformOrigin = `${(18 + a.x).toFixed(1)}px ${(47 + a.y).toFixed(1)}px`;
+          }
         }
         if (d.hat) elf.style.setProperty("--hat", d.hat);
         if (d.tunic) elf.style.setProperty("--tunic", d.tunic);
         if (d.anim) setAnim(d.anim);
       });
 
+      // Flap the head while "talk" plays (same rhythm as on the card)
+      let last = performance.now();
+      const flap = (now) => {
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        const talking = shape && anim === "talk";
+        // with a mouth line the lid always covers the top half, so it can open seamlessly
+        elf.classList.toggle("is-jawing", Boolean(shape));
+        if (!shape) face.style.clipPath = "";
+        timer -= dt;
+        if (talking && timer <= 0) {
+          target = target > 0 ? 0 : 0.55 + Math.random() * 0.45;
+          timer = 0.07 + Math.random() * 0.09;
+        }
+        if (!talking) target = 0;
+        jaw += (target - jaw) * Math.min(1, dt * 28);
+        headTop.style.transform = jaw > 0.03 ? `rotate(${(-20 * jaw).toFixed(1)}deg)` : "";
+        requestAnimationFrame(flap);
+      };
+      requestAnimationFrame(flap);
       addEventListener("resize", place);
       place();
       parent.postMessage({ type: "elf-ready" }, "*");

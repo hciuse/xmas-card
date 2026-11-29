@@ -180,8 +180,9 @@ build() {
     index.html url-generator.html styles.css
     config.js team.js dialogues.js snow.js elves.js scenes.js play.js talk.js card.js
     assets/images/background.jpg assets/images/og-image.jpg
-    assets/logo/hciuse-web.png assets/audio/music.mp3
-    assets/images/faces/web/*.jpg
+    assets/logo/HCIUSE.svg assets/audio/music.mp3
+    assets/images/faces/face-crops.js
+    assets/images/faces/web/*.jpg assets/images/faces/web/*/*.jpg
   )
   shopt -u nullglob
   local f

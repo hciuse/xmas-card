@@ -221,16 +221,58 @@
           <path class="elf__shoulder-snow" d="M24 4 Q28 -3 35 1 Q41 -4 47 0 Q53 -4 59 0 Q65 -4 70 1 Q76 -2 78 5 Q66 3 50 4 Q36 3 24 4 Z" />
         </svg>
         <span class="elf__face"><img alt="" draggable="false" decoding="async" /><span class="elf__mask"></span></span>
-        <svg class="elf__hat" viewBox="0 0 100 64" aria-hidden="true">
-          <path class="elf__hat-cone" d="M14 52 C20 30 34 10 56 6 C70 4 82 10 88 22 C80 18 72 18 66 22 C74 32 80 42 86 52 Z" />
-          <circle cx="88" cy="24" r="7" fill="#ffffff" />
-          <rect x="8" y="46" width="84" height="16" rx="8" fill="#ffffff" />
-        </svg>
-        <span class="elf__snowpile" aria-hidden="true"></span>
+        <span class="elf__top">
+          <span class="elf__lid" aria-hidden="true"><img alt="" draggable="false" decoding="async" /></span>
+          <svg class="elf__hat" viewBox="0 0 100 64" aria-hidden="true">
+            <path class="elf__hat-cone" d="M14 52 C20 30 34 10 56 6 C70 4 82 10 88 22 C80 18 72 18 66 22 C74 32 80 42 86 52 Z" />
+            <circle cx="88" cy="24" r="7" fill="#ffffff" />
+            <rect x="8" y="46" width="84" height="16" rx="8" fill="#ffffff" />
+          </svg>
+          <span class="elf__snowpile" aria-hidden="true"></span>
+        </span>
         <span class="elf__stars" aria-hidden="true">✦ ✧ ✦</span>
         <span class="elf__prop" aria-hidden="true"></span>
       </span>
     </span>`;
+
+  // ---- Talking heads -----------------------------------------------------------
+  // A mouth line (face-crops.js `mouth: [x1, y1, x2, y2]`, pixels of the original photo)
+  // splits the face: while the elf talks, the top of the head (with the hat) flaps open
+  // around the line's left end, like a puppet.
+  const FACE_PX = 54; // the 60 px face circle minus its 3 px white ring
+  const FACE_LEFT = 18; // face content box inside the elf figure (15 px + ring)
+  const FACE_TOP = 47; // 44 px + ring
+  const JAW_DEG = 20;
+
+  /** Mouth line of a crop as fractions of the cropped square, left end first (or null). */
+  const mouthOf = (crop) => {
+    if (!crop || !Array.isArray(crop.mouth) || crop.mouth.length !== 4 || !crop.r) return null;
+    const [x1, y1, x2, y2] = crop.mouth.map(Number);
+    const at = (x, y) => ({ x: (x - (crop.cx - crop.r)) / (2 * crop.r), y: (y - (crop.cy - crop.r)) / (2 * crop.r) });
+    const a = at(x1, y1);
+    const b = at(x2, y2);
+    return a.x <= b.x ? { a, b } : { a: b, b: a };
+  };
+
+  /** Clip paths and hinge for a mouth (in image coordinates; mirrored elves mirror them). */
+  const jawShape = (mouth) => {
+    const ax = mouth.a.x * FACE_PX;
+    const ay = mouth.a.y * FACE_PX;
+    const slope = (mouth.b.y - mouth.a.y) / Math.max(0.01, mouth.b.x - mouth.a.x);
+    const yAt = (x) => (ay + slope * (x - ax)).toFixed(1);
+    return {
+      // the face circle below the line, ring included, so the open head is see-through
+      // (the face itself doesn't mirror, so a left-facing elf gets the mirrored line)
+      lower: (facing) => {
+        const [l, r] = facing < 0 ? [yAt(57), yAt(-3)] : [yAt(-3), yAt(57)];
+        return `polygon(0px ${(+l + 3).toFixed(1)}px, 60px ${(+r + 3).toFixed(1)}px, 60px 60px, 0px 60px)`;
+      },
+      // the lid includes the 3 px ring around the photo
+      upper: `polygon(0px 0px, 60px 0px, 60px ${(+yAt(57) + 3).toFixed(1)}px, 0px ${(+yAt(-3) + 3).toFixed(1)}px)`,
+      hingeX: ax,
+      hingeY: ay,
+    };
+  };
 
   // ---- Generator helpers (each `yield` returns dt in seconds) --------------
   function* wait(secs) {
@@ -327,12 +369,49 @@
       // Without a photo (missing file or not uploaded yet) the face shows the initial.
       el.querySelector(".elf__face").dataset.initial = Array.from(face.name)[0] || "";
       const img = el.querySelector("img");
+      // Mood faces (team.js `moods`): web/<file name>/<mood>.jpg, preloaded so a swap doesn't flicker.
+      // A neutral one becomes the everyday face, so every swap stays within one photo shoot.
+      this.img = img;
+      this.moodSrc = {};
+      this.mood = "";
+      this.moodUntil = 0;
+      this.moodHeld = false;
       if (face.file) {
-        img.addEventListener("error", () => el.classList.add("elf--no-photo"));
-        img.src = `./assets/images/faces/web/${face.file}`;
+        const folder = `./assets/images/faces/web/${face.file.replace(/\.[^.]+$/, "")}/`;
+        (face.moods || []).forEach((mood) => {
+          const pre = new Image();
+          pre.onload = () => (this.moodSrc[mood] = pre.src);
+          pre.src = `${folder}${mood}.jpg`;
+        });
+        this.baseSrc = (face.moods || []).includes("neutral") ? `${folder}neutral.jpg` : `./assets/images/faces/web/${face.file}`;
+        img.addEventListener("error", () => {
+          if (img.src.endsWith("/neutral.jpg")) img.src = this.baseSrc = `./assets/images/faces/web/${face.file}`;
+          else el.classList.add("elf--no-photo");
+        });
+        img.src = this.baseSrc;
       } else {
         el.classList.add("elf--no-photo");
       }
+      // Mouth lines for the talking head: "" = everyday face, otherwise per mood
+      this.mouths = {};
+      const crops = (window.FACE_CROPS || {})[face.file ? face.file.replace(/\.[^.]+$/, "") : ""];
+      if (crops) {
+        const neutral = (face.moods || []).includes("neutral") && crops.moods && crops.moods.neutral;
+        const base = mouthOf(neutral || crops);
+        if (base) this.mouths[""] = base;
+        Object.entries(crops.moods || {}).forEach(([mood, crop]) => {
+          const m = mouthOf(crop);
+          if (m) this.mouths[mood] = m;
+        });
+      }
+      this.jaw = 0;
+      this.jawTarget = 0;
+      this.jawTimer = 0;
+      this.jawing = false;
+      this.jawKey = "";
+      this.topEl = el.querySelector(".elf__top");
+      this.faceEl = el.querySelector(".elf__face");
+      this.lidImg = el.querySelector(".elf__lid img");
       this.el = el;
       this.spinEl = el.querySelector(".elf__spin");
       this.propEl = el.querySelector(".elf__prop");
@@ -414,6 +493,78 @@
       this.el.classList.remove(`is-${this.anim}`);
       this.el.classList.add(`is-${name}`);
       this.anim = name;
+      // A held mood (dangling, holding the hat) lingers a moment after the animation ends.
+      if (this.moodHeld) {
+        this.moodHeld = false;
+        this.moodUntil = this.world.time + 1;
+      }
+      const mood = ANIM_MOODS[name];
+      if (mood) this.feel(mood[0], mood[1]);
+    }
+
+    /**
+     * Shows a mood face for a while (only if this person has a photo for it).
+     * A newer reaction replaces the current one.
+     * @param {string} mood - e.g. "happy", "sad", "concerned"
+     * @param {number} secs - how long; Infinity holds it until the animation changes
+     * @returns {boolean} true if the face changed
+     */
+    feel(mood, secs = 2.5) {
+      const src = this.moodSrc[mood];
+      if (!src) return false;
+      this.mood = mood;
+      this.moodHeld = secs === Infinity;
+      this.moodUntil = this.moodHeld ? Infinity : this.world.time + secs;
+      this.el.dataset.mood = mood;
+      if (this.img.src !== src) this.img.src = src;
+      return true;
+    }
+
+    /** Flaps the top of the head while a speech bubble of this elf is up. */
+    updateJaw(dt) {
+      const world = this.world;
+      const mouth = this.mouths[this.mood || ""] || null;
+      const talking =
+        mouth && !world.reducedMotion && !this.sleeping && world.time < (this.talkUntil || 0) && !this.el.classList.contains("elf--no-photo");
+      if (talking) {
+        const key = `${this.mood}|${this.facing}|${this.img.src}`;
+        if (!this.jawing || key !== this.jawKey) {
+          this.jawing = true;
+          this.jawKey = key;
+          const shape = jawShape(mouth);
+          this.faceEl.style.clipPath = shape.lower(this.facing);
+          this.lidImg.parentElement.style.clipPath = shape.upper;
+          if (this.lidImg.src !== this.img.src) this.lidImg.src = this.img.src;
+          const hx = FACE_LEFT + (this.facing < 0 ? FACE_PX - shape.hingeX : shape.hingeX);
+          this.topEl.style.transformOrigin = `${hx.toFixed(1)}px ${(FACE_TOP + shape.hingeY).toFixed(1)}px`;
+          this.el.classList.add("is-jawing");
+        }
+        this.jawTimer -= dt;
+        if (this.jawTimer <= 0) {
+          this.jawTarget = this.jawTarget > 0 ? 0 : rand(0.55, 1);
+          this.jawTimer = rand(0.07, 0.16);
+        }
+      } else {
+        this.jawTarget = 0;
+      }
+      if (!this.jawing) return;
+      this.jaw += (this.jawTarget - this.jaw) * Math.min(1, dt * 28);
+      if (!talking && this.jaw < 0.03) {
+        this.jawing = false;
+        this.jaw = 0;
+        this.el.classList.remove("is-jawing");
+        this.faceEl.style.clipPath = "";
+        this.topEl.style.transform = "";
+        return;
+      }
+      this.topEl.style.transform = `rotate(${(-this.facing * JAW_DEG * this.jaw).toFixed(1)}deg)`;
+    }
+
+    calmDown() {
+      this.mood = "";
+      this.moodHeld = false;
+      delete this.el.dataset.mood;
+      if (this.baseSrc && this.img.src !== new URL(this.baseSrc, location.href).href) this.img.src = this.baseSrc;
     }
 
     face(targetX) {
@@ -495,6 +646,8 @@
 
     update(dt) {
       const world = this.world;
+      if (this.mood && world.time >= this.moodUntil) this.calmDown();
+      this.updateJaw(dt);
 
       if (this.stumbling > 0) {
         // Tripped over a mushroom: the activity pauses for a moment, then carries on
@@ -855,6 +1008,17 @@
   }
 
   /** Woken up by a click: grumbles, and half the time goes back to sleep. */
+  // Animations that show a mood face: [mood, seconds] (Infinity = while it lasts).
+  const ANIM_MOODS = {
+    cheer: ["happy", 2.4],
+    dance: ["happy", 3],
+    hit: ["sad", 2.4],
+    dizzy: ["concerned", 2.6],
+    shiver: ["concerned", 2],
+    dangle: ["concerned", Infinity],
+    holdhat: ["concerned", Infinity],
+  };
+
   function* grumpyWake(elf) {
     const w = elf.world;
     elf.snoring = false;
@@ -1559,6 +1723,7 @@
       this.container.appendChild(el);
       const speak = Math.max(secs || 0, readingTime(text));
       elf.speakingUntil = this.time + speak; // next activity waits, so the bubble can be read
+      elf.talkUntil = this.time + clamp(text.length * 0.065, 0.6, speak); // the mouth moves about as long as saying it takes
       this.bubbles.push({ el, elf, age: 0, speak, w: el.offsetWidth, h: el.offsetHeight, bottom: null });
     }
 
@@ -2341,7 +2506,7 @@
 
     /** Names that trigger() accepts: scenes, sky actions and the sleigh. */
     triggerNames() {
-      return ["pair", "template", ...registry.scenes.map((s) => s.name), ...Object.keys(registry.actions), ...Object.keys(ACRO), "pyramid", "sleigh"];
+      return ["pair", "template", ...registry.scenes.map((s) => s.name), ...Object.keys(registry.actions), ...Object.keys(ACRO), "pyramid", "sleigh", "moods"];
     }
 
     /**
@@ -2358,6 +2523,17 @@
         return true;
       }
       if (registry.actions[name]) return registry.actions[name](this) !== false;
+      if (name === "moods") {
+        // Plays every mood face, one after the other, on the elves that have them.
+        const feelers = this.elves.filter((e) => e.visible && Object.keys(e.moodSrc).length);
+        if (!feelers.length) return false;
+        feelers.forEach((e) => {
+          Object.keys(e.moodSrc)
+            .filter((m) => m !== "neutral")
+            .forEach((m, i) => this.later(i * 1.6, () => e.feel(m, 1.5)));
+        });
+        return true;
+      }
       if (ACRO[name]) {
         const ok = (e) => e.visible && !e.airborne && !e.dragging && !e.sleeping && !e.protected && !e.responding;
         const elf =

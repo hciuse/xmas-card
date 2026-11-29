@@ -60,26 +60,26 @@ xmas-card/
 ├── elves.js                       # Elf village simulation (behaviours, physics, sleigh, gifts)
 ├── scenes.js                      # Personality scenes cast by tags (RWTH, SAR, masks, rumour, flood …)
 ├── play.js                        # Mouse play: sky drops, laser, cursor chase, shooting star, storm, drawn polonaise, mistletoe
-├── url-generator.html             # Builds personalised ?msg= links (batch, live preview)
+├── url-generator.html             # Builds personalised ?msg= links (batch, live preview, DE/EN interface)
 ├── scripts/deploy.sh              # Upload to the server in .env.deploy (SFTP/FTP; never commit .env.deploy)
-├── scripts/crop-faces.py          # Writes faces/web/*.jpg from faces/face-crops.js
-├── tools/face-cropper.html        # Drag a circle on each original photo, saves face-crops.js
+├── scripts/crop-faces.py          # Writes faces/web/*.jpg (+ web/<name>/<mood>.jpg) from faces/face-crops.js; picks up mood folders
+├── tools/face-cropper.html        # Drag a circle (and a mouth line) on each original photo, one per mood; saves face-crops.js
 ├── .claude/skills/deploy-card/    # Skill: how to deploy safely
 └── assets/
     ├── images/background.jpg      # Card background (og-image.jpg for link previews)
     ├── images/faces/web/*.jpg     # Optimised faces used by the card (320px)
     ├── images/faces/*             # Original photos (not loaded)
     ├── audio/music.mp3
-    └── logo/hciuse-web.png
+    └── logo/HCIUSE.svg
 ```
 
 ### Key Files
 
 - **config.js** - `CARD_CONFIG`: default texts per language, UI strings, `elfPhrases`. A top-level `const`, so other scripts reference `CARD_CONFIG` directly (not `window.CARD_CONFIG`).
-- **team.js** - `CARD_TEAM = { members, shared }`. Each member: `name`, `file`, `tags`, `prop`, `museWeight`, `lines.{de,en}`. Personal versions of `LINES` keys override the generic line now and then (`Elf.line()`); `Elf.own(key)` returns a personal line.
+- **team.js** - `CARD_TEAM = { members, shared }`. Each member: `name`, `file`, `tags`, `prop`, `museWeight`, `lines.{de,en}`, optional `moods` (mood faces in `web/<file name>/<mood>.jpg`; neutral becomes the everyday face). Personal versions of `LINES` keys override the generic line now and then (`Elf.line()`); `Elf.own(key)` returns a personal line.
 - **scenes.js** - Registers scenes, topics and hooks with `XmasElves.register()`. Scenes are cast by tag, never by name. Group scenes run as `world.story()` generators; actors are taken over with `enlist()` and given jobs (`go`, `sync`); `lost(elf)` is true once an actor was dragged, tapped or otherwise pulled out. Topics react to text said via `Elf.say()` (e.g. `/RWTH/`). `World.directScene()` starts one group scene about once a minute. Also: sky visitors (birds, drone, shooting star) via the `start` hook, the mushroom and USB-stick scenes, and the water rescue inside the flood drill (`waterRescue`: DGzRS boat or NH90 of MFG 5, only if no `sar` elf is in the water). Pair dialogues (`CARD_TEAM.pairs`, lines `"Name[prop]: text"`) are played from the chat behaviour in elves.js, alternating with `CARD_DIALOGUES` templates (`fillTemplate()`: `{A.field}`, `{#rule}`, `^` capitalises; a template is skipped if a needed fact is missing). Speech bubbles are world-level elements positioned by `World.updateBubbles()`. Admin mode: `?admin` or `iddqd` typed in the chat (talk.js `onCommand`, card.js `toggleAdmin()`; Maged says his `iddqd` line; body class `is-admin`) → `World.trigger(name)` / `triggerNames()`. A member's `trick` (team.js) makes that acrobatic move likelier and wins its admin button.
 - **talk.js** - `XmasTalk.create({ world, ui, chat, lang, recipient })`, shown via `talk.show()` after the card opens. Rule intents from `CARD_DIALOGUES[lang].chat`; optional AI (Chrome `LanguageModel` or WebLLM 0.2.88 from jsDelivr, loaded only after opt-in, in a module worker; the visitor picks the size from `WEBLLM_SIZES`: Qwen2.5 1.5B/3B/7B, labels in `ui.talk.aiSizes`). With the AI on, `raiseTopic()` brings up hidden `CARD_DIALOGUES[lang].chat.aiTopics` (own 45 s pause, chance `aiTalk.topic` every 10 s); AI-written lines get `.bubble--ai` via `world.bubbleStyles` (tinted only under `.is-admin`). This is the one place that loads external code, and only on request.
-- **elves.js** - Each elf runs a generator "script" that receives `dt` on every `yield`; the `World.direct()` director assigns behaviours to idle elves. Shared activities use a `social` object (`cancelled`, `ready`) so either elf can abort. Behaviour lines live in `LINES`. Acrobatics (`somersault`, `cartwheel`, `handstand`, `headSpin`, in `kit`) turn the elf with `elf.spin` and lift it with `elf.y`; `stop()` drops a lifted elf under gravity. `pyramid` is a three-elf activity. Hooks registered under the same name are chained.
+- **elves.js** - Each elf runs a generator "script" that receives `dt` on every `yield`; the `World.direct()` director assigns behaviours to idle elves. Shared activities use a `social` object (`cancelled`, `ready`) so either elf can abort. Behaviour lines live in `LINES`. Acrobatics (`somersault`, `cartwheel`, `handstand`, `headSpin`, in `kit`) turn the elf with `elf.spin` and lift it with `elf.y`; `stop()` drops a lifted elf under gravity. `pyramid` is a three-elf activity. Mood faces: `elf.feel(mood, secs)` swaps to a preloaded mood photo (false if the person has none); `setAnim` maps animations via `ANIM_MOODS` (cheer/dance → happy, hit → sad, dizzy/shiver/dangle/holdhat → concerned; dangle and holdhat hold it while they last); scenes call `feel` for the rumour, flood and sneezes; `trigger("moods")` plays all. Talking heads: a crop's `mouth: [x1, y1, x2, y2]` (face-crops.js, loaded by index.html) splits the face; while `world.time < elf.talkUntil` (set in `showBubble`, about as long as saying the line takes) `updateJaw()` swings `.elf__top` (lid + hat + snowpile) open around the line's left end; not with reduced motion. Hooks registered under the same name are chained.
 - **play.js** - Mouse play via a `start` hook: sky clicks drop items (`world.dropGift(x, y, {emoji, food})`, food is eaten by the race winner, max 3), press-and-hold laser (350 ms; the click that ends a hold is swallowed), cursor chase (mouse only; `window.XmasPlay.settings`). Round 2: a sky click drops after 280 ms so a double-click can send a shooting star instead (`world.action("star", {at, wishes})`); mouse shake (5 swings ≥ 30 px in 1 s) → 6 s storm (`snow.setWind`, `snow.setIntensity`, task `storm`, every 15 s at most); a press on the snow that moves 24 px before the laser starts draws a path → `world.congaAlong(leader, followers, [{x, depth}])`; mouse resting 0.8 s above two elves ≤ 110 px apart → mistletoe (task `mistletoe`, uses up the rest so no cursor chase). Admin actions `storm`, `mistletoe`. Elves in a rescue, scene, shared activity or answering are never recruited. Sleepers (elves.js): mouse over → `elf.snoring` (big red Zs), click → `grumpyWake`.
 - **snow.js** - `XmasSnow.create()` returns `{ start, burst, setCatchers, setIntensity }`. Catchers (hat tops) are queried every frame.
 - **card.js** - Decodes `?msg=` (base64 or base64url JSON: `to`, `lang`, `title`, `subtitle`, `message`, `closing`, `signature`), then starts snow and elves.
@@ -597,6 +597,11 @@ Before committing, verify:
 - AI-written lines are only tinted in admin mode
 - Antonia's photo, facts and lines from her answers; `trick: "handstand"` in team.js
 - New member Soumya (visiting professor, SEMinR, creative work with AI): photo, facts, lines, a `teacher` quiz (open science, AI methods, SEM, creativity) and a pair dialogue with everyone
+- Mood faces: photo folders per person (`faces/andre/`), mood tabs in the face cropper, `elf.feel()` reactions on the card (happy, sad, concerned); André's neutral photo is his everyday face; admin button "Gefühle"
+- Talking heads: mouth lines in the face cropper; the top of the head flaps open while an elf talks; the cropper's elf preview cycles through the person's moods (mood animation, then talking) or four animations
+- AI replies: a leading own-name label ("André: …") is dropped from the bubble (talk.js `dropOwnName`)
+- New HCIUSE logo (`assets/logo/HCIUSE.svg`)
+- URL generator: DE/EN switch for its own interface (browser language first, remembered, `?ui=en`); separate from the card language
 
 ### Mouse play, round 2 - 2026-11-27
 - Double-click the sky for a shooting star with wishes; shake the mouse for a snowstorm (elves hold their hats)

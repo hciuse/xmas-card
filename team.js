@@ -19,6 +19,9 @@
  *   prop       Emoji the elf holds while musing.
  *   quoteProp  Emoji the elf holds while quoting (tag "quotes").
  *   museWeight How often the elf muses on its own (default 1; higher = chattier).
+ *   moods      Mood faces in assets/images/faces/web/<file name>/<mood>.jpg (neutral,
+ *              happy, sad, concerned), made by scripts/crop-faces.py from a folder
+ *              faces/<name>/. Shown for a moment as a reaction; neutral is the everyday face.
  *   trick      Favourite acrobatic move (somersault, cartwheel, handstand, headspin): done
  *              more often, and the admin button for it picks this elf when it is free.
  *   facts      Per language, used by the dialogue templates in dialogues.js (any two
@@ -48,6 +51,7 @@ const CARD_TEAM = {
     {
       name: "André",
       file: "andre.jpg",
+      moods: ["neutral", "happy", "sad", "concerned"],
       tags: ["prof", "aachen", "quotes"],
       prop: "🎓",
       quoteProp: "🍄",

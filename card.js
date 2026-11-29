@@ -234,6 +234,7 @@
         pyramid: "Pyramide",
         storm: "Schneesturm",
         mistletoe: "Mistelzweig",
+        moods: "Gefühle",
       },
     },
     en: {
@@ -277,6 +278,7 @@
         pyramid: "Pyramid",
         storm: "Snowstorm",
         mistletoe: "Mistletoe",
+        moods: "Moods",
       },
     },
   };

@@ -258,6 +258,9 @@
     const head = elf.headPoint();
     elf.world.snow.burst(head.x + elf.facing * 24 * elf.scale, head.y, { count: 8, speed: 120 });
     elf.say(elf.world.sharedLine("sneeze"), 1.8);
+    elf.world.elves
+      .filter((e) => e !== elf && e.visible && Math.abs(e.x - elf.x) < 130 * elf.world.baseScale)
+      .forEach((e) => e.feel("concerned", 2.2));
     elf.setAnim("idle");
     yield* wait(1);
   }
@@ -533,6 +536,7 @@
     const fooled = [];
     const fool = (e) => {
       e.el.classList.add("is-misinformed");
+      e.feel("concerned", 3);
       fooled.push(e);
       emojiAbove(e, "❗");
     };
@@ -1059,6 +1063,7 @@
       lead.setAnim("wave");
       speak(lead, L(lead, opener), 3);
       water.rise();
+      evacuees.forEach((e) => e.feel("concerned", 4));
       // From now on nobody walks into the water – except whoever is in it already
       // or misses the warning: they will be rescued.
       w.setWater({ left: waterLeft, x1: waterLeft ? -1e4 : w.width * 0.53, x2: waterLeft ? w.width * 0.47 : 1e4 });

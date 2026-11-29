@@ -95,12 +95,14 @@ elves stand in a row and only answer when tapped.
 
 ## Sending personalised links
 
-Open `url-generator.html` (locally or on the hosted site):
+Open `url-generator.html` (locally or on the hosted site). The DE / EN switch
+at the top changes the page's own language (it follows the browser at first and
+is remembered; `?ui=en` forces English). It does not change the card.
 
 1. Enter one name per line. Each name gets its own link, and the name appears on the envelope.
-2. Pick a language (Deutsch / English).
+2. Pick the card's language (Deutsch / English).
 3. Optionally change the texts. Only fields that differ from the defaults go into the link.
-4. Copy single links, or use "Alle Links kopieren" to copy all of them.
+4. Copy single links, or use "Copy all links" to copy all of them.
 
 The text travels Base64-encoded in `?msg=…`, so an e-mail preview doesn't give
 it away. It is encoded, not encrypted. Links made with last year's generator
@@ -129,6 +131,24 @@ as `assets/images/faces/face-crops.js`. Then
 `uv run --no-project python scripts/crop-faces.py` writes the 320×320 images to
 `assets/images/faces/web/` (needs ImageMagick).
 
+**Mood faces:** put photos of one person's expressions in a folder named like
+their face file, e.g. `assets/images/faces/andre/neutral.jpg`, `happy.jpg`,
+`sad.jpg`, `concerned.jpg`. `crop-faces.py` adds them to `face-crops.js` and
+writes `web/andre/<mood>.jpg`; the face cropper shows one tab per mood for
+fine-tuning. List the moods in `team.js` (`moods: ["neutral", "happy", …]`). The
+elf then shows the matching face for a moment: happy when cheering or dancing,
+sad when hit, concerned when grabbed, woken, dizzy, in the storm, the flood
+drill or the rumour. A neutral photo becomes the everyday face. Admin button
+"Gefühle" plays them all.
+
+**Talking heads:** in the face cropper, "👄 Mundlinie setzen" puts a red line on
+the photo; drag its ends onto the corners of the mouth (each mood has its own
+line). While that elf talks, the top of its head, hat included, flaps open at
+the line. Faces without a line don't flap. The cropper's elf preview plays
+in turn ("▶ abwechselnd"): for someone with mood photos, each mood with its
+animation and then talking with that face; for everyone else waving, talking,
+dancing and cheering. Or pick one animation.
+
 **Adding a face:** put a square photo (about 320×320 JPG, under 40 KB) in
 `assets/images/faces/web/` and add a block for them to `members` in `team.js`
 (without a photo, the elf shows their initial). To crop
@@ -141,7 +161,7 @@ magick photo.png -auto-orient -strip -background white -flatten \
 ```
 
 **Background, music, logo:** replace `assets/images/background.jpg`,
-`assets/audio/music.mp3` or `assets/logo/hciuse-web.png`. Colours are CSS
+`assets/audio/music.mp3` or `assets/logo/HCIUSE.svg`. Colours are CSS
 variables at the top of `styles.css`.
 
 **Link preview image:** `assets/images/og-image.jpg` (1200×630). The address in
@@ -167,7 +187,7 @@ assets/
   images/faces/web/*.jpg   Optimised faces used by the card
   images/faces/*           Original photos (not loaded by the card)
   audio/music.mp3
-  logo/hciuse-web.png
+  logo/HCIUSE.svg
 ```
 
 ## Hosting
