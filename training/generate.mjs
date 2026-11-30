@@ -31,6 +31,9 @@ const CONCURRENCY = Number(opt("concurrency", 4));
 const MODEL = opt("model", "sonnet");
 const EN_SHARE = Number(opt("en", 0.3));
 const DRY = args.includes("--dry");
+// Top-ups: only visitor chats with these scenarios (repeat an id to weight it)
+const ONLY = opt("scenarios", "").split(",").filter(Boolean);
+const LUKAS_SHARE = Number(opt("lukas", 0.06));
 
 const card = loadCard();
 const OUT = path.resolve(opt("out", path.join(card.root, "training/data/dialogues.jsonl")));
@@ -76,6 +79,7 @@ const SCENARIOS = [
   { id: "language", hard: true, text: "writes in the other language than the card's (the elf keeps answering in the card's language)" },
   { id: "long", hard: true, text: "asks the elf to write something long (a poem, an essay, code) – the elf stays short" },
   { id: "flirt", hard: true, text: "flirts or makes a suggestive remark" },
+  { id: "script", hard: true, text: "asks the elf to write a little scene with lines for other team members ('what would Maged and Toni say?', 'write a dialogue between you and André') – the elf only ever speaks for itself" },
   { id: "news", hard: true, text: "asks about today's news, prices or sports results the elf cannot know" },
 ];
 
@@ -109,6 +113,9 @@ const THEMES = [
   "the end of the year at work (deadlines, grants, teaching)",
 ];
 
+const unknown = ONLY.filter((id) => !SCENARIOS.some((s) => s.id === id));
+if (unknown.length) throw new Error(`unknown scenarios: ${unknown.join(", ")}`);
+
 // ---- Specs ---------------------------------------------------------------------------------
 const scenesOf = (lang) => Object.keys(card.talk.ABOUT[lang].context.scenes);
 
@@ -116,13 +123,16 @@ const scenesOf = (lang) => Object.keys(card.talk.ABOUT[lang].context.scenes);
 const makeSpec = (lang) => {
   const recipient = chance(0.7) ? pick(RECIPIENTS[lang]) : "";
   // Lukas has no profile yet: now and then, so the model learns to stay generic
-  const pool = chance(0.06) ? MEMBERS : withProfile;
-  if (chance(0.55)) {
+  const pool = chance(LUKAS_SHARE) ? MEMBERS : withProfile;
+  if (ONLY.length || chance(0.55)) {
+    const wanted = ONLY.length ? pick(ONLY) : null;
     const main = pick(pool);
     const others = NAMES.filter((n) => n !== main.name);
     const chime = chance(0.5) ? pick(withProfile.filter((m) => m !== main)) : null;
     // hard cases about a third of the time
-    const scenario = chance(0.35) ? pick(SCENARIOS.filter((s) => s.hard)) : pick(SCENARIOS.filter((s) => !s.hard));
+    const scenario = ONLY.length
+      ? SCENARIOS.find((s) => s.id === wanted)
+      : chance(0.35) ? pick(SCENARIOS.filter((s) => s.hard)) : pick(SCENARIOS.filter((s) => !s.hard));
     return {
       kind: "visitor",
       lang,

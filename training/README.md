@@ -14,6 +14,9 @@ node training/generate.mjs                       # until data/dialogues.jsonl ho
 node training/generate.mjs --dialogues 600       # more (it continues where it stopped)
 node training/generate.mjs --model opus --concurrency 2
 node training/generate.mjs --dry                 # print one request, call nothing
+# top-up: only visitor chats with these scenarios (repeat an id to weight it),
+# Lukas (no profile) as the main elf 15 % of the time instead of 6 %
+node training/generate.mjs --dialogues 470 --scenarios politics,mean,security,others,script,flirt,long --lukas 0.15
 ```
 
 Claude writes long dialogues through the local `claude -p` (your Claude Code login,
@@ -60,4 +63,4 @@ Because the prompts are rendered from `talk.js`, a change to the prompt format
 - `lib/card.mjs` – loads config.js, team.js, dialogues.js, talk.js in a sandbox
 - `lib/situation.mjs` – random card moments, rendered like talk.js `situation()`
 - `data/dialogues.jsonl` – the generated dialogues (abstract: who says what, which moment)
-- `data/train.jsonl`, `data/valid.jsonl` – rendered examples
+- `data/train.jsonl`, `data/valid.jsonl` – rendered examples (not in git; `render.mjs` rebuilds them)
