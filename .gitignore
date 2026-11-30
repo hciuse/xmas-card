@@ -160,3 +160,10 @@ build/
 
 # Raw questionnaire answers from the team (the facts go into team.js)
 assets/responses/
+
+# Training scratch (see training/README.md)
+training/data/pilot*
+training/data/*.unusable.jsonl
+# Rendered from dialogues.jsonl by training/render.mjs (reproducible, ~7 MB)
+training/data/train.jsonl
+training/data/valid.jsonl

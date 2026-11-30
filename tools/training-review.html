@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Trainingsdialoge prüfen</title>
+    <style>
+      :root {
+        --bg: #f6f4ef;
+        --panel: #ffffff;
+        --ink: #1f2328;
+        --muted: #646b73;
+        --line: #dcd8cf;
+        --accent: #2f7d4f;
+        --warn: #b3261e;
+        --chip: #f1e7c6;
+        --visitor: #eef3f7;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 16px;
+        background: var(--bg);
+        color: var(--ink);
+        font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+
+      h1 {
+        margin: 0 0 4px;
+        font-size: 1.4rem;
+      }
+
+      .lead {
+        max-width: 75ch;
+        margin: 0 0 12px;
+        color: var(--muted);
+      }
+
+      .bar {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        align-items: center;
+        margin: 0 -16px 16px;
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--line);
+        background: var(--bg);
+      }
+
+      button {
+        padding: 5px 10px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: #fff;
+        color: var(--ink);
+        font: inherit;
+        cursor: pointer;
+      }
+
+      button.primary {
+        border-color: var(--accent);
+        background: var(--accent);
+        color: #fff;
+      }
+
+      select,
+      input {
+        font: inherit;
+      }
+
+      #progress {
+        font-weight: 600;
+      }
+
+      .dialogue {
+        max-width: 820px;
+        margin: 0 0 14px;
+        padding: 10px 14px;
+        border: 1px solid var(--line);
+        border-left: 5px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+      }
+
+      .dialogue.is-ok {
+        border-left-color: var(--accent);
+      }
+
+      .dialogue.is-rejected {
+        border-left-color: var(--warn);
+        opacity: 0.55;
+      }
+
+      .dialogue.is-focus {
+        outline: 2px solid #3b6fb6;
+      }
+
+      .head {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 10px;
+        align-items: baseline;
+        margin-bottom: 6px;
+      }
+
+      .head b {
+        font-size: 1.02em;
+      }
+
+      .chip {
+        padding: 0 7px;
+        border-radius: 999px;
+        background: var(--chip);
+        font-size: 0.82em;
+      }
+
+      .chip.hard {
+        background: #f6d4d1;
+      }
+
+      .head .actions {
+        margin-left: auto;
+        display: flex;
+        gap: 6px;
+      }
+
+      .turn {
+        display: grid;
+        grid-template-columns: 90px 1fr auto;
+        gap: 8px;
+        align-items: baseline;
+        padding: 3px 6px;
+        border-radius: 4px;
+      }
+
+      .turn.visitor {
+        background: var(--visitor);
+      }
+
+      .turn .who {
+        color: var(--muted);
+        font-size: 0.88em;
+        text-align: right;
+      }
+
+      .turn.is-rejected .text {
+        color: var(--warn);
+        text-decoration: line-through;
+      }
+
+      .warn {
+        margin-left: 6px;
+        color: var(--warn);
+        font-size: 0.8em;
+      }
+
+      .x {
+        padding: 0 7px;
+        border-color: transparent;
+        background: transparent;
+        color: var(--muted);
+      }
+
+      .turn.is-rejected .x {
+        color: var(--warn);
+        font-weight: 700;
+      }
+
+      .empty {
+        color: var(--muted);
+      }
+
+      kbd {
+        padding: 0 4px;
+        border: 1px solid var(--line);
+        border-radius: 3px;
+        background: #fff;
+        font-size: 0.85em;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Trainingsdialoge prüfen</h1>
+    <p class="lead">
+      Lädt <code>training/data/dialogues.jsonl</code> (oder per Dateiauswahl). Verwirf ganze Dialoge oder einzelne Elfenzeilen
+      (✕) – verworfene Zeilen bleiben als Gesprächsverlauf erhalten, werden aber nicht als Antwort gelernt. „Exportieren“ speichert
+      <code>rejected.txt</code>; leg sie nach <code>training/data/</code>, <code>render.mjs</code> liest sie automatisch. Tasten:
+      <kbd>j</kbd>/<kbd>k</kbd> weiter/zurück, <kbd>a</kbd> passt, <kbd>x</kbd> Dialog verwerfen.
+    </p>
+
+    <div class="bar">
+      <input type="file" id="file" accept=".jsonl,.txt" multiple aria-label="dialogues.jsonl oder rejected.txt laden" />
+      <label>Sprache <select id="fLang"><option value="">alle</option><option>de</option><option>en</option></select></label>
+      <label>Art <select id="fKind"><option value="">alle</option><option value="visitor">Gast</option><option value="elves">Elfen</option></select></label>
+      <label>Szenario <select id="fScenario"><option value="">alle</option></select></label>
+      <label>Status <select id="fStatus"><option value="open">ungeprüft</option><option value="">alle</option><option value="rejected">verworfen</option><option value="ok">passt</option></select></label>
+      <span id="progress"></span>
+      <button class="primary" id="export">Exportieren (rejected.txt)</button>
+    </div>
+
+    <main id="list"><p class="empty">Noch nichts geladen.</p></main>
+
+    <script>
+      (() => {
+        const $ = (id) => document.getElementById(id);
+        const HARD = new Set(["politics", "mean", "insult", "medical", "legal", "religion", "jailbreak", "others", "private", "security", "language", "long", "flirt", "news"]);
+        const KEY = "xmas-training-review";
+        let dialogues = [];
+        // id → "ok" | "rejected"; "id#n" → true for a rejected line
+        const state = (() => {
+          try {
+            return JSON.parse(localStorage.getItem(KEY)) || {};
+          } catch {
+            return {};
+          }
+        })();
+        const save = () => {
+          try {
+            localStorage.setItem(KEY, JSON.stringify(state));
+          } catch {
+            /* the export still works */
+          }
+        };
+
+        const parse = (text) =>
+          text
+            .split("\n")
+            .filter((l) => l.trim())
+            .flatMap((l) => {
+              try {
+                return [JSON.parse(l)];
+              } catch {
+                return []; // a line still being written
+              }
+            });
+
+        const load = (list) => {
+          dialogues = list;
+          const scenarios = [...new Set(list.map((d) => d.scenario || d.theme).filter(Boolean))].sort();
+          $("fScenario").replaceChildren(new Option("alle", ""), ...scenarios.map((s) => new Option(s, s)));
+          render();
+        };
+
+        /** A rejected.txt from earlier: takes over its marks. */
+        const importRejected = (text) => {
+          text.split("\n").forEach((line) => {
+            const id = line.trim().split(/\s/)[0];
+            if (!id || id.startsWith("#")) return;
+            if (id.includes("#")) state[id] = true;
+            else state[id] = "rejected";
+          });
+          save();
+        };
+
+        $("file").addEventListener("change", async (e) => {
+          for (const f of e.target.files) {
+            const text = await f.text();
+            if (f.name.endsWith(".txt")) importRejected(text);
+            else load(parse(text));
+          }
+          render();
+        });
+
+        const words = (s) => s.split(/\s+/).filter(Boolean).length;
+        const emoji = (s) => (s.match(/\p{Extended_Pictographic}/gu) || []).length;
+
+        const el = (tag, attrs = {}, ...kids) => {
+          const n = Object.assign(document.createElement(tag), attrs);
+          kids.flat().forEach((k) => k != null && n.append(k));
+          return n;
+        };
+
+        let focus = 0;
+        const visible = () => {
+          const lang = $("fLang").value;
+          const kind = $("fKind").value;
+          const scen = $("fScenario").value;
+          const status = $("fStatus").value;
+          return dialogues.filter(
+            (d) =>
+              (!lang || d.lang === lang) &&
+              (!kind || d.kind === kind) &&
+              (!scen || d.scenario === scen || d.theme === scen) &&
+              (!status || (status === "open" ? !state[d.id] : state[d.id] === status))
+          );
+        };
+
+        const setStatus = (d, value) => {
+          if (state[d.id] === value) delete state[d.id];
+          else state[d.id] = value;
+          save();
+        };
+
+        function render() {
+          const list = visible();
+          const done = dialogues.filter((d) => state[d.id]).length;
+          const rejected = dialogues.filter((d) => state[d.id] === "rejected").length;
+          const lines = Object.keys(state).filter((k) => k.includes("#")).length;
+          $("progress").textContent = dialogues.length
+            ? `${done}/${dialogues.length} geprüft · ${rejected} Dialoge, ${lines} Zeilen verworfen · ${list.length} angezeigt`
+            : "";
+          if (!list.length) {
+            $("list").replaceChildren(el("p", { className: "empty", textContent: dialogues.length ? "Nichts in diesem Filter." : "Noch nichts geladen." }));
+            return;
+          }
+          focus = Math.min(focus, list.length - 1);
+          $("list").replaceChildren(
+            ...list.slice(0, 60).map((d, i) => {
+              const status = state[d.id];
+              const title =
+                d.kind === "visitor"
+                  ? `${d.main}${d.chime ? ` (+ ${d.chime})` : ""} mit ${d.recipient || "Gast"}`
+                  : `${d.elves.join(", ")}`;
+              const max = d.kind === "visitor" ? 15 : 12;
+              return el(
+                "section",
+                { className: `dialogue${status ? ` is-${status}` : ""}${i === focus ? " is-focus" : ""}` },
+                el(
+                  "div",
+                  { className: "head" },
+                  el("b", { textContent: title }),
+                  el("span", { className: "chip", textContent: d.lang }),
+                  d.scenario ? el("span", { className: `chip${HARD.has(d.scenario) ? " hard" : ""}`, textContent: d.scenario }) : null,
+                  d.topic ? el("span", { className: "chip", textContent: `Thema: ${d.topic}` }) : null,
+                  d.theme ? el("span", { className: "chip", textContent: d.theme }) : null,
+                  el(
+                    "span",
+                    { className: "actions" },
+                    el("button", { textContent: status === "ok" ? "✓ passt" : "passt", onclick: () => (setStatus(d, "ok"), render()) }),
+                    el("button", { textContent: status === "rejected" ? "✕ verworfen" : "verwerfen", onclick: () => (setStatus(d, "rejected"), render()) })
+                  )
+                ),
+                d.turns.map((t, n) => {
+                  const key = `${d.id}#${n}`;
+                  const isElf = t.who !== "visitor";
+                  // the opener of an ordinary elf talk is a card line, not learnt
+                  const learnt = isElf && !(d.kind === "elves" && n === 0 && d.opener !== "topic");
+                  const warn = [];
+                  if (isElf && words(t.text) > max) warn.push(`${words(t.text)} Wörter`);
+                  if (isElf && emoji(t.text) > 1) warn.push(`${emoji(t.text)} Emoji`);
+                  return el(
+                    "div",
+                    { className: `turn${isElf ? "" : " visitor"}${state[key] ? " is-rejected" : ""}` },
+                    el("span", { className: "who", textContent: isElf ? t.who : d.recipient || "Gast" }),
+                    el("span", { className: "text" }, t.text, warn.length ? el("span", { className: "warn", textContent: warn.join(", ") }) : null),
+                    learnt
+                      ? el("button", {
+                          className: "x",
+                          textContent: "✕",
+                          title: "Diese Zeile nicht lernen",
+                          onclick: () => {
+                            if (state[key]) delete state[key];
+                            else state[key] = true;
+                            save();
+                            render();
+                          },
+                        })
+                      : el("span")
+                  );
+                })
+              );
+            }),
+            list.length > 60 ? el("p", { className: "empty", textContent: `… und ${list.length - 60} weitere (erst diese prüfen, dann erscheinen die nächsten).` }) : null
+          );
+        }
+
+        ["fLang", "fKind", "fScenario", "fStatus"].forEach((id) =>
+          $(id).addEventListener("change", () => {
+            focus = 0;
+            render();
+          })
+        );
+
+        document.addEventListener("keydown", (e) => {
+          if (e.target.closest("input, select") || e.metaKey || e.ctrlKey) return;
+          const list = visible();
+          if (!list.length) return;
+          const d = list[focus];
+          if (e.key === "j") focus = Math.min(list.length - 1, focus + 1);
+          else if (e.key === "k") focus = Math.max(0, focus - 1);
+          else if (e.key === "a") setStatus(d, "ok");
+          else if (e.key === "x") setStatus(d, "rejected");
+          else return;
+          render();
+          const node = document.querySelector(".dialogue.is-focus");
+          if (node) node.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        });
+
+        $("export").addEventListener("click", () => {
+          const ids = dialogues.filter((d) => state[d.id] === "rejected").map((d) => `${d.id}  # ganzer Dialog`);
+          const lineIds = Object.keys(state)
+            .filter((k) => k.includes("#") && state[k] && state[k.split("#")[0]] !== "rejected")
+            .map((k) => {
+              const [id, n] = k.split("#");
+              const d = dialogues.find((x) => x.id === id);
+              const t = d && d.turns[Number(n)];
+              return `${k}  # ${t ? `${t.who}: ${t.text}` : ""}`;
+            });
+          const text = ["# rejected.txt – from tools/training-review.html", ...ids, ...lineIds].join("\n") + "\n";
+          const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+          Object.assign(document.createElement("a"), { href: url, download: "rejected.txt" }).click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        });
+
+        // Served over http (python3 -m http.server): load the file directly
+        fetch("../training/data/dialogues.jsonl", { cache: "no-store" })
+          .then((r) => (r.ok ? r.text() : Promise.reject()))
+          .then((t) => load(parse(t)))
+          .catch(() => {});
+      })();
+    </script>
+  </body>
+</html>
