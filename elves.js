@@ -1509,7 +1509,8 @@
       this.splats = [];
       this.frost = 0; // how white the screen is from snowballs (0–0.5)
       this.frostShown = -1;
-      this.mushrooms = []; // fly agarics on the ground (scenes.js); running elves trip over them
+      this.frameSkip = 1; // 2 = update and draw every other frame (slow devices)
+      this.mushrooms = []; // mushrooms on the ground (scenes.js); running elves trip over them
       this.autoScenes = true;
       this.activeStories = [];
       this.sayListeners = []; // functions(elf, text) called for everything said out loud
@@ -2656,11 +2657,17 @@
     }
 
     frame(now) {
-      const dt = Math.min(0.05, (now - this.last) / 1000 || 0);
-      this.last = now;
-      this.update(dt);
-      this.render();
       requestAnimationFrame((t) => this.frame(t));
+      // frameSkip 2 (set by the frame-rate watchdog in card.js): the village is drawn every
+      // other frame; it still moves in steps of at most 0.05 s, so hits and bowling stay exact
+      this.skipped = (this.skipped || 0) + 1;
+      if (this.skipped < this.frameSkip) return;
+      this.skipped = 0;
+      const steps = this.frameSkip;
+      const dt = Math.min(0.05 * steps, (now - this.last) / 1000 || 0) / steps;
+      this.last = now;
+      for (let i = 0; i < steps; i++) this.update(dt);
+      this.render();
     }
 
     /** Elves run in from both sides, then the village comes alive. */

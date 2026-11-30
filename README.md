@@ -48,7 +48,7 @@ About once a minute one of these starts, cast from the tags in `team.js`:
 
 Maged quotes memes now and then (holding his phone), André mushroom facts and Leonard lines from recent Steam games.
 
-Smaller things happen in between: birds, drones and shooting stars fly by (Toni's model sometimes boxes a drone, not always correctly), Toni's model sometimes "detects" Santa's sleigh, and André now and then finds a fly agaric in the snow, says "Oh, ein Pilz – den muss ich melden!" and photographs it. The mushroom slowly gets snowed in. Clicking the snowy floor plants a fly agaric
+Smaller things happen in between: birds, drones and shooting stars fly by (Toni's model sometimes boxes a drone, not always correctly), Toni's model sometimes "detects" Santa's sleigh, and André now and then finds a mushroom in the snow, says "Oh, ein Pilz – den muss ich melden!" and photographs it, naming the species with its Latin name ("Steinpilz, Boletus edulis. Gemeldet! ✅"), often with a fact about it. The 13 species are drawings from André's Pilzmap (`assets/images/mushrooms/`): the fly agaric turns up now and then, and only then someone says "Nicht essen!"; for the twelve edible ones someone reminds you to pick only what you know for sure. The mushroom slowly gets snowed in. Clicking the snowy floor plants a mushroom
 there (André usually comes to report it), and elves that run over a mushroom
 stumble.
 
@@ -85,6 +85,24 @@ the AI wrote gets a light yellow bubble. Each elf gets its own
 personality prompt from `team.js`. Answers are cut to two sentences, filtered,
 and replaced by a rule-based answer if anything goes wrong. Nothing leaves the
 device. The code is in `talk.js`.
+
+The model shares the graphics chip with the animation, so the card times every
+reply. If replies take longer than 3.5 seconds (a slow computer), the elves
+rest 1.5 times as long after each one before the next line of their own
+conversations (they still answer each other, just later), and conversations
+start half as often; questions from the visitor are always
+answered at once. The status line then says so, with a tip to switch to the
+small model if a bigger one is loaded.
+
+### Slow computers
+
+The card watches its own frame rate. If it stays under three quarters of the
+screen's rate (45 fps on a 60 Hz screen; a 30 Hz screen or iOS low-power mode
+counts as 30) for three seconds, it switches to lighter effects: first half the snow at normal
+resolution and no soft shadows or decorative loops (`body.is-lite`), then
+even less snow and the elves moving at half the frame rate. After 30 seconds
+at full speed it tries the richer level again (at most twice). The elves keep
+all their moves. `?quality=high` switches this off, e.g. to compare.
 
 ### Admin mode
 
@@ -186,6 +204,7 @@ assets/
   images/background.jpg, og-image.jpg
   images/faces/web/*.jpg   Optimised faces used by the card
   images/faces/*           Original photos (not loaded by the card)
+  images/mushrooms/*.svg   Mushroom drawings from André's Pilzmap
   audio/music.mp3
   logo/HCIUSE.svg
 ```

@@ -183,6 +183,7 @@ build() {
     assets/logo/HCIUSE.svg assets/audio/music.mp3
     assets/images/faces/face-crops.js
     assets/images/faces/web/*.jpg assets/images/faces/web/*/*.jpg
+    assets/images/mushrooms/*.svg
   )
   shopt -u nullglob
   local f

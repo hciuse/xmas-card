@@ -27,9 +27,9 @@
     return c;
   };
 
-  /** Keeps a canvas sized to the viewport at device pixel ratio (max 2). */
-  const fitCanvas = (canvas) => {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  /** Keeps a canvas sized to the viewport at device pixel ratio (max 2, or less in lite mode). */
+  const fitCanvas = (canvas, maxDpr = 2) => {
+    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
     const w = window.innerWidth;
     const h = window.innerHeight;
     canvas.width = Math.round(w * dpr);
@@ -58,6 +58,7 @@
     const particles = [];
     let catchers = () => [];
     let intensity = 1;
+    let quality = 1; // below 1: fewer flakes, canvases at 1× (the frame-rate watchdog in card.js)
     let wind = 0;
     let windTarget = 0;
     let windExtra = 0; // a storm on top of the pointer-driven wind
@@ -92,17 +93,17 @@
     });
 
     const populate = () => {
-      const target = Math.min(260, Math.round((area() / 7000) * intensity));
+      const target = Math.min(260, Math.round((area() / 7000) * intensity * quality));
       while (flakes.length < target) flakes.push(newFlake(true));
       flakes.length = target;
-      const bokehTarget = Math.min(14, Math.round(area() / 90000));
+      const bokehTarget = Math.min(14, Math.round((area() / 90000) * quality));
       while (bokeh.length < bokehTarget) bokeh.push(newBokeh(true));
       bokeh.length = bokehTarget;
     };
 
     const onResize = () => {
-      backView = fitCanvas(back);
-      frontView = fitCanvas(front);
+      backView = fitCanvas(back, quality < 1 ? 1 : 2);
+      frontView = fitCanvas(front, quality < 1 ? 1 : 2);
       populate();
       if (reducedMotion) drawStill();
     };
@@ -281,6 +282,13 @@
       populate();
     };
 
+    /** @param {number} value - 1 = full, 0.5 = half the flakes at 1× resolution … */
+    const setQuality = (value) => {
+      if (value === quality) return;
+      quality = value;
+      onResize();
+    };
+
     /** @param {number} value - extra wind in px/s (a storm), 0 = none */
     const setWind = (value) => {
       windExtra = value;
@@ -290,7 +298,7 @@
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     document.addEventListener("pointerleave", onPointerLeave);
 
-    return { start, burst, setCatchers, setIntensity, setWind };
+    return { start, burst, setCatchers, setIntensity, setWind, setQuality };
   };
 
   window.XmasSnow = { create };

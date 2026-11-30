@@ -125,7 +125,7 @@
           woken: "bist gerade aus einem Nickerchen aufgewacht",
           talk: "redest gerade mit dem Gast der Karte",
           scene: (x) => `machst gerade mit bei: ${x}`,
-          mushroom: "hast gerade einen Fliegenpilz im Schnee gefunden",
+          mushroom: "hast gerade einen Pilz im Schnee gefunden und gemeldet",
           drowning: "steckst im Hochwasser fest und wartest auf Rettung",
           dizzy: "bist gerade durch die Luft geflogen und noch schwindelig",
           snowball: "hast gerade eine Schneeballschlacht",
@@ -202,7 +202,7 @@
           woken: "just woke up from a nap",
           talk: "are talking to the card's guest",
           scene: (x) => `are taking part in: ${x}`,
-          mushroom: "just found a fly agaric in the snow",
+          mushroom: "just found a mushroom in the snow and reported it",
           drowning: "are stuck in the flood water waiting to be rescued",
           dizzy: "just flew through the air and are still dizzy",
           snowball: "are in a snowball fight",
@@ -509,6 +509,7 @@
       expectedOutputs: [{ type: "text", languages: [lang] }],
     });
 
+    const HISTORY = 4; // messages per elf kept for the next request (each one is read again)
     const systemPrompt = (elf) => {
       const parts = [about.intro(elf.name)];
       if (elf.facts.pitch) parts.push(about.pitch(elf.facts.pitch[0]));
@@ -516,7 +517,7 @@
       elf.tags.forEach((t) => about.tags[t] && parts.push(about.tags[t]));
       parts.push(recipient ? about.partner(recipient) : about.partnerUnknown);
       const examples = [...(elf.persona.musing || []), ...(elf.persona.tap || [])].slice(0, 6);
-      if (examples.length) parts.push(about.examples(examples.slice(0, 3).map((e) => `„${e}“`).join(" ")));
+      if (examples.length) parts.push(about.examples(examples.slice(0, 2).map((e) => `„${e}“`).join(" ")));
       parts.push(about.rules);
       parts.push(about.context.rule);
       return parts.join("\n");
@@ -595,7 +596,8 @@
           if (adapter) {
             ai.f16 = adapter.features.has("shader-f16");
             const roomy = adapter.limits.maxStorageBufferBindingSize >= 2 ** 30;
-            WEBLLM_SIZES.filter((size) => roomy || !size.big).forEach((size) => choices.push({ key: size.key, kind: "webllm", size }));
+            // the large model only with half-precision shaders (without them it needs even more memory)
+            WEBLLM_SIZES.filter((size) => (roomy && ai.f16) || !size.big).forEach((size) => choices.push({ key: size.key, kind: "webllm", size }));
           }
         }
       } catch {
@@ -634,6 +636,11 @@
     /** Frees the model (graphics memory and all), e.g. before switching to another size. */
     const unloadAI = async () => {
       const { engine, worker } = ai;
+      // A request still running dies with the worker and may never settle: start a fresh
+      // queue, so it can't hold up the next model (its late bookkeeping is ignored)
+      pace.gen += 1;
+      pace.pending = 0;
+      aiChain = Promise.resolve();
       ai.engine = null;
       ai.worker = null;
       ai.sessions.forEach((session) => session.destroy());
@@ -650,6 +657,7 @@
     const aiReply = async (elf, text, context = "") => {
       // The moment goes with the message (not into the system prompt or the history)
       const content = context ? `[${about.context.label}: ${context}]\n${text}` : text;
+      pace.inChars = Math.round(pace.inChars * 0.7 + (systemPrompt(elf).length + content.length) * 0.3);
       let out;
       if (ai.kind === "builtin") {
         let session = ai.sessions.get(elf.name);
@@ -669,7 +677,7 @@
           temperature: 0.7,
         });
         out = res.choices[0].message.content;
-        ai.histories.set(elf.name, [...history, { role: "user", content: text }, { role: "assistant", content: out }].slice(-6));
+        ai.histories.set(elf.name, [...history, { role: "user", content: text }, { role: "assistant", content: out }].slice(-HISTORY));
       }
       const clean = tidy(out, elf.name);
       if (!clean || BLOCKED.test(clean)) return null;
@@ -678,10 +686,51 @@
       return clean;
     };
 
+    // ---- Pacing: on a slow device the model must leave the graphics chip some room -------
+    // The model and the animation share the GPU. Each request is timed; once replies take
+    // longer than SLOW_MS, the elves' own AI chatter waits REST × the reply time after each
+    // request (the GPU then works at most ~40 % of the time) and conversations start half
+    // as often. Answers to the visitor never wait.
+    const SLOW_MS = 3500;
+    const REST = 1.5;
+    const pace = { requests: 0, busyMs: 0, avgMs: 0, lastEnd: -1e9, pending: 0, inChars: 0, gen: 0 };
+    const slowAI = () => pace.requests >= 2 && pace.avgMs > SLOW_MS;
+    /** Once per model: says so in the AI status line (a bigger model gets the tip to switch). */
+    const onSlowAI = () => {
+      if (aiButton.disabled) return; // switching models: that status line matters more
+      const big = loaded && (loaded.key === "medium" || loaded.key === "large");
+      status.textContent = big ? ui.aiSlowBig : ui.aiSlow;
+    };
+    /** Seconds the model should still rest before more elf chatter (0 on a fast device). */
+    const restLeft = () => (slowAI() ? Math.max(0, pace.avgMs * REST - (performance.now() - pace.lastEnd)) / 1000 : 0);
+    /** May the elves start a new AI conversation now? (nothing queued, and rested) */
+    const aiRested = () => pace.pending === 0 && restLeft() === 0;
+
     // One model, one request at a time: everything that asks the AI queues up here
     let aiChain = Promise.resolve();
     const queueAI = (fn) => {
-      const run = aiChain.then(fn, fn);
+      pace.pending += 1;
+      const gen = pace.gen;
+      const timed = async () => {
+        const t = performance.now();
+        try {
+          return await fn();
+        } finally {
+          if (gen === pace.gen) count(performance.now() - t);
+        }
+      };
+      const count = (ms) => {
+        pace.requests += 1;
+        pace.busyMs += ms;
+        pace.avgMs = pace.requests === 1 ? ms : pace.avgMs * 0.7 + ms * 0.3;
+        pace.lastEnd = performance.now();
+        pace.pending -= 1;
+        if (slowAI() && !pace.told) {
+          pace.told = true;
+          onSlowAI();
+        }
+      };
+      const run = aiChain.then(timed, timed);
       aiChain = run.catch(() => {});
       return run;
     };
@@ -728,13 +777,14 @@
       e.visible && !e.dragging && !e.airborne && !e.sleeping && !e.protected && (e.available || e.task === "overhear");
 
     const overhear = (speaker, text) => {
-      if (!ai.ready || busy || overhearing) return;
+      if (!ai.ready || busy || overhearing || pace.pending > 0) return;
       if (speaker.responding || aiLines.has(text) || text === ui.thinking) return;
       const thread = threads.get(text);
       const depth = thread ? thread.depth : 0;
       if (!thread) {
         if (text.replace(/[^\p{L}]/gu, "").length < 8) return; // emoji and "Hey!" don't start a talk
-        if (world.time - startedAt < aiTalk.pause || !chance(aiTalk.start)) return;
+        if (!aiRested()) return; // a slow model rests between conversations
+        if (world.time - startedAt < aiTalk.pause * (slowAI() ? 2 : 1) || !chance(aiTalk.start)) return;
       } else if (depth >= aiTalk.maxDepth || !chance(CONTINUE_CHANCE(depth))) {
         return;
       }
@@ -752,7 +802,19 @@
         ? about.conversation(lines.slice(-4).map((l) => ({ name: l.elf.name, text: l.text })), near.name)
         : about.overheard(speaker.name, text);
       // a short pause, so the last line can be read before the next one appears
-      const ask = () =>
+      const ask = () => {
+        if (!ai.ready) {
+          overhearing = false;
+          return;
+        }
+        // something else got the model in the meantime: wait for it (and the rest) first
+        if (pace.pending > 0 || restLeft() > 0) {
+          after(Math.max(0.5, restLeft()), ask);
+          return;
+        }
+        send();
+      };
+      const send = () =>
         withTimeout(
           queueAI(() => aiReply(near, prompt, situation(near))),
           20000
@@ -773,11 +835,12 @@
               near.say(line, 4); // busy with something light: just say it
             }
           })
-          .catch(() => {})
-          .finally(() => {
+          // (not in a finally: the reply may already have started the next round of this talk)
+          .catch(() => {
             overhearing = false;
           });
-      if (thread) after(1.6, ask);
+      // an answer in a running conversation waits while a slow model rests (it isn't dropped)
+      if (thread) after(Math.max(1.6, restLeft()), ask);
       else ask();
     };
 
@@ -792,7 +855,7 @@
       return topicDeck.pop();
     };
     const raiseTopic = () => {
-      if (!ai.ready || busy || overhearing || !(chat.aiTopics || []).length) return;
+      if (!ai.ready || busy || overhearing || !aiRested() || !(chat.aiTopics || []).length) return;
       // own pause (ordinary talks start often), but not right on top of another conversation
       if (world.time - topicAt < TOPIC_PAUSE || world.time - startedAt < 8 || !chance(aiTalk.topic)) return;
       const reach = 260 * world.baseScale;
@@ -1099,6 +1162,7 @@
         });
         ai.ready = true;
         loaded = next;
+        Object.assign(pace, { requests: 0, busyMs: 0, avgMs: 0, told: false });
         world.sayListeners.push(overhear); // from now on, elves sometimes answer each other via the AI
         startTopics();
         status.textContent = ui.aiReady;
@@ -1123,6 +1187,8 @@
       situation,
       /** How often AI elves talk to each other (edited live by the admin panel). */
       aiTalk,
+      /** How hard the model works on this device (requests, time per reply, slow or not). */
+      aiStats: () => ({ requests: pace.requests, busyMs: Math.round(pace.busyMs), avgMs: Math.round(pace.avgMs), avgInChars: pace.inChars, slow: slowAI() }),
       /** Shows the chat button (after the card has been opened). */
       async show() {
         root.hidden = false;

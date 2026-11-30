@@ -45,8 +45,9 @@
  *   usb         an elf finds a USB stick and wants to see what's on it; the `security`
  *               elf stops it (shared usbFind, usbLabel, usbSorry, usbOops; usbStop,
  *               usbExplain, usbAway)
- *   mushroom    an elf with `mushroom` lines finds a fly agaric in the snow and
- *               photographs it (mushroom, mushroomPhoto; shared mushroomWarn)
+ *   mushroom    an elf with `mushroom` lines finds a mushroom in the snow (one of
+ *               MUSHROOMS) and photographs it (mushroom, mushroomPhoto with {name}
+ *               and {latin}; shared mushroomWarn for the fly agaric, mushroomSafe)
  */
 (() => {
   const { wait, waitUntil, walkTo, hop, stepToward, lookAround, rand, pick, clamp, chance, shuffle, ELF_W, ELF_H } =
@@ -1376,17 +1377,43 @@
   };
 
   // ---- A mushroom under the snow ---------------------------------------------------
+  // Drawings from André's Pilzmap (assets/images/mushrooms/, 64×64 viewBox). `top` and
+  // `cap` (width) are the cap's top edge and width in that viewBox, for the snow on it.
+  // Only the fly agaric is poisonous; the others are edible – if you know them for sure.
+  const MUSHROOMS = [
+    { file: "amanita-muscaria.svg", latin: "Amanita muscaria", de: "Fliegenpilz", en: "Fly agaric", poisonous: true, top: 14.7, cap: 42 },
+    { file: "steinpilz.svg", latin: "Boletus edulis", de: "Steinpilz", en: "Porcini", top: 11.8, cap: 43, fact: { de: "Der König der Speisepilze! 👑", en: "The king of edible mushrooms! 👑" } },
+    { file: "marone.svg", latin: "Imleria badia", de: "Maronenröhrling", en: "Bay bolete", top: 12.1, cap: 39, fact: { de: "Drück mal drauf – die Poren werden blau! 💙", en: "Press it – the pores turn blue! 💙" } },
+    { file: "pfifferling.svg", latin: "Cantharellus cibarius", de: "Pfifferling", en: "Chanterelle", top: 24, cap: 44, fact: { de: "Riecht ein bisschen nach Aprikose! 🍑", en: "Smells a little like apricot! 🍑" } },
+    { file: "semmelstoppelpilz.svg", latin: "Hydnum repandum", de: "Semmelstoppelpilz", en: "Hedgehog mushroom", top: 30.5, cap: 40, fact: { de: "Stacheln statt Lamellen – wie ein Igel! 🦔", en: "Spines instead of gills – like a hedgehog! 🦔" } },
+    { file: "reizker.svg", latin: "Lactarius deliciosus", de: "Edel-Reizker", en: "Saffron milk cap", top: 28.8, cap: 43, fact: { de: "Seine Milch ist karottenorange! 🥕", en: "Its milk is carrot orange! 🥕" } },
+    { file: "fichtenreizker.svg", latin: "Lactarius deterrimus", de: "Fichten-Reizker", en: "False saffron milk cap", top: 29.8, cap: 41, fact: { de: "Wächst immer unter Fichten! 🌲", en: "Always grows under spruces! 🌲" } },
+    { file: "krauseglucke.svg", latin: "Sparassis crispa", de: "Krause Glucke", en: "Cauliflower fungus", top: 8.5, cap: 32, fact: { de: "Sieht aus wie ein Badeschwamm! 🧽", en: "Looks like a bath sponge! 🧽" } },
+    { file: "flockenhexe.svg", latin: "Neoboletus erythropus", de: "Flocken-Hexenröhrling", en: "Scarletina bolete", top: 12.1, cap: 39, fact: { de: "Anschneiden – sofort tiefblau! 💙", en: "Cut it – it turns deep blue at once! 💙" } },
+    { file: "schwefelporling.svg", latin: "Laetiporus sulphureus", de: "Schwefelporling", en: "Chicken of the woods", top: 11.4, cap: 48, fact: { de: "Im Schnee? Der wächst doch an Bäumen! 🌳", en: "In the snow? It grows on trees! 🌳" } },
+    { file: "riesenbovist.svg", latin: "Calvatia gigantea", de: "Riesenbovist", en: "Giant puffball", top: 14.9, cap: 40, fact: { de: "Der kann so groß wie ein Fußball werden! ⚽", en: "It can grow as big as a football! ⚽" } },
+    { file: "parasol.svg", latin: "Macrolepiota procera", de: "Parasol", en: "Parasol mushroom", top: 9.7, cap: 50, fact: { de: "Der größte Schirm im Wald! ☂️", en: "The biggest umbrella in the forest! ☂️" } },
+    { file: "schopftintling.svg", latin: "Coprinus comatus", de: "Schopftintling", en: "Shaggy ink cap", top: 15.7, cap: 20, fact: { de: "Später zerfließt er zu Tinte! 🖋️", en: "Later it melts into ink! 🖋️" } },
+  ];
+  const MUSHROOM_PX = 36; // drawn size of the 64×64 drawing (before the row's scale)
+  /** The fly agaric now and then (it is the classic), otherwise one of the edible ones. */
+  const pickMushroom = () => (chance(0.3) ? MUSHROOMS[0] : pick(MUSHROOMS.slice(1)));
+
   /**
-   * A small fly agaric that pops out of the snow. Falling flakes land on its
+   * A small mushroom that pops out of the snow. Falling flakes land on its
    * cap and the snow around its stem rises, until it is snowed in and sinks.
    */
-  const sprout = (w, x, depth) => {
+  const sprout = (w, x, depth, kind = pickMushroom()) => {
     const s = w.baseScale * (1 - depth * 0.2) * 1.4;
     const ground = w.groundY(depth);
+    const capY = ((62 - kind.top) / 64) * MUSHROOM_PX; // height of the cap above the ground
+    const capW = (kind.cap / 64) * MUSHROOM_PX;
     const el = document.createElement("div");
     el.className = "mushroom";
     el.setAttribute("aria-hidden", "true");
-    el.innerHTML = '<span class="mushroom__inner"><span class="mushroom__stem"></span><span class="mushroom__cap"></span></span>';
+    el.style.setProperty("--cap-y", `${capY.toFixed(1)}px`);
+    el.style.setProperty("--cap-w", `${capW.toFixed(1)}px`);
+    el.innerHTML = `<span class="mushroom__inner"><img class="mushroom__img" alt="" draggable="false" src="assets/images/mushrooms/${kind.file}" /><span class="mushroom__cap"></span></span>`;
     el.style.transform = `translate3d(${(x - 15).toFixed(1)}px, ${(ground - 30).toFixed(1)}px, 0) scale(${s.toFixed(3)})`;
     el.style.zIndex = String(9 + Math.round((1 - depth) * 10));
     w.container.appendChild(el);
@@ -1395,7 +1422,7 @@
     let shown = -1;
     let age = 0;
     let gone = false;
-    const mushroom = { x, depth, top: ground - 30 * s, el, gone: false };
+    const mushroom = { x, depth, kind, top: ground - capY * s, el, gone: false };
     w.mushrooms.push(mushroom); // obstacles: running elves stumble over them
     const hide = () => {
       if (gone) return;
@@ -1416,9 +1443,9 @@
       gone || age < 1.2
         ? null
         : {
-            x1: x - 15 * s,
-            x2: x + 15 * s,
-            y: ground - (27 + snow * 8) * s,
+            x1: x - (capW / 2) * s,
+            x2: x + (capW / 2) * s,
+            y: ground - (capY + snow * 8) * s,
             onCatch: (r) => {
               snow = Math.min(1, snow + r * 0.012);
             },
@@ -1487,10 +1514,18 @@
     yield* wait(0.9);
     photoFlash(w, spot, mushroom.top + 10 * elf.scale);
     yield* wait(0.5);
-    elf.say(elf.own("mushroomPhoto"), 2.8);
-    const warner = nearestTo(w.elves.filter((e) => e !== elf && e.visible && !e.sleeping && !e.dragging), spot)[0];
-    if (warner && chance(0.5)) w.later(1.6, () => remark(warner, w.sharedLine("mushroomWarn"), 2.4));
+    const kind = mushroom.kind;
+    elf.say(elf.own("mushroomPhoto", { name: kind[w.lang] || kind.de, latin: kind.latin }), 2.8);
     yield* wait(1.6);
+    const fact = kind.fact && (kind.fact[w.lang] || kind.fact.de);
+    if (fact && chance(0.6)) {
+      elf.say(fact, 2.6);
+      yield* wait(1.4);
+    }
+    // Poisonous: "don't eat it!" – edible: only pick what you know for sure
+    const warner = nearestTo(w.elves.filter((e) => e !== elf && e.visible && !e.sleeping && !e.dragging), spot)[0];
+    if (warner && chance(kind.poisonous ? 0.6 : 0.35)) remark(warner, w.sharedLine(kind.poisonous ? "mushroomWarn" : "mushroomSafe"), 2.4);
+    yield* wait(0.4);
     elf.hold(null);
   }
 
@@ -1864,7 +1899,7 @@
     actions: { birds, drone, star },
 
     hooks: {
-      /** Clicking the snowy floor plants a fly agaric there. */
+      /** Clicking the snowy floor plants a mushroom there. */
       floorClick(w, x, depth) {
         if (w.inWater(x)) return;
         const row = Math.round(depth * 3) / 3; // snap to the nearest row of elves

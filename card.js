@@ -211,7 +211,7 @@
         muse: "Persönlicher Satz",
         quote: "Zitat (Meme, Pilzfakt, Game)",
         sneeze: "Niesen → Masken",
-        mushroom: "Fliegenpilz",
+        mushroom: "Pilzfund",
         streusel: "Streuselbrötchen",
         bake: "Kekse backen",
         sar: "SAR-Suche (KI)",
@@ -255,7 +255,7 @@
         muse: "Personal line",
         quote: "Quote (meme, mushroom fact, game)",
         sneeze: "Sneeze → masks",
-        mushroom: "Fly agaric",
+        mushroom: "Mushroom find",
         streusel: "Streuselbrötchen",
         bake: "Bake cookies",
         sar: "SAR search (AI)",
@@ -410,6 +410,7 @@
       $("cardTitle").setAttribute("tabindex", "-1");
       $("cardTitle").focus({ preventScroll: true });
       world.start();
+      watchFrames();
       if (talk) talk.show();
     }, delay);
     setTimeout(() => {
@@ -418,6 +419,78 @@
   };
 
   envelope.addEventListener("click", openCard);
+
+  // ---- Frame-rate watchdog: lighter effects when the device can't keep up ----------------
+  // Level 0 = everything; 1 = half the snow at 1× resolution, no soft shadows or decorative
+  // loops (body.is-lite); 2 = even less snow and the village moves at half the frame rate.
+  // Steps down after 3 s under 75 % of the screen's rate (45 fps at 60 Hz), back up after 30 s
+  // at full speed (at most twice, so it doesn't flip-flop). The screen's rate comes from the
+  // quickest frames seen, so a 30 Hz screen or iOS low-power mode isn't taken for a slow
+  // device (a slow one still gets some frames on time). ?quality=high keeps everything.
+  const QUALITY = [
+    { snow: 1, frameSkip: 1 },
+    { snow: 0.5, frameSkip: 1 },
+    { snow: 0.3, frameSkip: 2 },
+  ];
+  let qualityLevel = 0;
+  const setQuality = (level) => {
+    qualityLevel = level;
+    document.body.dataset.quality = String(level);
+    document.body.classList.toggle("is-lite", level > 0);
+    snow.setQuality(QUALITY[level].snow);
+    world.frameSkip = QUALITY[level].frameSkip;
+  };
+  const watchFrames = () => {
+    if (reducedMotion || params.get("quality") === "high") return;
+    let last = performance.now();
+    let from = last;
+    let frames = 0;
+    let gaps = [];
+    let quickest = Infinity; // ms between frames when the device keeps up (learnt below)
+    let slowFor = 0;
+    let fastFor = 0;
+    let settle = 0;
+    let ups = 0;
+    const tick = (now) => {
+      requestAnimationFrame(tick);
+      const gap = now - last;
+      last = now;
+      if (document.hidden || gap > 250) {
+        // a hidden tab or a hiccup (a big image decoding) says nothing about the device
+        from = now;
+        frames = 0;
+        gaps = [];
+        return;
+      }
+      frames += 1;
+      gaps.push(gap);
+      if (now - from < 1000) return;
+      const fps = (frames * 1000) / (now - from);
+      gaps.sort((a, b) => a - b);
+      quickest = Math.min(quickest, gaps[Math.floor(gaps.length * 0.1)]);
+      const target = Math.min(60, 1000 / Math.max(6, quickest)); // the screen's rate, up to 60
+      from = now;
+      frames = 0;
+      gaps = [];
+      if (settle > 0) {
+        settle -= 1; // give a change a few seconds before judging it
+        return;
+      }
+      slowFor = fps < target * 0.75 ? slowFor + 1 : 0;
+      fastFor = fps > target * 0.95 ? fastFor + 1 : 0;
+      if (slowFor >= 3 && qualityLevel < QUALITY.length - 1) {
+        setQuality(qualityLevel + 1);
+        slowFor = 0;
+        settle = 3;
+      } else if (fastFor >= 30 && qualityLevel > 0 && ups < 2) {
+        ups += 1;
+        setQuality(qualityLevel - 1);
+        fastFor = 0;
+        settle = 3;
+      }
+    };
+    requestAnimationFrame(tick);
+  };
 
   // ---- Go --------------------------------------------------------------------------------
   applyText();
