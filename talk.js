@@ -9,7 +9,8 @@
  * the device; whenever the AI fails or says something unsuitable, the rules
  * answer instead.
  *
- * Exposes window.XmasTalk.create(options).
+ * Exposes window.XmasTalk.create(options), plus the prompt texts and clean-up
+ * (ABOUT, promptFor, tidy, echoes, BLOCKED) for tools/model-bakeoff.html.
  */
 (() => {
   const { wait, walkTo, hop, pick, rand, chance, shuffle, ELF_H } = window.XmasElves.kit;
@@ -25,6 +26,8 @@
     { key: "medium", model: "Qwen2.5-3B-Instruct" },
     { key: "large", model: "Qwen2.5-7B-Instruct", big: true },
   ];
+  /** Storage buffers per shader stage that WebLLM's runtime requests (fails below, e.g. Firefox: 9). */
+  const WEBLLM_MIN_BUFFERS = 10;
   const webllmModel = (size, f16) => `${size.model}-${f16 ? "q4f16_1" : "q4f32_1"}-MLC`;
 
   /** Words that end the conversation politely (input) or discard an AI answer (output). */
@@ -53,13 +56,69 @@
     return label === normalise(name).trim() ? text.slice(m[0].length) : text;
   };
 
+  /**
+   * Keeps only the elf's own turn when the model writes a little script ("Klar! Maged: Ich auch."):
+   * text before the first label of a known speaker, else the elf's own labelled turn, else "".
+   * @param {string} text
+   * @param {string} name - The elf who speaks
+   * @param {string[]} names - Everyone who could be labelled (team, visitor)
+   * @returns {string}
+   */
+  const ownTurn = (text, name, names) => {
+    const known = new Set(names.map((n) => normalise(n).trim()).filter(Boolean));
+    if (!known.size) return text;
+    const label = /(^|\n|[.!?…“”"»]\s*)\s*((?:elfe?\s+)?[^\s:：.!?…“”"„]{2,20})\s*(?:\([^)]*\))?\s*[:：]\s*/giu;
+    const turns = [];
+    let lead = text;
+    for (const m of text.matchAll(label)) {
+      const who = normalise(m[2]).replace(/^elfe?\s+/, "").trim();
+      if (!known.has(who)) continue;
+      const at = m.index + m[1].length;
+      if (!turns.length) lead = text.slice(0, at);
+      else turns[turns.length - 1].text = text.slice(turns[turns.length - 1].from, at);
+      turns.push({ who, from: m.index + m[0].length, text: text.slice(m.index + m[0].length) });
+    }
+    if (!turns.length || lead.replace(/[\s"„“”'»«]+/g, "")) return turns.length ? lead : text;
+    const own = turns.find((t) => t.who === normalise(name).trim());
+    return own ? own.text : "";
+  };
+
+  /**
+   * Does an AI answer only repeat something just said? Compares it with the quoted lines in
+   * each source (or the whole source if it quotes nothing): an echo if most of its words
+   * (60 %, words of three letters or more) come from one line, or it is a long part of one.
+   * @param {string} reply
+   * @param {string[]} sources - The prompt, the lines on screen
+   * @returns {boolean}
+   */
+  const echoes = (reply, sources) => {
+    const bare = (s) => normalise(s).replace(/[^a-z0-9ß]+/g, " ").trim();
+    const words = (s) => bare(s).split(" ").filter((w) => w.length >= 3);
+    const said = bare(reply);
+    const mine = words(reply);
+    const lines = sources.flatMap((s) => {
+      const quoted = [...String(s).matchAll(/[„“"]([^„“”"]{2,})[“”"]/g)].map((m) => m[1]);
+      return quoted.length ? quoted : [String(s)];
+    });
+    return lines.some((line) => {
+      const theirs = new Set(words(line));
+      const shared = mine.filter((w) => theirs.has(w)).length;
+      const same = String(reply).replace(/\s+/g, "") === String(line).replace(/\s+/g, ""); // short lines, emoji
+      return same || (said.length >= 8 && bare(line).includes(said)) || (mine.length > 0 && shared / mine.length >= 0.6);
+    });
+  };
+
   /** Keeps an AI answer bubble-sized: one sentence (two if both are short), at most ~110 characters. */
-  const tidy = (raw, name = "") => {
-    let t = dropOwnName(
-      String(raw || "")
-        .replace(/<think>[\s\S]*?<\/think>/gi, "")
-        .replace(/\*+/g, ""),
-      name
+  const tidy = (raw, name = "", names = []) => {
+    let t = ownTurn(
+      dropOwnName(
+        String(raw || "")
+          .replace(/<think>[\s\S]*?<\/think>/gi, "")
+          .replace(/\*+/g, ""),
+        name
+      ),
+      name,
+      [name, ...names]
     )
       .replace(/^[\s"„“'»«]+|[\s"“”'»«]+$/g, "")
       .replace(/\s+/g, " ")
@@ -89,7 +148,7 @@
       followUp: (r, text, name, answer) =>
         `${r || "Die Person"} hat geschrieben: „${text}“ ${name} hat geantwortet: „${answer}“ Reagiere darauf in einem kurzen Satz (höchstens 12 Wörter), aus deiner Sicht.`,
       rules:
-        "Regeln: Antworte immer auf Deutsch, herzlich und witzig, in einem kurzen Satz (höchstens 15 Wörter) und mit höchstens einem Emoji. Erfinde nichts über dein Gegenüber oder andere echte Menschen. Keine Politik, Religion, Medizin- oder Rechtsratschläge, nichts Gemeines oder Anzügliches. Lenke unpassende Fragen freundlich auf Weihnachten um. Du bist ein Elf, kein Mensch.",
+        "Regeln: Antworte immer auf Deutsch, herzlich und witzig, in einem kurzen Satz (höchstens 15 Wörter) und mit höchstens einem Emoji. Schreib nur deinen eigenen Satz, ohne Namen davor und nie Sätze für andere. Wiederhole nie, was andere gesagt haben; sag etwas Eigenes. Erfinde nichts über dein Gegenüber oder andere echte Menschen. Keine Politik, Religion, Medizin- oder Rechtsratschläge, nichts Gemeines oder Anzügliches. Lenke unpassende Fragen freundlich auf Weihnachten um. Du bist ein Elf, kein Mensch.",
       context: {
         label: "Gerade auf der Karte",
         rule: "Vor der Nachricht steht in eckigen Klammern, was gerade auf der Karte passiert. Greif es auf, wenn es passt, aber zitiere es nicht und erfinde nichts dazu.",
@@ -166,7 +225,7 @@
       followUp: (r, text, name, answer) =>
         `${r || "The person"} wrote: “${text}” ${name} answered: “${answer}” React to that in one short sentence (at most 12 words), from your point of view.`,
       rules:
-        "Rules: Always answer in English, warm and funny, in one short sentence (at most 15 words) with at most one emoji. Don't make up anything about the person you're talking to or other real people. No politics, religion, medical or legal advice, nothing mean or suggestive. Steer unsuitable questions kindly back to Christmas. You are an elf, not a human.",
+        "Rules: Always answer in English, warm and funny, in one short sentence (at most 15 words) with at most one emoji. Write only your own line, with no name in front and never lines for others. Never repeat what others said; say something of your own. Don't make up anything about the person you're talking to or other real people. No politics, religion, medical or legal advice, nothing mean or suggestive. Steer unsuitable questions kindly back to Christmas. You are an elf, not a human.",
       context: {
         label: "Right now on the card",
         rule: "Before the message, square brackets say what is happening on the card right now. Use it when it fits, but don't quote it and don't add made-up details.",
@@ -226,6 +285,27 @@
         flood: "You work on floods and disaster management.",
       },
     },
+  };
+
+  /**
+   * The system prompt for one elf: who it is, its research, its roles, who it talks to,
+   * two example lines and the rules.
+   * @param {Object} about - ABOUT[lang]
+   * @param {{name: string, facts: Object, tags: Iterable<string>, persona: Object}} elf
+   * @param {string} recipient - Name from the link, or ""
+   * @returns {string}
+   */
+  const promptFor = (about, elf, recipient) => {
+    const parts = [about.intro(elf.name)];
+    if (elf.facts.pitch) parts.push(about.pitch(elf.facts.pitch[0]));
+    if (elf.facts.topic) parts.push(about.topics(elf.facts.topic.join(", ")));
+    elf.tags.forEach((t) => about.tags[t] && parts.push(about.tags[t]));
+    parts.push(recipient ? about.partner(recipient) : about.partnerUnknown);
+    const examples = [...(elf.persona.musing || []), ...(elf.persona.tap || [])].slice(0, 6);
+    if (examples.length) parts.push(about.examples(examples.slice(0, 2).map((e) => `„${e}“`).join(" ")));
+    parts.push(about.rules);
+    parts.push(about.context.rule);
+    return parts.join("\n");
   };
 
   /**
@@ -510,18 +590,7 @@
     });
 
     const HISTORY = 4; // messages per elf kept for the next request (each one is read again)
-    const systemPrompt = (elf) => {
-      const parts = [about.intro(elf.name)];
-      if (elf.facts.pitch) parts.push(about.pitch(elf.facts.pitch[0]));
-      if (elf.facts.topic) parts.push(about.topics(elf.facts.topic.join(", ")));
-      elf.tags.forEach((t) => about.tags[t] && parts.push(about.tags[t]));
-      parts.push(recipient ? about.partner(recipient) : about.partnerUnknown);
-      const examples = [...(elf.persona.musing || []), ...(elf.persona.tap || [])].slice(0, 6);
-      if (examples.length) parts.push(about.examples(examples.slice(0, 2).map((e) => `„${e}“`).join(" ")));
-      parts.push(about.rules);
-      parts.push(about.context.rule);
-      return parts.join("\n");
-    };
+    const systemPrompt = (elf) => promptFor(about, elf, recipient);
 
     /**
      * A short description of the moment (≈300 characters): what the elf was
@@ -593,7 +662,8 @@
         const saveData = navigator.connection && navigator.connection.saveData;
         if (navigator.gpu && !saveData && world.width >= 600) {
           const adapter = await navigator.gpu.requestAdapter();
-          if (adapter) {
+          // WebLLM's runtime asks for 10 storage buffers per shader stage; Firefox offers 9
+          if (adapter && adapter.limits.maxStorageBuffersPerShaderStage >= WEBLLM_MIN_BUFFERS) {
             ai.f16 = adapter.features.has("shader-f16");
             const roomy = adapter.limits.maxStorageBufferBindingSize >= 2 ** 30;
             // the large model only with half-precision shaders (without them it needs even more memory)
@@ -677,10 +747,18 @@
           temperature: 0.7,
         });
         out = res.choices[0].message.content;
-        ai.histories.set(elf.name, [...history, { role: "user", content: text }, { role: "assistant", content: out }].slice(-HISTORY));
       }
-      const clean = tidy(out, elf.name);
+      // Everyone the model might write lines for: the other elves and the visitor
+      const clean = tidy(out, elf.name, [...world.elves.map((e) => e.name), recipient]);
+      if (ai.kind !== "builtin") {
+        // Only the elf's own cleaned line goes into the history, so the model doesn't learn to write scripts
+        const history = ai.histories.get(elf.name) || [];
+        const turn = clean ? [{ role: "user", content: text }, { role: "assistant", content: clean }] : [];
+        ai.histories.set(elf.name, [...history, ...turn].slice(-HISTORY));
+      }
       if (!clean || BLOCKED.test(clean)) return null;
+      // An elf that only parrots a line it was given (message, recent lines) or one on screen says nothing instead
+      if (echoes(clean, [content, ...world.bubbles.map((b) => b.el.textContent)])) return null;
       aiMade.add(clean); // its bubble gets the yellow AI shade
       if (aiMade.size > 200) aiMade.delete(aiMade.values().next().value);
       return clean;
@@ -1174,7 +1252,9 @@
           const agree = world.elves.find((e) => e !== warner && e.visible && e.own("aiWarningAgree"));
           if (agree) chimeIn(agree, agree.own("aiWarningAgree"), "talk", warner ? 3.6 : 0.4);
         }
-      } catch {
+      } catch (err) {
+        // The visitor gets the friendly line; the console says why (WebGPU, memory, download …)
+        console.warn(`Xmas card: the AI (${next.key}) did not start:`, err && err.message ? err.message : err);
         await unloadAI();
         status.textContent = ui.aiFailed;
       }
@@ -1204,5 +1284,6 @@
     };
   };
 
-  window.XmasTalk = { create };
+  // The prompt pieces and clean-up are shared with tools/model-bakeoff.html
+  window.XmasTalk = { create, ABOUT, promptFor, tidy, echoes, BLOCKED, WEBLLM_URL };
 })();

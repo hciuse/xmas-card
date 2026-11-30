@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Antworten des Teams</title>
+    <style>
+      :root {
+        --navy: #0b3442;
+        --orange: #e3600f;
+        --red: #a3122f;
+        --green: #2f7a4b;
+        --paper: #fffdf8;
+        --line: #e4dccd;
+        --muted: #5b6d77;
+        --bg: #eef3f5;
+        --gap: #fbe9e4;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        min-height: 100vh;
+        padding: 20px 16px 60px;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        color: var(--navy);
+        background: var(--bg);
+      }
+
+      header,
+      main > section {
+        max-width: 1100px;
+        margin: 0 auto 20px;
+      }
+
+      h1,
+      h2 {
+        font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+        color: var(--red);
+      }
+
+      h1 {
+        font-size: 1.8rem;
+      }
+
+      h2 {
+        margin-bottom: 10px;
+        font-size: 1.3rem;
+      }
+
+      header p,
+      .hint {
+        margin-top: 4px;
+        max-width: 75ch;
+        line-height: 1.5;
+        color: var(--muted);
+      }
+
+      code {
+        font-size: 0.9em;
+      }
+
+      .panel {
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--paper);
+      }
+
+      /* Overview matrix */
+      .matrix-wrap {
+        overflow-x: auto;
+      }
+
+      .matrix {
+        border-collapse: collapse;
+        font-size: 0.85rem;
+      }
+
+      .matrix th,
+      .matrix td {
+        padding: 5px 7px;
+        border-bottom: 1px solid var(--line);
+        text-align: center;
+        white-space: nowrap;
+      }
+
+      .matrix thead th {
+        font-weight: 600;
+        color: var(--muted);
+      }
+
+      .matrix thead th button {
+        border: 0;
+        font: inherit;
+        color: inherit;
+        background: none;
+        cursor: pointer;
+        text-decoration: underline dotted;
+      }
+
+      .matrix th[scope="row"] {
+        text-align: left;
+      }
+
+      .matrix th[scope="row"] button {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        border: 0;
+        font: inherit;
+        font-weight: 600;
+        color: var(--navy);
+        background: none;
+        cursor: pointer;
+      }
+
+      .cell--full {
+        color: var(--green);
+      }
+
+      .cell--half {
+        color: var(--orange);
+        font-weight: 600;
+      }
+
+      .cell--none {
+        color: var(--red);
+        background: var(--gap);
+      }
+
+      .legend {
+        margin-top: 8px;
+        font-size: 0.8rem;
+        color: var(--muted);
+      }
+
+      .face {
+        flex: none;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        object-fit: cover;
+        background: var(--line);
+      }
+
+      .face--big {
+        width: 48px;
+        height: 48px;
+      }
+
+      /* Controls */
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 12px;
+      }
+
+      .seg {
+        display: inline-flex;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        overflow: hidden;
+        background: var(--paper);
+      }
+
+      .seg button {
+        padding: 6px 14px;
+        border: 0;
+        font: inherit;
+        font-size: 0.9rem;
+        color: var(--navy);
+        background: none;
+        cursor: pointer;
+      }
+
+      .seg button[aria-pressed="true"] {
+        color: #fff;
+        background: var(--navy);
+      }
+
+      .controls select {
+        padding: 5px 8px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        font: inherit;
+        background: var(--paper);
+      }
+
+      /* Answer lists */
+      .cards {
+        display: grid;
+        gap: 12px;
+      }
+
+      .card-head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 10px;
+      }
+
+      .card-head h3 {
+        font-size: 1.15rem;
+      }
+
+      .card-head small {
+        display: block;
+        font-weight: 400;
+        color: var(--muted);
+      }
+
+      .row {
+        display: grid;
+        grid-template-columns: 11rem 1fr;
+        gap: 4px 12px;
+        padding: 6px 0;
+        border-top: 1px solid var(--line);
+      }
+
+      .row__label {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--muted);
+      }
+
+      .row__label small {
+        display: block;
+        font-weight: 400;
+      }
+
+      .langs {
+        display: grid;
+        gap: 4px 16px;
+      }
+
+      .langs--both {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .langs ul {
+        list-style: none;
+      }
+
+      .langs li {
+        line-height: 1.45;
+      }
+
+      .langs li + li {
+        margin-top: 2px;
+      }
+
+      .lang-tag {
+        display: inline-block;
+        min-width: 1.9em;
+        margin-right: 4px;
+        font-size: 0.7rem;
+        font-weight: 700;
+        color: var(--muted);
+      }
+
+      .missing {
+        font-style: italic;
+        color: var(--red);
+      }
+
+      /* Generator */
+      .gen {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+
+      .gen label {
+        display: block;
+        margin-bottom: 4px;
+        font-size: 0.85rem;
+        font-weight: 600;
+      }
+
+      .gen-fields {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 10px;
+      }
+
+      .gen input,
+      .gen select,
+      .gen textarea {
+        padding: 6px 8px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        font: inherit;
+        background: #fff;
+      }
+
+      .gen textarea {
+        width: 100%;
+        min-height: 300px;
+        font-size: 0.85rem;
+        line-height: 1.4;
+        resize: vertical;
+      }
+
+      .gen textarea.is-drop {
+        outline: 3px dashed var(--orange);
+      }
+
+      .out-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 4px;
+      }
+
+      .btn {
+        padding: 6px 14px;
+        border: 0;
+        border-radius: 999px;
+        font: inherit;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #fff;
+        background: var(--orange);
+        cursor: pointer;
+      }
+
+      pre {
+        max-height: 520px;
+        padding: 10px;
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        font-size: 0.8rem;
+        line-height: 1.4;
+        background: #fff;
+      }
+
+      .warn {
+        margin-top: 6px;
+        font-size: 0.85rem;
+        color: var(--red);
+      }
+
+      @media (max-width: 760px) {
+        .row,
+        .gen,
+        .langs--both {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Antworten des Teams</h1>
+      <p>
+        Liest <code>CARD_TEAM</code> aus <code>team.js</code> – nach dem Bearbeiten einfach neu laden.
+        Die zehn Fragebogen-Felder sind die <code>facts</code> pro Person; die Wunsch-Szene (Frage 11)
+        steckt in <code>lines</code>, <code>trick</code> und <code>scenes.js</code> und wird hier nicht gezeigt.
+      </p>
+    </header>
+
+    <main>
+      <section class="panel">
+        <h2>Überblick</h2>
+        <div class="matrix-wrap"><table class="matrix" id="matrix"></table></div>
+        <p class="legend">
+          <span class="cell--full">●</span> Deutsch und Englisch ·
+          <span class="cell--half">DE</span>/<span class="cell--half">EN</span> nur eine Sprache ·
+          <span class="cell--none">&nbsp;–&nbsp;</span> fehlt · Zahl = Einträge · Spalte oder Name anklicken zum Lesen
+        </p>
+      </section>
+
+      <section>
+        <div class="controls">
+          <div class="seg" role="group" aria-label="Ansicht">
+            <button type="button" data-view="person">Nach Person</button>
+            <button type="button" data-view="question">Nach Frage</button>
+          </div>
+          <div class="seg" role="group" aria-label="Sprache">
+            <button type="button" data-lang="de">DE</button>
+            <button type="button" data-lang="en">EN</button>
+            <button type="button" data-lang="both">Beide</button>
+          </div>
+          <label>Zeigen: <select id="filter"></select></label>
+        </div>
+        <div class="cards" id="list"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Neue Antworten → <code>facts</code></h2>
+        <p class="hint">
+          Antworten einfügen (nummeriert 1.–11., wie in <code>assets/responses/</code>) oder eine
+          <code>.md</code>-Datei aufs Feld ziehen. Daraus wird ein Block zum Einfügen in <code>team.js</code>.
+          Frage 2 und 3 werden an Kommas getrennt. Die andere Sprache bleibt leer und muss übersetzt werden.
+        </p>
+        <div class="gen" style="margin-top: 12px">
+          <div>
+            <div class="gen-fields">
+              <div>
+                <label for="gen-name">Name</label>
+                <input id="gen-name" list="names" placeholder="z. B. Lukas" />
+                <datalist id="names"></datalist>
+              </div>
+              <div>
+                <label for="gen-lang">Sprache der Antworten</label>
+                <select id="gen-lang">
+                  <option value="de">Deutsch</option>
+                  <option value="en">Englisch</option>
+                </select>
+              </div>
+            </div>
+            <label for="gen-input">Antworten</label>
+            <textarea id="gen-input" placeholder="1. Ich forsche daran, …&#10;2. Thema A, Thema B&#10;3. …"></textarea>
+          </div>
+          <div>
+            <div class="out-head">
+              <label for="gen-output" id="gen-out-label">Ergebnis</label>
+              <button type="button" class="btn" id="gen-copy">Kopieren</button>
+            </div>
+            <pre id="gen-output" aria-labelledby="gen-out-label"></pre>
+            <p class="warn" id="gen-warn"></p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script src="../team.js"></script>
+    <script>
+      /** The questionnaire, in the order of assets/responses/template.md. */
+      const QUESTIONS = [
+        { key: "pitch", label: "Forschung in einem Satz", q: "Deine Forschung in einem Satz – so, dass es deine Oma versteht.", sentence: true },
+        { key: "topic", label: "Themen", q: "2–3 Forschungsthemen, ohne Artikel.", list: true },
+        { key: "method", label: "Womit", q: "Womit arbeitest du? Passend hinter „mit …“.", list: true },
+        { key: "problem", label: "Was nervt", q: "Was nervt dich gerade? Als kurzer Ausruf." },
+        { key: "food", label: "Snack", q: "Lieblingssnack, ohne Artikel." },
+        { key: "hobby", label: "Feiertage", q: "Was machst du über die Feiertage?" },
+        { key: "funFact", label: "Fun Fact", q: "Ein Fun Fact über dich – ganzer Satz.", sentence: true },
+        { key: "dreamJob", label: "Traumjob", q: "Traumjob außerhalb der Forschung, passend hinter „Ich würde …“." },
+        { key: "xmasWish", label: "Weihnachtswunsch", q: "Dein Weihnachtswunsch – ganzer Satz.", sentence: true },
+        { key: "catchphrase", label: "Spruch", q: "Ein Spruch, den du oft sagst.", sentence: true },
+      ];
+      const SCENE_NO = 11;
+      const LANGS = ["de", "en"];
+      const LANG_NAMES = { de: "Deutsch", en: "Englisch" };
+
+      const members = (typeof CARD_TEAM !== "undefined" && CARD_TEAM.members) || [];
+      const state = { view: "person", lang: "both", filter: "all" };
+
+      /**
+       * Creates an element with attributes and children (strings become text nodes).
+       * @param {string} tag
+       * @param {Object} [attrs]
+       * @param {...(Node|string)} children
+       * @returns {HTMLElement}
+       */
+      const el = (tag, attrs = {}, ...children) => {
+        const node = document.createElement(tag);
+        for (const [name, value] of Object.entries(attrs)) {
+          if (name === "class") node.className = value;
+          else if (name.startsWith("on")) node.addEventListener(name.slice(2), value);
+          else node.setAttribute(name, value);
+        }
+        node.append(...children.filter((c) => c !== null && c !== undefined));
+        return node;
+      };
+
+      /** Entries for one fact field of one member in one language (always an array). */
+      const factsOf = (member, lang, key) => {
+        const value = member.facts?.[lang]?.[key];
+        if (value === undefined || value === null) return [];
+        return Array.isArray(value) ? value : [value];
+      };
+
+      const faceFor = (member, big = false) => {
+        const img = el("img", { class: big ? "face face--big" : "face", alt: "", loading: "lazy" });
+        if (member.file) img.src = `../assets/images/faces/web/${member.file}`;
+        img.addEventListener("error", () => (img.style.visibility = "hidden"));
+        return img;
+      };
+
+      const slug = (name) => name.normalize("NFD").replace(/[^\w]/g, "").toLowerCase();
+
+      /* ---------- Overview ---------- */
+
+      const renderMatrix = () => {
+        const table = document.getElementById("matrix");
+        table.replaceChildren();
+        const head = el("tr", {}, el("th", { scope: "col" }, "Person"));
+        for (const q of QUESTIONS) {
+          head.append(
+            el("th", { scope: "col", title: q.q }, el("button", { type: "button", onclick: () => showQuestion(q.key) }, q.label))
+          );
+        }
+        head.append(el("th", { scope: "col", title: "Fragebogen-Felder mit beiden Sprachen" }, "Stand"));
+        head.append(el("th", { scope: "col", title: "Schlüssel in lines.de (eigene Sprüche)" }, "Zeilen"));
+        table.append(el("thead", {}, head));
+
+        const body = el("tbody");
+        for (const m of members) {
+          const row = el("tr");
+          row.append(
+            el(
+              "th",
+              { scope: "row" },
+              el("button", { type: "button", onclick: () => showPerson(m.name) }, faceFor(m), m.name)
+            )
+          );
+          let full = 0;
+          for (const q of QUESTIONS) {
+            const de = factsOf(m, "de", q.key).length;
+            const en = factsOf(m, "en", q.key).length;
+            let cell;
+            if (de && en) {
+              full += 1;
+              cell = el("td", { class: "cell--full", title: `DE ${de} · EN ${en}` }, de === en ? `● ${de}` : `● ${de}/${en}`);
+            } else if (de || en) {
+              cell = el("td", { class: "cell--half", title: de ? "Englisch fehlt" : "Deutsch fehlt" }, de ? "DE" : "EN");
+            } else {
+              cell = el("td", { class: "cell--none", title: "fehlt" }, "–");
+            }
+            row.append(cell);
+          }
+          row.append(el("td", {}, `${full}/${QUESTIONS.length}`));
+          row.append(el("td", {}, String(Object.keys(m.lines?.de || {}).length)));
+          body.append(row);
+        }
+        table.append(body);
+      };
+
+      /* ---------- Answer lists ---------- */
+
+      const langBlock = (member, key) => {
+        const langs = state.lang === "both" ? LANGS : [state.lang];
+        const wrap = el("div", { class: state.lang === "both" ? "langs langs--both" : "langs" });
+        for (const lang of langs) {
+          const items = factsOf(member, lang, key);
+          const list = el("ul", { lang });
+          if (!items.length) {
+            list.append(el("li", { class: "missing" }, state.lang === "both" ? `${lang.toUpperCase()} fehlt` : "fehlt"));
+          }
+          for (const item of items) {
+            list.append(el("li", {}, state.lang === "both" ? el("span", { class: "lang-tag" }, lang.toUpperCase()) : null, String(item)));
+          }
+          wrap.append(list);
+        }
+        return wrap;
+      };
+
+      const hasAny = (member, key) => LANGS.some((lang) => factsOf(member, lang, key).length);
+
+      const renderByPerson = (list) => {
+        const shown = state.filter === "all" ? members : members.filter((m) => m.name === state.filter);
+        for (const m of shown) {
+          const filled = QUESTIONS.filter((q) => hasAny(m, q.key)).length;
+          const card = el(
+            "article",
+            { class: "panel", id: `p-${slug(m.name)}` },
+            el(
+              "div",
+              { class: "card-head" },
+              faceFor(m, true),
+              el(
+                "h3",
+                {},
+                m.name,
+                el("small", {}, [m.tags?.length ? m.tags.join(", ") : "keine Tags", m.trick ? `Trick: ${m.trick}` : null, `${filled}/${QUESTIONS.length} Fragen`].filter(Boolean).join(" · "))
+              )
+            )
+          );
+          QUESTIONS.forEach((q, i) => {
+            card.append(
+              el("div", { class: "row" }, el("div", { class: "row__label", title: q.q }, `${i + 1}. ${q.label}`, el("small", {}, q.key)), langBlock(m, q.key))
+            );
+          });
+          list.append(card);
+        }
+      };
+
+      const renderByQuestion = (list) => {
+        const shown = state.filter === "all" ? QUESTIONS : QUESTIONS.filter((q) => q.key === state.filter);
+        for (const q of shown) {
+          const i = QUESTIONS.indexOf(q);
+          const card = el(
+            "article",
+            { class: "panel", id: `q-${q.key}` },
+            el("div", { class: "card-head" }, el("h3", {}, `${i + 1}. ${q.label}`, el("small", {}, `${q.q} · ${q.key}`)))
+          );
+          for (const m of members) {
+            card.append(
+              el(
+                "div",
+                { class: "row" },
+                el("div", { class: "row__label" }, el("span", { style: "display:flex;align-items:center;gap:8px" }, faceFor(m), m.name)),
+                langBlock(m, q.key)
+              )
+            );
+          }
+          list.append(card);
+        }
+      };
+
+      const renderFilter = () => {
+        const select = document.getElementById("filter");
+        const options =
+          state.view === "person"
+            ? [["all", "alle Personen"], ...members.map((m) => [m.name, m.name])]
+            : [["all", "alle Fragen"], ...QUESTIONS.map((q, i) => [q.key, `${i + 1}. ${q.label}`])];
+        if (!options.some(([value]) => value === state.filter)) state.filter = "all";
+        select.replaceChildren(...options.map(([value, text]) => el("option", { value }, text)));
+        select.value = state.filter;
+      };
+
+      const renderList = () => {
+        for (const b of document.querySelectorAll("[data-view]")) b.setAttribute("aria-pressed", String(b.dataset.view === state.view));
+        for (const b of document.querySelectorAll("[data-lang]")) b.setAttribute("aria-pressed", String(b.dataset.lang === state.lang));
+        renderFilter();
+        const list = document.getElementById("list");
+        list.replaceChildren();
+        if (state.view === "person") renderByPerson(list);
+        else renderByQuestion(list);
+      };
+
+      const showPerson = (name) => {
+        Object.assign(state, { view: "person", filter: name });
+        renderList();
+        document.getElementById("list").scrollIntoView({ behavior: "smooth" });
+      };
+
+      const showQuestion = (key) => {
+        Object.assign(state, { view: "question", filter: key });
+        renderList();
+        document.getElementById("list").scrollIntoView({ behavior: "smooth" });
+      };
+
+      for (const b of document.querySelectorAll("[data-view]")) {
+        b.addEventListener("click", () => {
+          state.view = b.dataset.view;
+          state.filter = "all";
+          renderList();
+        });
+      }
+      for (const b of document.querySelectorAll("[data-lang]")) {
+        b.addEventListener("click", () => {
+          state.lang = b.dataset.lang;
+          renderList();
+        });
+      }
+      document.getElementById("filter").addEventListener("change", (e) => {
+        state.filter = e.target.value;
+        renderList();
+      });
+
+      /* ---------- Generator ---------- */
+
+      /**
+       * Splits pasted questionnaire text into answers by question number.
+       * Lines without a number continue the previous answer.
+       * @param {string} text
+       * @returns {Map<number, string>}
+       */
+      const parseAnswers = (text) => {
+        const answers = new Map();
+        let current = null;
+        for (const raw of text.split(/\r?\n/)) {
+          const line = raw.trim();
+          if (!line) continue;
+          const match = line.match(/^(\d{1,2})\s*[.):]\s*(.*)$/);
+          if (match) {
+            current = Number(match[1]);
+            answers.set(current, match[2].trim());
+          } else if (current !== null) {
+            answers.set(current, `${answers.get(current)} ${line}`.trim());
+          }
+        }
+        return answers;
+      };
+
+      const stripQuotes = (s) => s.replace(/^["'„“”«»‚‘’]+|["'„“”«»‚‘’]+$/g, "").trim();
+
+      /** Turns one raw answer into the list team.js expects for that field. */
+      const toEntries = (question, answer) => {
+        const text = stripQuotes(answer);
+        if (!text) return [];
+        if (question.list) {
+          return text
+            .split(/\s*[,;]\s*|\s+(?:und|and)\s+/)
+            .map((s) => stripQuotes(s).replace(/\.$/, ""))
+            .filter(Boolean);
+        }
+        if (question.sentence) {
+          return [/[.!?…)]$/u.test(text) || /\p{Extended_Pictographic}$/u.test(text) ? text : `${text}.`];
+        }
+        // Gap fillers ("Ich würde …", "Ich hab dir … mitgebracht") must not end in a full stop,
+        // and a written-out "Ich würde …" would be said twice.
+        const filler = question.key === "dreamJob" ? text.replace(/^(ich würde|i would|i'd|i’d)\s+/i, "") : text;
+        return [filler.replace(/\.$/, "")];
+      };
+
+      const js = (s) => JSON.stringify(s);
+
+      const factsBlock = (facts, lang, indent) => {
+        const pad = " ".repeat(indent);
+        const other = lang === "de" ? "en" : "de";
+        const lines = [`${pad}facts: {`, `${pad}  ${lang}: {`];
+        for (const q of QUESTIONS) {
+          if (facts[q.key]?.length) lines.push(`${pad}    ${q.key}: [${facts[q.key].map(js).join(", ")}],`);
+        }
+        lines.push(`${pad}  },`, `${pad}  ${other}: {`, `${pad}    // TODO: ${LANG_NAMES[other]} – gleiche Felder übersetzen`, `${pad}  },`, `${pad}},`);
+        return lines.join("\n");
+      };
+
+      const renderGenerator = () => {
+        const name = document.getElementById("gen-name").value.trim();
+        const lang = document.getElementById("gen-lang").value;
+        const answers = parseAnswers(document.getElementById("gen-input").value);
+        const output = document.getElementById("gen-output");
+        const warn = document.getElementById("gen-warn");
+        const label = document.getElementById("gen-out-label");
+
+        if (!answers.size) {
+          output.textContent = "";
+          label.textContent = "Ergebnis";
+          warn.textContent = "";
+          return;
+        }
+
+        const facts = {};
+        const empty = [];
+        QUESTIONS.forEach((q, i) => {
+          const entries = toEntries(q, answers.get(i + 1) || "");
+          if (entries.length) facts[q.key] = entries;
+          else empty.push(`${i + 1}. ${q.label}`);
+        });
+
+        const existing = members.find((m) => m.name.toLowerCase() === name.toLowerCase());
+        const scene = answers.get(SCENE_NO);
+        const sceneNote = scene ? `// Wunsch-Szene: ${stripQuotes(scene)}` : null;
+        let text;
+        if (existing) {
+          label.textContent = `Ergebnis – ersetzt ${existing.name}s facts`;
+          text = [factsBlock(facts, lang, 6), sceneNote ? `      ${sceneNote}` : null].filter(Boolean).join("\n");
+        } else {
+          const display = name || "Name";
+          label.textContent = "Ergebnis – neue Person für members";
+          text = [
+            "    {",
+            `      name: ${js(display)},`,
+            `      file: ${js(`${slug(display)}.jpg`)},`,
+            factsBlock(facts, lang, 6),
+            sceneNote ? `      ${sceneNote}` : null,
+            "    },",
+          ]
+            .filter(Boolean)
+            .join("\n");
+        }
+        output.textContent = text;
+
+        const notes = [];
+        if (empty.length) notes.push(`Keine Antwort: ${empty.join(", ")}.`);
+        if (existing && existing.facts?.[lang]) notes.push(`${existing.name} hat schon facts auf ${LANG_NAMES[lang]} – vor dem Ersetzen vergleichen.`);
+        warn.textContent = notes.join(" ");
+      };
+
+      const readDroppedFile = (file) => {
+        if (!file) return;
+        file.text().then((text) => {
+          document.getElementById("gen-input").value = text;
+          const nameField = document.getElementById("gen-name");
+          if (!nameField.value) {
+            const base = file.name.replace(/\.[^.]+$/, "");
+            const known = members.find((m) => slug(m.name) === slug(base));
+            nameField.value = known ? known.name : base.charAt(0).toUpperCase() + base.slice(1);
+          }
+          renderGenerator();
+        });
+      };
+
+      const input = document.getElementById("gen-input");
+      input.addEventListener("input", renderGenerator);
+      input.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        input.classList.add("is-drop");
+      });
+      input.addEventListener("dragleave", () => input.classList.remove("is-drop"));
+      input.addEventListener("drop", (e) => {
+        e.preventDefault();
+        input.classList.remove("is-drop");
+        readDroppedFile(e.dataTransfer.files[0]);
+      });
+      document.getElementById("gen-name").addEventListener("input", renderGenerator);
+      document.getElementById("gen-lang").addEventListener("change", renderGenerator);
+      document.getElementById("gen-copy").addEventListener("click", async (e) => {
+        const text = document.getElementById("gen-output").textContent;
+        if (!text) return;
+        try {
+          await navigator.clipboard.writeText(text);
+          e.target.textContent = "Kopiert ✓";
+        } catch {
+          e.target.textContent = "Bitte markieren";
+        }
+        setTimeout(() => (e.target.textContent = "Kopieren"), 1500);
+      });
+      document.getElementById("names").replaceChildren(...members.map((m) => el("option", { value: m.name })));
+
+      if (!members.length) {
+        document.getElementById("matrix").replaceChildren(el("caption", { class: "missing" }, "team.js konnte nicht geladen werden."));
+      } else {
+        renderMatrix();
+        renderList();
+      }
+    </script>
+  </body>
+</html>

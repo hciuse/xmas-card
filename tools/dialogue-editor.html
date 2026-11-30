@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Chat-Sätze</title>
+    <style>
+      :root {
+        --navy: #0b3442;
+        --orange: #e3600f;
+        --red: #a3122f;
+        --green: #2f7a4b;
+        --paper: #fffdf8;
+        --line: #e4dccd;
+        --muted: #5b6d77;
+        --bg: #eef3f5;
+        --new: #fff4e5;
+        --gap: #fbe9e4;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        min-height: 100vh;
+        padding: 0 16px 80px;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        color: var(--navy);
+        background: var(--bg);
+      }
+
+      header,
+      main {
+        max-width: 1100px;
+        margin: 0 auto;
+      }
+
+      header {
+        padding-top: 20px;
+      }
+
+      h1,
+      h2 {
+        font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+        color: var(--red);
+      }
+
+      h1 {
+        font-size: 1.8rem;
+      }
+
+      h2 {
+        font-size: 1.25rem;
+      }
+
+      header p,
+      .hint {
+        margin-top: 4px;
+        max-width: 80ch;
+        line-height: 1.5;
+        color: var(--muted);
+      }
+
+      .hint {
+        font-size: 0.85rem;
+      }
+
+      code {
+        font-size: 0.9em;
+      }
+
+      button {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+      }
+
+      /* Sticky bar */
+      .bar {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 16px;
+        max-width: 1100px;
+        margin: 14px auto 16px;
+        padding: 10px 0;
+        background: var(--bg);
+        border-bottom: 1px solid var(--line);
+      }
+
+      .seg {
+        display: inline-flex;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        overflow: hidden;
+        background: var(--paper);
+      }
+
+      .seg button {
+        padding: 5px 12px;
+        border: 0;
+        font-size: 0.85rem;
+        background: none;
+      }
+
+      .seg button[aria-pressed="true"] {
+        color: #fff;
+        background: var(--navy);
+      }
+
+      .bar label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.85rem;
+      }
+
+      .bar input[type="search"] {
+        width: 9rem;
+        padding: 5px 10px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        font: inherit;
+        font-size: 0.85rem;
+        background: var(--paper);
+      }
+
+      .bar .spacer {
+        flex: 1;
+      }
+
+      .status {
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+
+      .status strong {
+        color: var(--orange);
+      }
+
+      .btn {
+        padding: 6px 14px;
+        border: 0;
+        border-radius: 999px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #fff;
+        background: var(--orange);
+      }
+
+      .btn--quiet {
+        color: var(--navy);
+        background: var(--paper);
+        border: 1px solid var(--line);
+      }
+
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+
+      .banner {
+        display: none;
+        max-width: 1100px;
+        margin: 0 auto 12px;
+        padding: 10px 14px;
+        border-radius: 10px;
+        font-size: 0.9rem;
+        background: var(--new);
+      }
+
+      .banner.is-shown {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      /* Tabs */
+      .tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 14px;
+      }
+
+      .tabs button {
+        padding: 7px 14px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        font-size: 0.9rem;
+        background: var(--paper);
+      }
+
+      .tabs button[aria-selected="true"] {
+        border-color: var(--orange);
+        box-shadow: inset 0 -3px 0 var(--orange);
+        font-weight: 600;
+      }
+
+      .tabs .count {
+        margin-left: 4px;
+        font-size: 0.75rem;
+        color: var(--orange);
+      }
+
+      .panel {
+        padding: 14px 16px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--paper);
+      }
+
+      .stack {
+        display: grid;
+        gap: 12px;
+      }
+
+      /* A list of lines */
+      .group + .group {
+        margin-top: 12px;
+        padding-top: 10px;
+        border-top: 1px solid var(--line);
+      }
+
+      .group__head {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        margin-bottom: 6px;
+      }
+
+      .group__title {
+        font-size: 0.9rem;
+        font-weight: 700;
+      }
+
+      .group__meta {
+        font-size: 0.8rem;
+        color: var(--muted);
+      }
+
+      .lines {
+        display: grid;
+        gap: 2px;
+      }
+
+      .line {
+        display: grid;
+        grid-template-columns: 1fr 1fr 2rem;
+        gap: 4px 14px;
+        align-items: start;
+        padding: 3px 6px;
+        border-radius: 6px;
+        line-height: 1.45;
+      }
+
+      body[data-view="de"] .line,
+      body[data-view="en"] .line {
+        grid-template-columns: 1fr 2rem;
+      }
+
+      body[data-view="de"] .line [lang="en"],
+      body[data-view="en"] .line [lang="de"] {
+        display: none;
+      }
+
+      .line--new {
+        background: var(--new);
+      }
+
+      .line pre {
+        font: inherit;
+        white-space: pre-wrap;
+      }
+
+      .line .tag {
+        margin-right: 4px;
+        font-size: 0.65rem;
+        font-weight: 700;
+        color: var(--muted);
+      }
+
+      .line .todo {
+        font-style: italic;
+        color: var(--red);
+      }
+
+      .line input,
+      .line textarea {
+        width: 100%;
+        padding: 3px 6px;
+        border: 1px dashed var(--red);
+        border-radius: 6px;
+        font: inherit;
+        background: #fff;
+      }
+
+      .line textarea {
+        min-height: 4.5em;
+        resize: vertical;
+      }
+
+      .del {
+        width: 1.8rem;
+        height: 1.8rem;
+        border: 0;
+        border-radius: 50%;
+        font-size: 1rem;
+        color: var(--muted);
+        background: none;
+      }
+
+      .del:hover {
+        color: #fff;
+        background: var(--red);
+      }
+
+      /* Plus */
+      .plus {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.7rem;
+        height: 1.7rem;
+        border: 0;
+        border-radius: 50%;
+        font-size: 1.15rem;
+        font-weight: 700;
+        line-height: 1;
+        color: #fff;
+        background: var(--orange);
+      }
+
+      .adder {
+        display: flex;
+        gap: 8px;
+        align-items: flex-start;
+        margin-top: 6px;
+      }
+
+      .adder input,
+      .adder textarea {
+        flex: 1;
+        padding: 6px 8px;
+        border: 2px solid var(--orange);
+        border-radius: 8px;
+        font: inherit;
+        background: #fff;
+      }
+
+      .adder textarea {
+        min-height: 5.5em;
+      }
+
+      .adder small {
+        display: block;
+        margin-top: 2px;
+        color: var(--muted);
+      }
+
+      /* Chat rules */
+      details.rule {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--paper);
+      }
+
+      details.rule > summary {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 6px 10px;
+        padding: 10px 14px;
+        list-style: none;
+        cursor: pointer;
+      }
+
+      details.rule > summary::-webkit-details-marker {
+        display: none;
+      }
+
+      details.rule > summary::before {
+        content: "▸";
+        color: var(--muted);
+      }
+
+      details.rule[open] > summary::before {
+        content: "▾";
+      }
+
+      .rule__body {
+        padding: 0 14px 12px;
+      }
+
+      .rule--new {
+        border-color: var(--orange);
+      }
+
+      .chip {
+        padding: 1px 8px;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        color: var(--muted);
+        background: var(--bg);
+      }
+
+      .chip--new {
+        color: #fff;
+        background: var(--orange);
+      }
+
+      .chip--todo {
+        color: var(--red);
+        background: var(--gap);
+      }
+
+      .pattern {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.85rem;
+      }
+
+      /* New-rule form */
+      .form {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+        gap: 10px 14px;
+        margin-top: 10px;
+      }
+
+      .form label {
+        display: grid;
+        gap: 3px;
+        font-size: 0.85rem;
+        font-weight: 600;
+      }
+
+      .form input,
+      .form select,
+      .form textarea {
+        padding: 6px 8px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        font: inherit;
+        font-weight: 400;
+        background: #fff;
+      }
+
+      .form .wide {
+        grid-column: 1 / -1;
+      }
+
+      .form small {
+        font-weight: 400;
+        color: var(--muted);
+      }
+
+      .empty {
+        padding: 20px;
+        text-align: center;
+        color: var(--muted);
+      }
+
+      @media (max-width: 700px) {
+        .line,
+        body[data-view] .line {
+          grid-template-columns: 1fr 2rem;
+        }
+
+        .bar input[type="search"] {
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body data-view="both">
+    <header>
+      <h1>Chat-Sätze</h1>
+      <p>
+        Alles, was die Elfen im Chat und in Paar-Dialogen sagen (<code>dialogues.js</code>). Mit
+        <strong>+</strong> fügst du Sätze, Themen oder ganze Regeln hinzu – in einer Sprache, die Übersetzung
+        kommt später. Neues landet in <code>dialogues-extra.js</code> (oben rechts speichern, dann die Karte neu
+        laden); bestehende Sätze bleiben in <code>dialogues.js</code> und werden hier nur gezeigt.
+      </p>
+    </header>
+
+    <div class="bar">
+      <div class="seg" role="group" aria-label="Ich schreibe auf">
+        <button type="button" data-write="de" title="Neue Sätze auf Deutsch">✍️ DE</button>
+        <button type="button" data-write="en" title="Neue Sätze auf Englisch">✍️ EN</button>
+      </div>
+      <div class="seg" role="group" aria-label="Anzeigen">
+        <button type="button" data-view="de">DE</button>
+        <button type="button" data-view="en">EN</button>
+        <button type="button" data-view="both">Beide</button>
+      </div>
+      <input type="search" id="search" placeholder="Suchen …" aria-label="Suchen" />
+      <label><input type="checkbox" id="only-new" /> nur Neues</label>
+      <span class="spacer"></span>
+      <span class="status" id="status"></span>
+      <button type="button" class="btn btn--quiet" id="copy">Kopieren</button>
+      <button type="button" class="btn" id="save">Speichern</button>
+    </div>
+
+    <div class="banner" id="banner">
+      <span id="banner-text"></span>
+      <button type="button" class="btn btn--quiet" id="banner-discard">Verwerfen</button>
+    </div>
+
+    <main>
+      <nav class="tabs" role="tablist" id="tabs"></nav>
+      <div id="content"></div>
+    </main>
+
+    <script>
+      // Keep CARD_DIALOGUES as written in dialogues.js; the additions are shown separately.
+      window.DIALOGUES_KEEP_BASE = true;
+    </script>
+    <script src="../dialogues.js"></script>
+    <script src="../dialogues-extra.js"></script>
+    <script>
+      const LANGS = ["de", "en"];
+      const OTHER = { de: "en", en: "de" };
+      const DRAFT_KEY = "dialogue-editor-draft";
+      const base = typeof CARD_DIALOGUES !== "undefined" ? CARD_DIALOGUES : null;
+      const fromFile = typeof CARD_DIALOGUES_EXTRA !== "undefined" ? CARD_DIALOGUES_EXTRA : [];
+
+      const PLACEHOLDERS = {
+        chat: "{R} Name aus dem Link · {name} der Elf · {topic} eins seiner Themen · {pitch} seine Forschung in einem Satz · {prop} sein Gegenstand · {musing} einer seiner Sprüche",
+        templates:
+          "Zeilen „A: …“ und „B: …“ (A fängt an). {A}/{B} Namen · {A.topic} {A.method} {A.pitch} {A.problem} {A.food} {A.hobby} {A.funFact} {A.dreamJob} {A.xmasWish} {A.catchphrase} · {A.topic^} großgeschrieben · {#impressed} ein Wort aus den Wortlisten · A[{A.prop}]: hält dabei den Gegenstand",
+        grammar: "Werden in Paar-Dialogen mit {#name} eingesetzt; dürfen {A} und {B} enthalten.",
+      };
+
+      const TABS = [
+        { key: "intents", label: "Chat-Antworten", hint: `Wenn der Gast etwas schreibt, das zum Muster passt, antwortet ein Elf (Antworten) und andere rufen dazwischen (Chor). Platzhalter: ${PLACEHOLDERS.chat}` },
+        { key: "aiTopics", label: "KI-Themen", hint: "Nur mit eingeschalteter KI: Ab und zu bringt ein Elf eins dieser Themen bei einem Nachbarn auf. Kurz halten – die KI macht daraus einen Satz." },
+        { key: "suggestions", label: "Vorschläge", hint: "Knöpfe über dem Textfeld im Chat. {name} = der Elf, der zuletzt geantwortet hat." },
+        { key: "fallback", label: "Wenn nichts passt", hint: `Antworten, wenn keine Regel passt, und auf unhöfliche Nachrichten. Platzhalter: ${PLACEHOLDERS.chat}` },
+        { key: "templates", label: "Paar-Dialoge", hint: `Zwei Elfen unterhalten sich, gefüllt mit den facts aus team.js. ${PLACEHOLDERS.templates}` },
+        { key: "grammar", label: "Wortlisten", hint: PLACEHOLDERS.grammar },
+      ];
+
+      const LIST_TITLES = {
+        "chat.aiTopics": "KI-Themen",
+        "chat.suggestions.start": "Erster Vorschlag",
+        "chat.suggestions.followUp": "Nach einer Antwort (für diesen Elf)",
+        "chat.suggestions.pool": "Weitere Vorschläge",
+        "chat.fallback": "Antwort, wenn nichts passt",
+        "chat.fallbackChorus": "Chor, wenn nichts passt",
+        "chat.rude": "Auf unhöfliche Nachrichten",
+        replies: "Antworten",
+        chorus: "Chor (andere Elfen)",
+        chorusPlain: "Chor ohne Thema (für Elfen ohne facts)",
+      };
+
+      const state = {
+        tab: "intents",
+        view: "both",
+        write: "de",
+        search: "",
+        onlyNew: false,
+        adding: null, // id of the open "+" field
+        open: new Set(), // open chat rules (by German pattern)
+        extras: [],
+        savedText: "",
+        nextId: 1,
+        pendingKey: null, // a new word list before its first line
+      };
+
+      /* ---------- Helpers ---------- */
+
+      const el = (tag, attrs = {}, ...children) => {
+        const node = document.createElement(tag);
+        for (const [name, value] of Object.entries(attrs)) {
+          if (value === undefined || value === null || value === false) continue;
+          if (name === "class") node.className = value;
+          else if (name.startsWith("on")) node.addEventListener(name.slice(2), value);
+          else if (name === "value") node.value = value;
+          else node.setAttribute(name, value === true ? "" : value);
+        }
+        node.append(...children.flat().filter((c) => c !== null && c !== undefined && c !== false));
+        return node;
+      };
+
+      // A chat rule counts in a language once it has a pattern and a reply.
+      const filled = (v) =>
+        typeof v === "string" ? v.trim() !== "" : Array.isArray(v) ? v.length > 0 : !!v && (v.pattern === undefined || (filled(v.pattern) && filled(v.replies)));
+      const isOpen = (entry) => LANGS.some((l) => filled(entry[l])) && LANGS.some((l) => !filled(entry[l]));
+      const getPath = (obj, path) => path.split(".").reduce((node, k) => node?.[k], obj);
+      const matches = (...texts) => {
+        if (!state.search) return true;
+        const q = state.search.toLowerCase();
+        return texts.flat(3).some((t) => typeof t === "string" && t.toLowerCase().includes(q));
+      };
+
+      /** Keywords "Rentier, Elch" → regex pattern "rentier|elch". A pattern with regex syntax is kept. */
+      const toPattern = (text) => {
+        const t = text.trim();
+        if (/[\\^$()[\]|?*+]/.test(t)) return t;
+        return t
+          .split(/\s*,\s*/)
+          .filter(Boolean)
+          .map((w) => w.toLowerCase().replace(/[.{}]/g, "\\$&"))
+          .join("|");
+      };
+
+      const templateLines = (text) =>
+        text
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter(Boolean);
+
+      /* ---------- Extras: load, draft, save ---------- */
+
+      const clean = (entry) => {
+        const out = { to: entry.to };
+        if (entry.intent) out.intent = entry.intent;
+        for (const l of LANGS) out[l] = entry[l] ?? (typeof entry[OTHER[l]] === "string" ? "" : null);
+        return out;
+      };
+
+      const fileText = () => {
+        const rows = state.extras.map((e) => `  ${JSON.stringify(clean(e))},`).join("\n");
+        return (
+          "/**\n" +
+          " * Additions to dialogues.js, written by tools/dialogue-editor.html – edit them there.\n" +
+          " * An entry with an empty language is waiting for its translation and is left out in\n" +
+          " * that language. The format is described above applyDialogueExtras() in dialogues.js.\n" +
+          " */\n" +
+          "const CARD_DIALOGUES_EXTRA = [\n" +
+          (rows ? `${rows}\n` : "") +
+          "];\n\n" +
+          'if (typeof applyDialogueExtras === "function" && !window.DIALOGUES_KEEP_BASE) applyDialogueExtras(CARD_DIALOGUES, CARD_DIALOGUES_EXTRA);\n'
+        );
+      };
+
+      const withIds = (list) => list.map((e) => ({ ...clean(e), id: state.nextId++ }));
+
+      const saveDraft = () => {
+        try {
+          if (fileText() === state.savedText) localStorage.removeItem(DRAFT_KEY);
+          else localStorage.setItem(DRAFT_KEY, JSON.stringify(state.extras.map(clean)));
+        } catch {
+          /* private window: the draft just isn't kept */
+        }
+      };
+
+      const changed = () => {
+        saveDraft();
+        render();
+      };
+
+      const addEntry = (entry) => {
+        state.extras.push({ ...entry, id: state.nextId++ });
+        changed();
+      };
+
+      const removeEntry = (id) => {
+        state.extras = state.extras.filter((e) => e.id !== id);
+        changed();
+      };
+
+      const setStatus = (text) => {
+        const unsaved = fileText() !== state.savedText;
+        const open = state.extras.filter(isOpen).length;
+        const status = document.getElementById("status");
+        status.replaceChildren(
+          `${state.extras.length} neu`,
+          open ? " · " : "",
+          open ? el("strong", {}, `${open} ohne Übersetzung`) : "",
+          unsaved ? " · ungespeichert" : "",
+          text ? ` · ${text}` : ""
+        );
+        document.getElementById("save").disabled = !unsaved;
+      };
+
+      // The chosen file is remembered (IndexedDB), so "Speichern" writes straight to it next time.
+      const handleStore = {
+        db: () =>
+          new Promise((resolve, reject) => {
+            const req = indexedDB.open("dialogue-editor", 1);
+            req.onupgradeneeded = () => req.result.createObjectStore("handles");
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+          }),
+        async get() {
+          try {
+            const db = await this.db();
+            return await new Promise((resolve) => {
+              const req = db.transaction("handles").objectStore("handles").get("extra");
+              req.onsuccess = () => resolve(req.result || null);
+              req.onerror = () => resolve(null);
+            });
+          } catch {
+            return null;
+          }
+        },
+        async set(handle) {
+          try {
+            const db = await this.db();
+            db.transaction("handles", "readwrite").objectStore("handles").put(handle, "extra");
+          } catch {
+            /* not kept – the picker just asks again */
+          }
+        },
+      };
+
+      const save = async () => {
+        const text = fileText();
+        try {
+          if (window.showSaveFilePicker) {
+            let handle = await handleStore.get();
+            if (handle && (await handle.requestPermission({ mode: "readwrite" })) !== "granted") handle = null;
+            if (!handle) {
+              handle = await window.showSaveFilePicker({
+                suggestedName: "dialogues-extra.js",
+                types: [{ description: "JavaScript", accept: { "text/javascript": [".js"] } }],
+              });
+              await handleStore.set(handle);
+            }
+            const writable = await handle.createWritable();
+            await writable.write(text);
+            await writable.close();
+            state.savedText = text;
+            saveDraft();
+            setStatus(`gespeichert in ${handle.name} – Karte neu laden`);
+            return;
+          }
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+        }
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([text], { type: "text/javascript" }));
+        a.download = "dialogues-extra.js";
+        a.click();
+        URL.revokeObjectURL(a.href);
+        setStatus("heruntergeladen – dialogues-extra.js in den Projektordner legen");
+      };
+
+      /* ---------- Rendering: lines ---------- */
+
+      /** One built-in line pair (read-only). */
+      const baseLine = (de, en) =>
+        el(
+          "div",
+          { class: "line" },
+          el("div", { lang: "de" }, show(de, "de")),
+          el("div", { lang: "en" }, show(en, "en")),
+          el("span")
+        );
+
+      const show = (value, lang) => {
+        if (Array.isArray(value)) return el("pre", {}, value.join("\n"));
+        if (!filled(value)) return el("span", { class: "todo" }, `${lang.toUpperCase()} fehlt`);
+        return String(value);
+      };
+
+      /** An added line: shows both languages; the missing one is an input for the translation. */
+      const extraLine = (entry, { multiline = false } = {}) => {
+        const cell = (lang) => {
+          const value = entry[lang];
+          if (filled(value)) {
+            return el("div", { lang, title: "Doppelklick zum Bearbeiten", ondblclick: () => editCell(entry, lang) }, show(value, lang));
+          }
+          const commit = (input) => {
+            const v = multiline ? templateLines(input.value) : input.value.trim();
+            if (!filled(v)) return;
+            entry[lang] = v;
+            changed();
+          };
+          const input = multiline
+            ? el("textarea", { lang, placeholder: `${lang.toUpperCase()}-Übersetzung …`, onchange: (e) => commit(e.target) })
+            : el("input", {
+                lang,
+                placeholder: `${lang.toUpperCase()}-Übersetzung …`,
+                onkeydown: (e) => e.key === "Enter" && commit(e.target),
+                onchange: (e) => commit(e.target),
+              });
+          return el("div", { lang }, input);
+        };
+        return el(
+          "div",
+          { class: "line line--new" },
+          cell("de"),
+          cell("en"),
+          el("button", { type: "button", class: "del", title: "Löschen", "aria-label": "Löschen", onclick: () => removeEntry(entry.id) }, "×")
+        );
+      };
+
+      const editCell = (entry, lang) => {
+        const current = Array.isArray(entry[lang]) ? entry[lang].join("\n") : entry[lang];
+        const next = window.prompt(`${lang.toUpperCase()} bearbeiten:`, current);
+        if (next === null) return;
+        entry[lang] = Array.isArray(entry[lang]) ? templateLines(next) : next.trim();
+        changed();
+      };
+
+      /** The "+" button and, when open, the input field that adds lines one after another. */
+      const adder = (id, onAdd, { multiline = false, placeholder = "" } = {}) => {
+        if (state.adding !== id) {
+          return el(
+            "button",
+            {
+              type: "button",
+              class: "plus",
+              title: "Hinzufügen",
+              "aria-label": "Hinzufügen",
+              onclick: () => {
+                state.adding = id;
+                render();
+              },
+            },
+            "+"
+          );
+        }
+        const lang = state.write;
+        const field = multiline
+          ? el("textarea", { lang, placeholder: placeholder || "A: …\nB: …" })
+          : el("input", { lang, placeholder: placeholder || `Neuer Satz (${lang.toUpperCase()}) – Enter fügt hinzu, Esc schließt` });
+        const submit = () => {
+          const value = multiline ? templateLines(field.value) : field.value.trim();
+          if (!filled(value)) return;
+          onAdd(value, lang);
+          requestAnimationFrame(() => document.querySelector(".adder input, .adder textarea")?.focus());
+        };
+        field.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") {
+            state.adding = null;
+            render();
+          } else if (e.key === "Enter" && (!multiline || e.metaKey || e.ctrlKey)) {
+            e.preventDefault();
+            submit();
+          }
+        });
+        requestAnimationFrame(() => field.focus());
+        return el(
+          "div",
+          { class: "adder" },
+          el("div", { style: "flex:1" }, field, multiline ? el("small", {}, "⌘/Strg + Enter fügt hinzu, Esc schließt") : null),
+          el("button", { type: "button", class: "btn", onclick: submit }, "Hinzufügen")
+        );
+      };
+
+      /**
+       * A titled list: built-in lines (side by side) + added ones + "+".
+       * @param {string} id - unique id for the "+" field
+       * @param {string} title
+       * @param {Array} de - built-in German lines
+       * @param {Array} en - built-in English lines
+       * @param {Array<Object>} added - extra entries for this list
+       * @param {Function} make - (value, lang) => new entry
+       */
+      const lineGroup = (id, title, de, en, added, make, opts = {}) => {
+        const rows = [];
+        if (!state.onlyNew) {
+          const n = Math.max(de?.length || 0, en?.length || 0);
+          for (let i = 0; i < n; i++) if (matches(de?.[i], en?.[i])) rows.push(baseLine(de?.[i], en?.[i]));
+        }
+        for (const e of added) if (matches(e.de, e.en)) rows.push(extraLine(e, opts));
+        if (state.onlyNew && !added.length && state.adding !== id) return null;
+        if (state.search && !rows.length && state.adding !== id) return null;
+        return el(
+          "div",
+          { class: "group" },
+          el(
+            "div",
+            { class: "group__head" },
+            el("span", { class: "group__title" }, title),
+            el("span", { class: "group__meta" }, `${(de?.length || 0) + added.length}`),
+            adder(id, (value, lang) => addEntry({ ...make(), [lang]: value, [OTHER[lang]]: Array.isArray(value) ? null : "" }), opts)
+          ),
+          el("div", { class: "lines" }, rows)
+        );
+      };
+
+      const extrasFor = (to, intent) => state.extras.filter((e) => e.to === to && (intent === undefined || e.intent === intent));
+
+      /* ---------- Tabs ---------- */
+
+      const listTab = (paths) =>
+        el(
+          "div",
+          { class: "panel" },
+          paths.map((path) =>
+            lineGroup(path, LIST_TITLES[path] || path, getPath(base.de, path) || [], getPath(base.en, path) || [], extrasFor(path), () => ({ to: path }))
+          )
+        );
+
+      const ruleCard = ({ de, en, entry }) => {
+        const key = de?.pattern || entry?.de?.pattern;
+        const isNew = !!entry;
+        const lists = ["replies", "chorus", ...(de?.chorusPlain || en?.chorusPlain ? ["chorusPlain"] : [])];
+        const added = state.extras.filter((e) => e.intent === key);
+        const todo = (entry && isOpen(entry) ? 1 : 0) + added.filter(isOpen).length;
+        if (state.onlyNew && !isNew && !added.length) return null;
+        const groups = lists.map((list) =>
+          lineGroup(
+            `rule:${key}:${list}`,
+            LIST_TITLES[list],
+            (isNew ? entry.de : de)?.[list] || [],
+            (isNew ? entry.en : en)?.[list] || [],
+            extrasFor(`intent.${list}`, key),
+            () => ({ to: `intent.${list}`, intent: key })
+          )
+        );
+        const ruleLangs = isNew
+          ? el(
+              "div",
+              { class: "group" },
+              el("div", { class: "group__head" }, el("span", { class: "group__title" }, "Neue Regel – Stichworte"), el("button", { type: "button", class: "del", title: "Regel löschen", "aria-label": "Regel löschen", onclick: () => removeEntry(entry.id) }, "×")),
+              el(
+                "div",
+                { class: "lines" },
+                el(
+                  "div",
+                  { class: "line line--new" },
+                  ...LANGS.map((lang) => {
+                    const rule = entry[lang];
+                    if (filled(rule)) {
+                      return el("div", { lang }, el("span", { class: "pattern" }, rule.pattern));
+                    }
+                    const words = el("input", { lang, placeholder: `${lang.toUpperCase()}-Stichworte, mit Komma`, value: rule?.pattern || "" });
+                    const reply = el("input", { lang, placeholder: `${lang.toUpperCase()}-Antwort` });
+                    const commit = () => {
+                      if (!filled(words.value) || !filled(reply.value)) return;
+                      // The German pattern identifies the rule, so it stays as it was once set.
+                      const pattern = lang === "de" && rule?.pattern ? rule.pattern : toPattern(words.value);
+                      entry[lang] = { ...entry[OTHER[lang]], pattern, replies: [reply.value.trim()], chorus: [] };
+                      changed();
+                    };
+                    reply.addEventListener("keydown", (e) => e.key === "Enter" && commit());
+                    return el("div", { lang, style: "display:grid;gap:4px" }, words, reply, el("button", { type: "button", class: "btn btn--quiet", onclick: commit }, "Übersetzung übernehmen"));
+                  }),
+                  el("span")
+                )
+              )
+            )
+          : null;
+
+        const visible = matches(de?.pattern, en?.pattern, de?.replies, en?.replies, de?.chorus, en?.chorus, entry?.de?.pattern, entry?.de?.replies, entry?.en?.replies, added.map((a) => [a.de, a.en]));
+        if (!visible && state.adding?.startsWith(`rule:${key}:`) !== true) return null;
+
+        const details = el(
+          "details",
+          { class: `rule${isNew ? " rule--new" : ""}`, open: state.open.has(key) || !!state.search || state.onlyNew },
+          el(
+            "summary",
+            {},
+            el("span", { class: "pattern" }, de?.pattern || entry.de.pattern),
+            isNew ? el("span", { class: "chip chip--new" }, "neu") : null,
+            added.length ? el("span", { class: "chip chip--new" }, `+${added.length}`) : null,
+            todo ? el("span", { class: "chip chip--todo" }, `${todo} ohne Übersetzung`) : null,
+            ...[
+              (de || entry.de).mood && `Stimmung: ${(de || entry.de).mood}`,
+              (de || entry.de).act && `löst aus: ${(de || entry.de).act}`,
+              (de || entry.de).who && `wer: ${(de || entry.de).who}`,
+              (de || entry.de).everyone && "alle antworten",
+            ]
+              .filter(Boolean)
+              .map((t) => el("span", { class: "chip" }, t))
+          ),
+          el("div", { class: "rule__body" }, ruleLangs, groups)
+        );
+        details.addEventListener("toggle", () => (details.open ? state.open.add(key) : state.open.delete(key)));
+        return details;
+      };
+
+      const newRuleForm = () => {
+        const moods = [...new Set(base.de.chat.intents.map((i) => i.mood).filter(Boolean))].sort();
+        const acts = [...new Set(base.de.chat.intents.map((i) => i.act).filter(Boolean))].sort();
+        const whos = [...new Set(base.de.chat.intents.map((i) => i.who).filter(Boolean))].sort();
+        const lang = state.write;
+        const f = {
+          words: el("input", { placeholder: lang === "de" ? "z. B. rentier, rudolph, elch" : "e.g. reindeer, rudolph, moose" }),
+          reply: el("input", { placeholder: lang === "de" ? "z. B. Rudolph? Der hat heute frei! 🦌" : "e.g. Rudolph? He's off today! 🦌" }),
+          chorus: el("textarea", { rows: 2, placeholder: "optional, eine pro Zeile" }),
+          mood: el("select", {}, el("option", { value: "" }, "–"), moods.map((m) => el("option", { value: m }, m))),
+          act: el("select", {}, el("option", { value: "" }, "– nichts –"), acts.map((m) => el("option", { value: m }, m))),
+          who: el("select", {}, el("option", { value: "" }, "– irgendwer –"), whos.map((m) => el("option", { value: m }, m))),
+          everyone: el("input", { type: "checkbox" }),
+          deWords: el("input", { placeholder: "z. B. rentier, rudolph, elch" }),
+        };
+        f.mood.value = "talk";
+        const add = () => {
+          if (!filled(f.words.value) || !filled(f.reply.value)) {
+            (filled(f.words.value) ? f.reply : f.words).focus();
+            return;
+          }
+          const rule = { pattern: toPattern(f.words.value), mood: f.mood.value || undefined, replies: [f.reply.value.trim()], chorus: templateLines(f.chorus.value) };
+          if (f.act.value) rule.act = f.act.value;
+          if (f.who.value) rule.who = f.who.value;
+          if (f.everyone.checked) rule.everyone = true;
+          state.adding = null;
+          // The rule is identified by its German pattern, so one written in English needs that too.
+          if (lang === "en") {
+            if (!filled(f.deWords.value)) {
+              f.deWords.focus();
+              return;
+            }
+            addEntry({ to: "chat.intents", de: { ...rule, pattern: toPattern(f.deWords.value), replies: [], chorus: [] }, en: rule });
+          } else {
+            addEntry({ to: "chat.intents", de: rule, en: null });
+          }
+          state.open.add(state.extras.at(-1).de.pattern);
+          render();
+        };
+        return el(
+          "div",
+          { class: "panel" },
+          el("div", { class: "group__head" }, el("span", { class: "group__title" }, `Neue Chat-Regel (${lang.toUpperCase()})`)),
+          el(
+            "div",
+            { class: "form" },
+            el("label", {}, "Stichworte", f.words, el("small", {}, "mit Komma getrennt; Wortanfänge reichen („rentier“ passt auch auf „Rentiere“)")),
+            el("label", {}, "Erste Antwort", f.reply),
+            lang === "en" ? el("label", {}, "Deutsche Stichworte", f.deWords, el("small", {}, "nötig: daran wird die Regel in beiden Sprachen erkannt; die deutsche Antwort kommt später")) : null,
+            el("label", {}, "Stimmung (Animation)", f.mood),
+            el("label", {}, "Löst aus", f.act),
+            el("label", {}, "Wer antwortet (Tag)", f.who),
+            el("label", { style: "align-content:end" }, el("span", {}, f.everyone, " Alle Elfen antworten")),
+            el("label", { class: "wide" }, "Chor (andere Elfen)", f.chorus),
+            el("div", { class: "wide" }, el("button", { type: "button", class: "btn", onclick: add }, "Regel hinzufügen"), " ", el("button", { type: "button", class: "btn btn--quiet", onclick: () => ((state.adding = null), render()) }, "Abbrechen"))
+          ),
+          el("p", { class: "hint" }, "Neue Regeln werden vor den eingebauten geprüft. Weitere Antworten und Chor-Zeilen danach mit + in der Regel.")
+        );
+      };
+
+      const intentsTab = () => {
+        const cards = [];
+        for (const entry of extrasFor("chat.intents")) cards.push(ruleCard({ entry }));
+        base.de.chat.intents.forEach((de, i) => cards.push(ruleCard({ de, en: base.en.chat.intents[i] })));
+        const shown = cards.filter(Boolean);
+        return el(
+          "div",
+          { class: "stack" },
+          state.adding === "new-rule"
+            ? newRuleForm()
+            : el("div", {}, el("button", { type: "button", class: "btn", onclick: () => ((state.adding = "new-rule"), render()) }, "+ Neue Chat-Regel")),
+          shown.length ? shown : el("p", { class: "empty" }, "Nichts gefunden.")
+        );
+      };
+
+      const templatesTab = () =>
+        el(
+          "div",
+          { class: "panel" },
+          lineGroup("templates", "Paar-Dialoge", base.de.templates, base.en.templates, extrasFor("templates"), () => ({ to: "templates" }), {
+            multiline: true,
+            placeholder: "A: Na {B}, schon Plätzchen gebacken?\nB: {#maybe}\nA: {#impressed}",
+          })
+        );
+
+      const grammarTab = () => {
+        const keys = [...new Set([...Object.keys(base.de.grammar), ...state.extras.filter((e) => e.to.startsWith("grammar.")).map((e) => e.to.slice(8))])];
+        const newKey = () => {
+          const name = window.prompt("Name der neuen Wortliste (ohne Leerzeichen, z. B. „snack“) – im Dialog dann {#snack}:", "");
+          if (!name || !/^\w+$/.test(name.trim())) return;
+          state.adding = `grammar.${name.trim()}`;
+          state.pendingKey = name.trim();
+          render();
+        };
+        if (state.pendingKey && !keys.includes(state.pendingKey)) keys.push(state.pendingKey);
+        return el(
+          "div",
+          { class: "stack" },
+          el("div", {}, el("button", { type: "button", class: "btn", onclick: newKey }, "+ Neue Wortliste")),
+          el(
+            "div",
+            { class: "panel" },
+            keys.map((k) =>
+              lineGroup(`grammar.${k}`, `{#${k}}`, base.de.grammar[k] || [], base.en.grammar[k] || [], extrasFor(`grammar.${k}`), () => ({ to: `grammar.${k}` }))
+            )
+          )
+        );
+      };
+
+      const tabCount = (key) => {
+        const prefix = {
+          intents: (e) => e.to === "chat.intents" || e.to.startsWith("intent."),
+          aiTopics: (e) => e.to === "chat.aiTopics",
+          suggestions: (e) => e.to.startsWith("chat.suggestions."),
+          fallback: (e) => ["chat.fallback", "chat.fallbackChorus", "chat.rude"].includes(e.to),
+          templates: (e) => e.to === "templates",
+          grammar: (e) => e.to.startsWith("grammar."),
+        }[key];
+        return state.extras.filter(prefix).length;
+      };
+
+      const render = () => {
+        document.body.dataset.view = state.view;
+        for (const b of document.querySelectorAll("[data-view]")) if (b.tagName === "BUTTON") b.setAttribute("aria-pressed", String(b.dataset.view === state.view));
+        for (const b of document.querySelectorAll("[data-write]")) b.setAttribute("aria-pressed", String(b.dataset.write === state.write));
+
+        document.getElementById("tabs").replaceChildren(
+          ...TABS.map((t) => {
+            const n = tabCount(t.key);
+            return el(
+              "button",
+              {
+                type: "button",
+                role: "tab",
+                "aria-selected": String(state.tab === t.key),
+                onclick: () => {
+                  state.tab = t.key;
+                  state.adding = null;
+                  render();
+                },
+              },
+              t.label,
+              n ? el("span", { class: "count" }, `+${n}`) : null
+            );
+          })
+        );
+
+        const tab = TABS.find((t) => t.key === state.tab);
+        const body = {
+          intents: intentsTab,
+          aiTopics: () => listTab(["chat.aiTopics"]),
+          suggestions: () => listTab(["chat.suggestions.start", "chat.suggestions.followUp", "chat.suggestions.pool"]),
+          fallback: () => listTab(["chat.fallback", "chat.fallbackChorus", "chat.rude"]),
+          templates: templatesTab,
+          grammar: grammarTab,
+        }[state.tab]();
+        document.getElementById("content").replaceChildren(el("p", { class: "hint", style: "margin-bottom:12px" }, tab.hint), body);
+        setStatus();
+      };
+
+      /* ---------- Start ---------- */
+
+      if (!base) {
+        document.getElementById("content").replaceChildren(el("p", { class: "empty" }, "dialogues.js konnte nicht geladen werden."));
+      } else {
+        state.extras = withIds(fromFile);
+        state.savedText = fileText();
+        let draft = null;
+        try {
+          draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
+        } catch {
+          draft = null;
+        }
+        if (Array.isArray(draft)) {
+          const fileEntries = state.extras;
+          state.extras = withIds(draft);
+          if (fileText() === state.savedText) {
+            try {
+              localStorage.removeItem(DRAFT_KEY);
+            } catch {
+              /* ignore */
+            }
+          } else {
+            document.getElementById("banner-text").textContent = "Ungespeicherte Änderungen aus der letzten Sitzung sind wieder da.";
+            document.getElementById("banner").classList.add("is-shown");
+            document.getElementById("banner-discard").addEventListener("click", () => {
+              state.extras = fileEntries;
+              document.getElementById("banner").classList.remove("is-shown");
+              changed();
+            });
+          }
+        }
+
+        for (const b of document.querySelectorAll("button[data-view]")) {
+          b.addEventListener("click", () => {
+            state.view = b.dataset.view;
+            render();
+          });
+        }
+        for (const b of document.querySelectorAll("[data-write]")) {
+          b.addEventListener("click", () => {
+            state.write = b.dataset.write;
+            render();
+          });
+        }
+        document.getElementById("search").addEventListener("input", (e) => {
+          state.search = e.target.value.trim();
+          render();
+          e.target.focus();
+        });
+        document.getElementById("only-new").addEventListener("change", (e) => {
+          state.onlyNew = e.target.checked;
+          render();
+        });
+        document.getElementById("save").addEventListener("click", save);
+        document.getElementById("copy").addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(fileText());
+            setStatus("in der Zwischenablage");
+          } catch {
+            window.prompt("Kopieren:", fileText());
+          }
+        });
+        window.addEventListener("beforeunload", (e) => {
+          if (fileText() !== state.savedText) e.preventDefault();
+        });
+        render();
+      }
+    </script>
+  </body>
+</html>

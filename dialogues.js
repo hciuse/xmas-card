@@ -277,3 +277,73 @@ const CARD_DIALOGUES = {
     },
   },
 };
+
+/**
+ * Adds the entries of dialogues-extra.js (written by tools/dialogue-editor.html) to
+ * CARD_DIALOGUES. Each entry names where it goes (`to`) and carries its German and
+ * English version; an empty language is still waiting for its translation and is left
+ * out in that language. German and English lists line up item by item, so a chat rule
+ * is found by its German `pattern` and the English rule at the same place gets the
+ * English line.
+ *
+ *   to: "chat.aiTopics", "chat.fallback", "chat.suggestions.pool", "grammar.<key>" …
+ *                         de/en: one line (a new grammar key starts a new list)
+ *   to: "templates"       de/en: a dialogue, a list of "A: …" / "B: …" lines
+ *   to: "chat.intents"    de/en: a new chat rule { pattern, mood, replies, chorus };
+ *                         new rules are checked before the built-in ones
+ *   to: "intent.replies" (or .chorus, .chorusPlain), intent: "<German pattern>"
+ *                         de/en: one line for that rule (built-in or new)
+ *
+ * @param {Object} dialogues - CARD_DIALOGUES
+ * @param {Array<Object>} extras - CARD_DIALOGUES_EXTRA
+ */
+const applyDialogueExtras = (dialogues, extras) => {
+  const LANGS = ["de", "en"];
+  const filled = (v) => (typeof v === "string" ? v.trim() !== "" : Array.isArray(v) ? v.length > 0 : !!v);
+  const baseIntents = dialogues.de.chat.intents.slice();
+  const fresh = new Map(); // German pattern → { de, en } new chat rules
+
+  for (const e of extras) {
+    if (e.to !== "chat.intents" || !filled(e.de?.pattern)) continue; // the German pattern is the rule's key
+    const rule = {};
+    for (const lang of LANGS) {
+      const src = e[lang];
+      rule[lang] = filled(src?.pattern) && filled(src.replies) ? { ...src, replies: [...(src.replies || [])], chorus: [...(src.chorus || [])] } : null;
+    }
+    fresh.set(e.de.pattern, rule);
+  }
+
+  const intentIn = (lang, pattern) => {
+    const i = baseIntents.findIndex((x) => x.pattern === pattern);
+    if (i >= 0) return dialogues[lang].chat.intents[i];
+    return fresh.get(pattern)?.[lang] || null;
+  };
+
+  for (const e of extras) {
+    if (e.to === "chat.intents") continue;
+    for (const lang of LANGS) {
+      const value = e[lang];
+      if (!filled(value)) continue;
+      let list;
+      if (e.to.startsWith("intent.")) {
+        const rule = intentIn(lang, e.intent);
+        const key = e.to.slice("intent.".length);
+        if (!rule) continue;
+        list = rule[key] || (rule[key] = []);
+      } else {
+        const keys = e.to.split(".");
+        const last = keys.pop();
+        let node = dialogues[lang];
+        for (const k of keys) node = node?.[k];
+        if (!node) continue;
+        list = node[last] || (node[last] = []);
+      }
+      if (Array.isArray(list)) list.push(typeof value === "string" ? value.trim() : value);
+    }
+  }
+
+  const rules = [...fresh.values()];
+  for (const lang of LANGS) {
+    dialogues[lang].chat.intents.unshift(...rules.map((r) => r[lang]).filter(Boolean));
+  }
+};

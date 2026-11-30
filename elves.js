@@ -230,6 +230,11 @@
           </svg>
           <span class="elf__snowpile" aria-hidden="true"></span>
         </span>
+        <svg class="elf__phones" viewBox="0 0 90 100" aria-hidden="true">
+          <path class="elf__phones-band" d="M11 80 C8 30 82 30 79 80" />
+          <rect class="elf__phones-cup" x="4" y="66" width="14" height="24" rx="6" />
+          <rect class="elf__phones-cup" x="72" y="66" width="14" height="24" rx="6" />
+        </svg>
         <span class="elf__stars" aria-hidden="true">✦ ✧ ✦</span>
         <span class="elf__prop" aria-hidden="true"></span>
       </span>
@@ -450,7 +455,8 @@
      * answering the card's recipient, or acting in a scene.
      */
     get protected() {
-      return this.task === "drowning" || this.task === "talk" || Boolean(this.social && this.social.kind === "scene");
+      // "rescued": just set down by the boat or the NH90, saying thanks (no gift race)
+      return this.task === "drowning" || this.task === "rescued" || this.task === "talk" || Boolean(this.social && this.social.kind === "scene");
     }
 
     /** A random personal line for `key` (from team.js), or null. */
@@ -469,6 +475,12 @@
       this.propEl.textContent = prop && !drawn ? prop : "";
       this.propEl.className = `elf__prop${drawn ? ` elf__prop--${prop}` : ""}${prop ? " is-visible" : ""}`;
       this.el.classList.toggle("is-holding", Boolean(prop));
+    }
+
+    /** Headphones over the ears (the flood drill's elf who misses the warning). */
+    setHeadphones(on) {
+      this.headphones = on;
+      this.el.classList.toggle("has-headphones", on);
     }
 
     setMask(on) {
@@ -1512,7 +1524,7 @@
       this.frameSkip = 1; // 2 = update and draw every other frame (slow devices)
       this.mushrooms = []; // mushrooms on the ground (scenes.js); running elves trip over them
       // André's mushroom quiz (scenes.js): points per name for this visit, the round running now
-      this.quiz = { scores: new Map(), rounds: 0, at: -1e9, active: null };
+      this.quiz = { scores: new Map(), rounds: 0, at: -1e9, active: null, board: null, boardDue: false };
       this.recipient = recipient; // the visitor's name from the link, if any
       this.autoScenes = true;
       this.activeStories = [];

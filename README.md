@@ -46,7 +46,7 @@ About once a minute one of these starts, cast from the tags in `team.js`:
 - **Pair dialogues:** every pair of team members has its own short dialogue about their work (`pairs` in `team.js`), played now and then when those two meet for a chat.
 - **Template dialogues:** on top of those, `dialogues.js` holds templates with gaps that are filled from each person's `facts` in `team.js` (topics, methods, a one-sentence pitch, pet peeves, favourite snacks, hobbies, …). Any two people with facts can talk, and a template switches on once both people have the facts it needs. More facts mean more, and more personal, dialogues.
 
-Maged quotes memes now and then (holding his phone), André mushroom facts and Leonard lines from recent Steam games.
+Maged quotes memes now and then (holding his phone), André mushroom facts and Leonard game lines (Balatro, Factorio, Mario Kart, Zelda, Subnautica, Dave the Diver, The Planet Crafter, Portal, Hades, Stardew Valley).
 
 Smaller things happen in between: birds, drones and shooting stars fly by (Toni's model sometimes boxes a drone, not always correctly), Toni's model sometimes "detects" Santa's sleigh, and André now and then finds a mushroom in the snow, says "Oh, ein Pilz – den muss ich melden!" and photographs it, naming the species with its Latin name ("Steinpilz, Boletus edulis. Gemeldet! ✅"), often with a fact about it. The 13 species are drawings from André's Pilzmap (`assets/images/mushrooms/`): the fly agaric turns up now and then, and only then someone says "Nicht essen!"; for the twelve edible ones someone reminds you to pick only what you know for sure. The mushroom slowly gets snowed in. Clicking the snowy floor plants a mushroom
 there (André usually comes to report it), and elves that run over a mushroom
@@ -60,6 +60,9 @@ link or as "Du"; a wrong one and André tells you what it is. Now and then he re
 out the top three. Scores start fresh with every visit; nobody picks or eats a
 mushroom, and for the fly agaric André adds "Aber nur anschauen!". Admin button
 "Pilzquiz".
+On wide screens (900 px and more) a chalkboard appears at the left after the first
+round, and after every round André walks over, wipes it and writes the top three.
+During a flood drill the board stays in the water and he waits until it is over.
 
 Speech bubbles rise slowly and drift away when an elf finishes speaking, so they overlap less.
 

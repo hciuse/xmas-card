@@ -84,6 +84,7 @@
     setText("cardSignature", field("signature"));
     setText("footerText", ui.footer);
     setText("introHint", ui.envelopeHint);
+    setText("introNote", ui.envelopeNote);
     $("envelope").setAttribute("aria-label", ui.envelopeLabel);
 
     const to = typeof custom.to === "string" ? custom.to.trim().slice(0, 60) : "";

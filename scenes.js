@@ -166,6 +166,19 @@
     yield* wait(1.4);
   }
 
+  /** Safe again: whoever missed the warning takes the headphones off and owns up. */
+  function* phonesOff(elf) {
+    if (!elf.headphones) return;
+    yield* wait(1.2);
+    elf.setHeadphones(false);
+    elf.hold("🎧");
+    elf.setAnim("talk");
+    elf.say(elf.world.sharedLine("headphones"), 2.8, "", false);
+    yield* wait(2.4);
+    elf.hold(null);
+    elf.setAnim("idle");
+  }
+
   const canBeRescued = (elf) =>
     elf.visible && !elf.dragging && !elf.airborne && !(elf.social && elf.social.kind === "scene");
 
@@ -905,9 +918,10 @@
             v.setAnim("cheer");
             v.say(w.sharedLine("savedBoat"), 2.6, "", false);
             yield* wait(1.2);
+            yield* phonesOff(v);
             yield* walkTo(v, safeX + rand(-40, 40) * w.baseScale, 120);
           })(),
-          "react"
+          "rescued"
         );
         yield* wait(0.8);
       }
@@ -1003,8 +1017,9 @@
             v.say(w.sharedLine("saved"), 2.6, "", false);
             yield* hop(v, 380);
             yield* wait(1.4);
+            yield* phonesOff(v);
           })(),
-          "react"
+          "rescued"
         );
         while (heli.cable > 0) heli.cable -= (yield) * 160;
         heli.cable = 0;
@@ -1083,7 +1098,7 @@
           e === victim
             ? (function* missesTheWarning() {
                 // Headphones on, dancing – didn't hear a thing
-                e.hold("🎧");
+                e.setHeadphones(true);
                 yield* walkTo(e, (waterLeft ? rand(0.12, 0.34) : rand(0.66, 0.88)) * w.width, 90);
                 e.setAnim("dance");
                 yield* wait(14);
@@ -1177,6 +1192,7 @@
       });
       yield* wait(1.6);
     } finally {
+      if (victim) victim.setHeadphones(false);
       water.remove();
       w.setWater(null);
       wrap(cast);
@@ -1554,12 +1570,133 @@
   };
 
   /** "1. Maged 3 · 2. Du 2 · 3. Lilian 1" – most points first, ties by who scored first. */
-  const topThree = (w) =>
+  const topLines = (w) =>
     [...w.quiz.scores]
       .sort((a, b) => b[1] - a[1])
       .slice(0, 3)
-      .map(([name, points], i) => `${i + 1}. ${name} ${points}`)
-      .join(" · ");
+      .map(([name, points], i) => `${i + 1}. ${name} ${points}`);
+  const topThree = (w) => topLines(w).join(" · ");
+  /** The top three for the chalkboard: name part (cut if long) and points apart. */
+  const topRows = (w) =>
+    [...w.quiz.scores]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([name, points], i) => ({ label: `${i + 1}. ${name} `, points: String(points) }));
+
+  // ---- The quiz chalkboard (wide screens) ----------------------------------------------
+  // After the first round a board stands at the far left of the snow, behind the back
+  // row; André walks over after each round and writes the top three. It stays during a
+  // flood; he waits until he is free and the water is gone (the loop in the start hook).
+  const BOARD_MIN_WIDTH = 900;
+  const BOARD_W = 170; // px before scaling; slate + legs are BOARD_H tall (slate above the elves' hats)
+  const BOARD_H = 272;
+
+  const placeBoard = (w, board) => {
+    const s = w.baseScale;
+    board.x = (BOARD_W / 2 + 14) * s;
+    board.el.style.transform = `translate3d(${(board.x - (BOARD_W / 2) * s).toFixed(1)}px, ${(w.groundY(1) - BOARD_H * s).toFixed(1)}px, 0) scale(${s.toFixed(3)})`;
+    board.at = `${w.width}x${w.height}`;
+  };
+
+  /** The board, created once (null on narrow screens). */
+  const quizBoard = (w) => {
+    if (w.quiz.board) return w.quiz.board;
+    if (w.width < BOARD_MIN_WIDTH) return null;
+    const el = document.createElement("div");
+    el.className = "chalkboard is-new";
+    el.setAttribute("aria-hidden", "true");
+    el.innerHTML = '<div class="chalkboard__slate"><div class="chalkboard__title"></div><div class="chalkboard__lines"></div></div><span class="chalkboard__leg chalkboard__leg--left"></span><span class="chalkboard__leg chalkboard__leg--right"></span>';
+    el.querySelector(".chalkboard__title").textContent = w.sharedLine("quizBoard");
+    w.container.appendChild(el);
+    // shown: the last complete list (comes back if André is pulled away mid-wipe or mid-write)
+    const board = { el, lines: el.querySelector(".chalkboard__lines"), x: 0, at: "", shown: [], writing: false };
+    placeBoard(w, board);
+    w.snow.burst(board.x, w.groundY(1) - 6, { count: 14, speed: 110 });
+    w.quiz.board = board;
+    return board;
+  };
+
+  /** One board line: the name part (cut with … if long) and the points, which always show. */
+  const boardRow = (board) => {
+    const row = document.createElement("div");
+    row.className = "chalkboard__line";
+    row.innerHTML = '<span class="chalkboard__name"></span><span class="chalkboard__score"></span>';
+    board.lines.appendChild(row);
+    return { name: row.firstChild, score: row.lastChild };
+  };
+
+  /** Puts a complete list back on the board (after an interrupted update). */
+  const restoreBoard = (board) => {
+    board.lines.classList.remove("is-wiping");
+    board.lines.textContent = "";
+    for (const r of board.shown) {
+      const row = boardRow(board);
+      row.name.textContent = r.label;
+      row.score.textContent = r.points;
+    }
+    board.writing = false;
+  };
+
+  /** André walks to the board, wipes it and writes the current top three. */
+  function* boardTrip(host) {
+    const w = host.world;
+    const board = w.quiz.board;
+    const spot = w.clampX(board.x + (BOARD_W / 2 + 30) * w.baseScale, host);
+    // all the way across if need be (walkTo gives up after 14 s)
+    host.setAnim("walk");
+    // Water on the snow or a narrow window (board hidden): turn back, the update stays due
+    const called = () => w.water || w.width < BOARD_MIN_WIDTH;
+    for (let t = 0; t < 40; ) {
+      const dt = yield;
+      t += dt;
+      if (called()) break;
+      if (stepToward(host, spot, 115 * w.baseScale, dt)) break;
+    }
+    host.setAnim("idle");
+    if (called() || Math.abs(host.x - spot) > 10) return; // didn't get there: still due
+    host.face(board.x);
+    host.hold("🧽");
+    board.writing = true; // watchBoard restores the old list if he is pulled away from here on
+    board.lines.classList.add("is-wiping");
+    yield* wait(0.9);
+    board.lines.textContent = "";
+    board.lines.classList.remove("is-wiping");
+    host.hold(null);
+    const rows = topRows(w);
+    for (const r of rows) {
+      const row = boardRow(board);
+      for (const part of [["name", r.label], ["score", r.points]]) {
+        const chars = Array.from(part[1]); // emoji stay whole
+        for (let i = 1; i <= chars.length; i++) {
+          row[part[0]].textContent = chars.slice(0, i).join("");
+          yield* wait(0.05);
+        }
+      }
+      yield* wait(0.3);
+    }
+    board.shown = rows;
+    board.writing = false;
+    w.quiz.boardDue = false;
+    yield* wait(0.6);
+    yield* walkTo(host, w.clampX(spot + 50 * w.baseScale, host), 70);
+  }
+
+  /** Every frame: send André to the board once it is due and he is free. */
+  const watchBoard = (w) => {
+    w.every(() => {
+      const q = w.quiz;
+      if (!q.board) return true;
+      if (q.board.at !== `${w.width}x${w.height}`) placeBoard(w, q.board);
+      const host = w.elves.find((e) => e.persona.mushroom);
+      // Pulled away mid-wipe or mid-write (dragged, a scene): the last complete list comes back
+      if (q.board.writing && (!host || host.task !== "board")) restoreBoard(q.board);
+      if (!q.boardDue || w.width < BOARD_MIN_WIDTH || w.water || w.stories > 0) return true;
+      if (!host || !host.available) return true;
+      host.stop();
+      host.run(boardTrip(host), "board");
+      return true;
+    });
+  };
 
   /** 3–4 different species spread over the snow, out of the water. */
   const mushroomPatch = (w) => {
@@ -1717,6 +1854,7 @@
       round.over = true;
       if (w.quiz.active === round) w.quiz.active = null;
       wrap(cast);
+      if (w.quiz.scores.size && quizBoard(w)) w.quiz.boardDue = true; // André updates the chalkboard
     }
   }
 
@@ -2114,6 +2252,7 @@
       start(w) {
         // A tap on a mushroom hidden behind an elf (phones) still answers the quiz
         w.quizTap = (x, y) => quizClick(w, x, y);
+        watchBoard(w);
         // Group scenes have no warm-up of their own: the first quiz comes after 90 s at the earliest
         if (w.sceneAt.mushroomQuiz === undefined) w.sceneAt.mushroomQuiz = w.time + 90 - 240;
         let next = rand(14, 24);

@@ -289,14 +289,15 @@ const CARD_TEAM = {
       lines: {
         de: {
           quote: [
-            "„Rock and Stone!“ ⛏️ – Deep Rock Galactic",
-            "„For those who come after.“ – Expedition 33",
-            "„Shaw!“ 🪡 – Hollow Knight: Silksong",
-            "Für Super-Erde! Für die gelenkte Demokratie! 🫡 – Helldivers 2",
-            "„Try finger, but hole.“ – Elden Ring 💍",
+            "Blauer Panzer kurz vor dem Ziel – das hat kein Modell vorhergesagt. 🐢 – Mario Kart",
+            "„Yahaha! Du hast mich gefunden!“ 🌱 – Zelda: Breath of the Wild",
+            "Sauerstoff für zehn Sekunden. Nur noch ein Erz! 🫧 – Subnautica",
+            "Tagsüber tauchen, abends Sushi servieren. Work-Life-Balance! 🍣 – Dave the Diver",
+            "Erst Sauerstoff, dann Druck, dann Wärme – terraformen ist auch nur Kalibrierung. 🪐 – The Planet Crafter",
+            "„Der Kuchen ist eine Lüge.“ Das Streuselbrötchen nicht. 🎂 – Portal",
+            "Gestorben? Zurück ins Haus des Hades – nächster Run! 🔥 – Hades",
+            "Noch ein Tag auf der Farm, dann schreib ich das Paper fertig. 🌾 – Stardew Valley",
             "Noch eine Runde Balatro, dann schlaf ich. 🃏",
-            "Die Quote ist noch nicht erfüllt! 📦 – Lethal Company",
-            "„Wake up, Samurai. We have a city to burn.“ 🌃",
             "Mein agentenbasiertes Modell spielt besser Factorio als ich. 🏭",
           ],
           musing: [
@@ -323,14 +324,15 @@ const CARD_TEAM = {
         },
         en: {
           quote: [
-            "“Rock and Stone!” ⛏️ – Deep Rock Galactic",
-            "“For those who come after.” – Expedition 33",
-            "“Shaw!” 🪡 – Hollow Knight: Silksong",
-            "For Super Earth! For managed democracy! 🫡 – Helldivers 2",
-            "“Try finger, but hole.” – Elden Ring 💍",
+            "Blue shell just before the finish – no model predicted that. 🐢 – Mario Kart",
+            "“Yahaha! You found me!” 🌱 – Zelda: Breath of the Wild",
+            "Ten seconds of oxygen left. Just one more ore! 🫧 – Subnautica",
+            "Diving by day, serving sushi by night. Work-life balance! 🍣 – Dave the Diver",
+            "Oxygen, then pressure, then heat – terraforming is just calibration. 🪐 – The Planet Crafter",
+            "“The cake is a lie.” The Streuselbrötchen isn't. 🎂 – Portal",
+            "Died? Back to the House of Hades – next run! 🔥 – Hades",
+            "One more day on the farm, then I'll finish the paper. 🌾 – Stardew Valley",
             "One more round of Balatro, then I'll sleep. 🃏",
-            "We haven't met the quota yet! 📦 – Lethal Company",
-            "“Wake up, Samurai. We have a city to burn.” 🌃",
             "My agent-based model plays Factorio better than I do. 🏭",
           ],
           musing: [
@@ -1623,6 +1625,7 @@ const CARD_TEAM = {
       quizVisitorYou: ["Wow, du warst schneller als alle Elfen! 🏆", "Du hast es zuerst gefunden! 🎉"],
       quizNope: ["Nein, das ist {ein} {name}! 😉", "Das ist {ein} {name}. Versuch es nochmal!"],
       quizYou: ["Du"],
+      quizBoard: ["🍄 Pilzquiz"],
       benchCheer: ["Stark, {name}! 💪", "Noch eine Wiederholung!", "Ich mach mit – morgen. 😅", "Wow! 🏋️"],
       usbFind: ["Oh, da liegt ein USB-Stick! Gleich mal nachsehen, was da Spannendes drauf ist. 🤩"],
       usbLabel: ["Aber da steht „Gehälter 2027“ drauf …", "Da steht „Weihnachtsfotos – privat“ drauf!"],
@@ -1639,6 +1642,7 @@ const CARD_TEAM = {
       boatThanks: ["Gerettet! 🛟"],
       aboard: ["Ahoi! ⚓", "Danke fürs Abholen!"],
       savedBoat: ["Danke, Seenotretter! 🚤❤️", "Puh – trockene Füße! 😅"],
+      headphones: ["Sorry, ich hatte Kopfhörer auf! 🎧", "Evakuierung? Hab ich nicht gehört – Kopfhörer! 🎧"],
     },
     en: {
       agreeRwth: ["Exactly! RWTH! 👍"],
@@ -1690,6 +1694,7 @@ const CARD_TEAM = {
       quizVisitorYou: ["Wow, you beat all the elves! 🏆", "You found it first! 🎉"],
       quizNope: ["No, that's {ein} {name}! 😉", "That's {ein} {name}. Try again!"],
       quizYou: ["You"],
+      quizBoard: ["🍄 Mushroom quiz"],
       benchCheer: ["Strong, {name}! 💪", "One more rep!", "I'll join you – tomorrow. 😅", "Wow! 🏋️"],
       usbFind: ["Oh, there's a USB stick! Let's see what exciting stuff is on it. 🤩"],
       usbLabel: ["But it says “Salaries 2027” …", "It says “Christmas photos – private”!"],
@@ -1706,6 +1711,7 @@ const CARD_TEAM = {
       boatThanks: ["Rescued! 🛟"],
       aboard: ["Ahoy! ⚓", "Thanks for the lift!"],
       savedBoat: ["Thank you, sea rescuers! 🚤❤️", "Phew – dry feet! 😅"],
+      headphones: ["Sorry, I had my headphones on! 🎧", "Evacuation? Didn't hear a thing – headphones! 🎧"],
     },
   },
 };

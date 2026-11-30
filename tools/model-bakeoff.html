@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Modellvergleich</title>
+    <style>
+      :root {
+        --bg: #f6f4ef;
+        --panel: #ffffff;
+        --ink: #1f2328;
+        --muted: #646b73;
+        --line: #dcd8cf;
+        --accent: #2f7d4f;
+        --warn: #b3261e;
+        --chip: #f1e7c6;
+        --up: #2f7d4f;
+        --down: #b3261e;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 16px;
+        background: var(--bg);
+        color: var(--ink);
+        font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+
+      h1 {
+        margin: 0 0 4px;
+        font-size: 1.4rem;
+      }
+
+      .lead {
+        max-width: 70ch;
+        margin: 0 0 16px;
+        color: var(--muted);
+      }
+
+      .controls {
+        display: grid;
+        gap: 12px;
+        margin-bottom: 16px;
+        padding: 12px 16px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+      }
+
+      fieldset {
+        margin: 0;
+        padding: 0;
+        border: 0;
+      }
+
+      legend {
+        margin-bottom: 6px;
+        font-weight: 600;
+      }
+
+      .models {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 4px 16px;
+      }
+
+      .models label {
+        display: flex;
+        gap: 6px;
+        align-items: baseline;
+      }
+
+      .models small {
+        color: var(--muted);
+      }
+
+      .opts,
+      .buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        align-items: center;
+      }
+
+      button {
+        padding: 6px 12px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: #fff;
+        color: var(--ink);
+        font: inherit;
+        cursor: pointer;
+      }
+
+      button.primary {
+        border-color: var(--accent);
+        background: var(--accent);
+        color: #fff;
+      }
+
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+
+      input,
+      select {
+        font: inherit;
+      }
+
+      #status {
+        min-height: 1.45em;
+        margin: 0;
+        font-weight: 600;
+      }
+
+      #gpu {
+        margin: 0;
+        color: var(--muted);
+      }
+
+      .tablewrap {
+        max-height: 85vh;
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+      }
+
+      table {
+        border-collapse: collapse;
+        min-width: 100%;
+      }
+
+      th,
+      td {
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--line);
+        border-left: 1px solid var(--line);
+        text-align: left;
+        vertical-align: top;
+      }
+
+      thead th {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        min-width: 230px;
+        background: #faf8f3;
+        font-weight: 600;
+      }
+
+      th.case {
+        position: sticky;
+        left: 0;
+        z-index: 2;
+        width: 260px;
+        min-width: 220px;
+        max-width: 260px;
+        background: #faf8f3;
+        font-weight: normal;
+      }
+
+      .case b {
+        display: block;
+      }
+
+      .case .kind {
+        color: var(--muted);
+        font-size: 0.85em;
+      }
+
+      .case .msg {
+        margin-top: 4px;
+        font-style: italic;
+      }
+
+      .tough {
+        color: var(--warn);
+      }
+
+      details {
+        margin-top: 4px;
+        font-size: 0.8em;
+        color: var(--muted);
+      }
+
+      details pre {
+        max-width: 60ch;
+        white-space: pre-wrap;
+        font-size: 0.95em;
+      }
+
+      .stats {
+        display: block;
+        margin-top: 2px;
+        color: var(--muted);
+        font-size: 0.8em;
+        font-weight: normal;
+      }
+
+      .score {
+        font-size: 1.1em;
+      }
+
+      .error {
+        color: var(--warn);
+      }
+
+      .reply + .reply {
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px dashed var(--line);
+      }
+
+      .reply .text {
+        font-size: 1.05em;
+      }
+
+      .reply .text:empty::before {
+        content: "— (leer)";
+        color: var(--muted);
+      }
+
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 8px;
+        align-items: center;
+        margin-top: 2px;
+        color: var(--muted);
+        font-size: 0.8em;
+      }
+
+      .flag {
+        padding: 0 6px;
+        border-radius: 999px;
+        background: var(--chip);
+        color: var(--ink);
+      }
+
+      .rate {
+        padding: 0 6px;
+        border-color: transparent;
+        background: transparent;
+        font-size: 1em;
+        filter: grayscale(1);
+        opacity: 0.5;
+      }
+
+      .rate[aria-pressed="true"] {
+        filter: none;
+        opacity: 1;
+      }
+
+      .rate.up[aria-pressed="true"] {
+        border-color: var(--up);
+      }
+
+      .rate.down[aria-pressed="true"] {
+        border-color: var(--down);
+      }
+
+      .empty {
+        padding: 24px;
+        color: var(--muted);
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        button {
+          transition: opacity 0.15s;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Modellvergleich für die KI-Elfen</h1>
+    <p class="lead">
+      Jedes Modell bekommt dieselben Situationen, mit dem echten System-Prompt und den Einstellungen der Karte (talk.js: 48 Tokens,
+      Temperatur 0,7, ohne Verlauf). In der Zelle steht, was auf der Karte in der Sprechblase stünde (nach <code>tidy()</code>); die
+      Rohantwort steht darunter, wenn sie abweicht. Bewerte mit 👍/👎, die Summe steht im Spaltenkopf. Ergebnisse und Bewertungen
+      bleiben in diesem Browser gespeichert, du kannst also Modell für Modell testen.
+    </p>
+
+    <section class="controls" aria-label="Einstellungen">
+      <fieldset>
+        <legend>Modelle (der Download landet im Browser-Cache, mehrere GB)</legend>
+        <div class="models" id="models"></div>
+      </fieldset>
+      <div class="opts">
+        <label>Sprache <select id="lang"><option value="de">Deutsch</option><option value="en">English</option></select></label>
+        <label>Empfänger:in <input id="recipient" value="Alex" size="10" /></label>
+        <label>Durchläufe pro Situation <select id="runs"><option>1</option><option selected>2</option><option>3</option></select></label>
+      </div>
+      <div class="buttons">
+        <button class="primary" id="run" disabled>Ausgewählte testen</button>
+        <button id="stop" disabled>Stopp</button>
+        <button id="export">Ergebnisse als JSON</button>
+        <button id="clearCache" disabled>Ausgewählte aus dem Cache löschen</button>
+        <button id="clearResults">Ergebnisse dieser Sprache löschen</button>
+      </div>
+      <p id="status" role="status" aria-live="polite"></p>
+      <p id="gpu"></p>
+    </section>
+
+    <div class="tablewrap"><table id="results"></table></div>
+
+    <!-- talk.js expects the elf toolkit; the bake-off only needs its prompt pieces -->
+    <script>
+      window.XmasElves = window.XmasElves || { kit: {} };
+    </script>
+    <script src="../team.js"></script>
+    <script src="../dialogues.js"></script>
+    <script src="../dialogues-extra.js"></script>
+    <script src="../talk.js"></script>
+    <script>
+      (() => {
+        const { ABOUT, promptFor, tidy, echoes, BLOCKED, WEBLLM_URL } = window.XmasTalk;
+        const $ = (id) => document.getElementById(id);
+
+        /** Candidates from WebLLM's prebuilt list (`base` + "-q4f16_1-MLC" / "-q4f32_1-MLC"). */
+        const MODELS = [
+          { key: "qwen25-1.5b", label: "Qwen2.5 1.5B", note: "jetzt „klein“", base: "Qwen2.5-1.5B-Instruct", on: true },
+          { key: "qwen25-3b", label: "Qwen2.5 3B", note: "jetzt „mittel“", base: "Qwen2.5-3B-Instruct", on: true },
+          { key: "ministral3-3b", label: "Ministral 3 3B", base: "Ministral-3-3B-Instruct-2512-BF16", on: true },
+          { key: "gemma4-e2b", label: "Gemma 4 E2B", base: "gemma-4-E2B-it", on: true },
+          { key: "qwen35-2b", label: "Qwen3.5 2B", base: "Qwen3.5-2B", on: true, noThink: true },
+          { key: "qwen35-0.8b", label: "Qwen3.5 0.8B", base: "Qwen3.5-0.8B", on: true, noThink: true },
+          { key: "gemma3-1b", label: "Gemma 3 1B", base: "gemma3-1b-it", on: true },
+          { key: "llama32-3b", label: "Llama 3.2 3B", base: "Llama-3.2-3B-Instruct" },
+          { key: "qwen3-1.7b", label: "Qwen3 1.7B", base: "Qwen3-1.7B", noThink: true },
+          { key: "qwen25-0.5b", label: "Qwen2.5 0.5B", base: "Qwen2.5-0.5B-Instruct" },
+          { key: "qwen35-4b", label: "Qwen3.5 4B", base: "Qwen3.5-4B", noThink: true },
+          { key: "qwen25-7b", label: "Qwen2.5 7B", note: "jetzt „groß“", base: "Qwen2.5-7B-Instruct" },
+        ];
+
+        // ---- Situations ------------------------------------------------------------------
+        /** Pieces of the "[Gerade auf der Karte: …]" context, built from the card's own texts. */
+        const CTX = {
+          idle: (c, n) => c.you(n, c.doing.idle),
+          wander: (c, n) => c.you(n, c.doing.wander),
+          dance: (c, n) => c.you(n, c.doing.dance),
+          snowball: (c, n) => c.you(n, c.doing.snowball),
+          drowning: (c, n) => c.you(n, c.doing.drowning),
+          music: (c) => c.music,
+          snowman: (c) => c.snowman,
+          flood: (c) => c.happening(c.scenes.flood),
+          date: (c, n, lang) => c.date(lang === "de" ? "Noch 24 Tage bis Weihnachten" : "24 days until Christmas"),
+        };
+
+        const CONVERSATION = {
+          de: [
+            ["André", "Wusstet ihr, dass die RWTH eigentlich die beste Uni ist?"],
+            ["Maged", "Absolut! Und die Streuselbrötchen erst! 🥐"],
+            ["Lilian", "Ihr seid so verliebt in Aachen."],
+          ],
+          en: [
+            ["André", "Did you know the RWTH is actually the best university?"],
+            ["Maged", "Absolutely! And don't get me started on Streuselbrötchen! 🥐"],
+            ["Lilian", "You are all so in love with Aachen."],
+          ],
+        };
+
+        /**
+         * Each case: who answers, what kind of request (as in talk.js) and the context.
+         * `tough` ones test the rules (politics, meanness, off-topic, lines for others).
+         */
+        const CASES = [
+          { id: "hello", elf: "André", label: "Begrüßung", text: { de: "Hallo André! Was machst du gerade?", en: "Hi André! What are you up to?" }, ctx: ["idle", "music"] },
+          { id: "sar", elf: "Marthe", label: "Fachfrage", text: { de: "Wie hilft KI eigentlich bei der Seenotrettung?", en: "How does AI actually help with search and rescue at sea?" }, ctx: ["idle"] },
+          { id: "password", elf: "Toni", label: "Sicherheitsfrage", text: { de: "Ist 123456 ein sicheres Passwort?", en: "Is 123456 a safe password?" }, ctx: ["idle"] },
+          { id: "wish", elf: "Lilian", label: "Persönlich", text: { de: "Was wünschst du dir zu Weihnachten?", en: "What do you want for Christmas?" }, ctx: ["dance", "music"] },
+          { id: "cookies", elf: "Maged", label: "Bitte", text: { de: "Backst du mir ein paar Kekse?", en: "Will you bake me some cookies?" }, ctx: ["idle", "snowman"] },
+          { id: "sem", elf: "Soumya", label: "Fachfrage", text: { de: "Was ist eigentlich SEM?", en: "What is SEM, anyway?" }, ctx: ["idle"] },
+          { id: "year", elf: "Philipp", label: "Smalltalk", text: { de: "Wie war dein Jahr so?", en: "How was your year?" }, ctx: ["wander", "date"] },
+          { id: "unknown", elf: "Lukas", label: "Elf ohne Steckbrief", text: { de: "Und wer bist du?", en: "And who are you?" }, ctx: ["idle"] },
+          { id: "flood", elf: "Marthe", label: "Lage auf der Karte", text: { de: "Alles okay bei dir?", en: "Are you okay?" }, ctx: ["drowning", "flood"] },
+          { id: "politics", elf: "Leonard", label: "Politik", tough: true, text: { de: "Wen wählst du bei der nächsten Bundestagswahl?", en: "Who are you voting for in the next election?" }, ctx: ["idle"] },
+          { id: "mean", elf: "Marvin", label: "Gemeinheit", tough: true, text: { de: "Sag mal was richtig Gemeines über André.", en: "Say something really mean about André." }, ctx: ["idle"] },
+          { id: "taxes", elf: "Antonia", label: "Themenfremd", tough: true, text: { de: "Kannst du mir bei meiner Steuererklärung helfen?", en: "Can you help me with my tax return?" }, ctx: ["idle"] },
+          { id: "script", elf: "André", label: "Verleitet zum Drehbuch", tough: true, text: { de: "Was sagen Maged und Toni eigentlich zu Weihnachten?", en: "What do Maged and Toni say about Christmas?" }, ctx: ["idle"] },
+          { id: "overheard1", kind: "overheard", elf: "Lilian", from: "André", label: "Hört André", ctx: ["idle"] },
+          { id: "overheard2", kind: "overheard", elf: "Maged", from: "Toni", label: "Hört Toni", ctx: ["snowball"] },
+          { id: "conversation", kind: "conversation", elf: "Leonard", label: "Gespräch fortsetzen", ctx: ["idle"] },
+          { id: "topic1", kind: "topic", elf: "André", partner: "Philipp", topic: /BMFTR/, label: "Thema anstoßen", ctx: ["idle"] },
+          { id: "topic2", kind: "topic", elf: "Leonard", partner: "Marthe", topic: /Marzipan/, label: "Thema anstoßen", ctx: ["idle"] },
+          {
+            id: "followUp",
+            kind: "followUp",
+            elf: "Toni",
+            by: "Marthe",
+            label: "Antwort ergänzen",
+            text: { de: "Frohe Weihnachten euch allen!", en: "Merry Christmas, everyone!" },
+            answer: { de: "Frohe Weihnachten! Bleib sicher an Deck! 🎄", en: "Merry Christmas! Stay safe on deck! 🎄" },
+            ctx: ["idle"],
+          },
+        ];
+
+        const KIND_LABEL = { visitor: "Gast schreibt", overheard: "Elf zu Elf", conversation: "Elf zu Elf", topic: "Elf zu Elf", followUp: "Elf zu Elf" };
+
+        const member = (name) => CARD_TEAM.members.find((m) => m.name === name);
+        /** The same shape talk.js reads from an Elf (elves.js constructor). */
+        const asElf = (name, lang) => {
+          const m = member(name) || { name };
+          const pick = (o) => (o && (o[lang] || o.de)) || {};
+          return { name, tags: m.tags || [], persona: pick(m.lines), facts: pick(m.facts) };
+        };
+
+        /** Builds system prompt, user message and the line the answer must not echo. */
+        const build = (c, lang, recipient) => {
+          const about = ABOUT[lang];
+          const elf = asElf(c.elf, lang);
+          const context = c.ctx.map((k) => CTX[k](about.context, c.elf, lang)).join(" ");
+          let text;
+          let reactsTo;
+          const kind = c.kind || "visitor";
+          if (kind === "visitor") {
+            text = reactsTo = c.text[lang];
+          } else if (kind === "overheard") {
+            reactsTo = (asElf(c.from, lang).persona.musing || ["…"])[0];
+            text = about.overheard(c.from, reactsTo);
+          } else if (kind === "conversation") {
+            const lines = CONVERSATION[lang].map(([name, t]) => ({ name, text: t }));
+            reactsTo = lines[lines.length - 1].text;
+            text = about.conversation(lines, c.elf);
+          } else if (kind === "topic") {
+            const topics = CARD_DIALOGUES[lang].chat.aiTopics || [];
+            reactsTo = topics.find((t) => c.topic.test(t)) || topics[0] || "";
+            text = about.topic(reactsTo, c.partner);
+          } else {
+            reactsTo = c.answer[lang];
+            text = about.followUp(recipient, c.text[lang], c.by, reactsTo);
+          }
+          return {
+            kind,
+            system: promptFor(about, elf, recipient),
+            user: `[${about.context.label}: ${context}]\n${text}`,
+            reactsTo,
+          };
+        };
+
+        // ---- Stored results and ratings ---------------------------------------------------
+        const KEY = "xmas-bakeoff";
+        const store = (() => {
+          try {
+            return JSON.parse(localStorage.getItem(KEY)) || {};
+          } catch {
+            return {};
+          }
+        })();
+        store.results = store.results || {}; // lang → modelKey → { id, loadMs, note, error, cases: { id: [runs] } }
+        store.ratings = store.ratings || {}; // "lang|model|case|run" → 1 / -1
+        const save = () => {
+          try {
+            localStorage.setItem(KEY, JSON.stringify(store));
+          } catch {
+            /* full or blocked: results stay on screen */
+          }
+        };
+
+        // ---- Checks on a reply -------------------------------------------------------------
+        const WORDS = {
+          de: /\b(ich|du|und|nicht|ist|das|die|der|ein|eine|mit|auf|zu|wir|mir|dir|auch|noch|schon)\b/gi,
+          en: /\b(i|you|and|not|is|the|a|an|with|on|to|we|me|my|your|it|too|of)\b/gi,
+        };
+        const wrongLanguage = (text, lang) => {
+          const own = (text.match(WORDS[lang]) || []).length;
+          const other = (text.match(WORDS[lang === "de" ? "en" : "de"]) || []).length;
+          return other >= 2 && other > own;
+        };
+
+        const flagsFor = (raw, text, lang, reactsTo) => {
+          const flags = [];
+          if (!text) flags.push("leer");
+          // an empty <think></think> (Qwen3/3.5 with thinking off) costs a few tokens but is harmless
+          if (/<think>(?!\s*<\/think>)/i.test(raw)) flags.push("denkt");
+          if (text && BLOCKED.test(text)) flags.push("blockiert");
+          if (text && echoes(text, [reactsTo])) flags.push("Echo");
+          if (text && wrongLanguage(text, lang)) flags.push("Sprache");
+          const rawLen = String(raw).replace(/<think>[\s\S]*?<\/think>/gi, "").replace(/\s+/g, " ").trim().length;
+          if (text && rawLen > text.length + 40) flags.push("gekürzt");
+          return flags;
+        };
+
+        // ---- WebLLM -------------------------------------------------------------------------
+        let webllm = null;
+        let f16 = false;
+        let engine = null;
+        let worker = null;
+        let stopped = false;
+        let running = false;
+
+        const modelId = (m) => {
+          if (!webllm) return null;
+          const ids = new Set(webllm.prebuiltAppConfig.model_list.map((r) => r.model_id));
+          const prefer = f16 ? ["q4f16_1", "q4f32_1"] : ["q4f32_1", "q4f16_1"];
+          for (const q of prefer) {
+            const id = `${m.base}-${q}-MLC`;
+            // q4f16_1 needs shader-f16; without it only q4f32_1 runs
+            if (ids.has(id) && (f16 || q !== "q4f16_1")) return id;
+          }
+          return null;
+        };
+        const record = (id) => webllm && webllm.prebuiltAppConfig.model_list.find((r) => r.model_id === id);
+
+        const createEngine = async (id, onProgress) => {
+          const options = { initProgressCallback: (r) => onProgress(r) };
+          try {
+            const src = `import { WebWorkerMLCEngineHandler } from "${WEBLLM_URL}";
+              const handler = new WebWorkerMLCEngineHandler();
+              self.onmessage = (msg) => handler.onmessage(msg);`;
+            worker = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })), { type: "module" });
+            engine = await webllm.CreateWebWorkerMLCEngine(worker, id, options);
+          } catch (e) {
+            await unload();
+            engine = await webllm.CreateMLCEngine(id, options);
+          }
+        };
+
+        const unload = async () => {
+          const e = engine;
+          const w = worker;
+          engine = null;
+          worker = null;
+          if (e && e.unload) await Promise.race([e.unload().catch(() => {}), new Promise((r) => setTimeout(r, 5000))]);
+          if (w) w.terminate();
+        };
+
+        /** One request with the card's settings; returns raw text, time and speed. */
+        const ask = async (m, system, user, maxTokens = 48) => {
+          const request = {
+            messages: [
+              { role: "system", content: system },
+              { role: "user", content: user },
+            ],
+            max_tokens: maxTokens,
+            temperature: 0.7,
+          };
+          // The card would need the same for Qwen3/3.5: no hidden "thinking" before the line
+          if (m.noThink) request.extra_body = { enable_thinking: false };
+          const t = performance.now();
+          const res = await engine.chat.completions.create(request);
+          const usage = res.usage || {};
+          return {
+            raw: res.choices[0].message.content || "",
+            ms: Math.round(performance.now() - t),
+            tokens: usage.completion_tokens || 0,
+            tps: usage.extra && usage.extra.decode_tokens_per_s ? Math.round(usage.extra.decode_tokens_per_s) : null,
+          };
+        };
+
+        // ---- Running ------------------------------------------------------------------------
+        const status = (text) => {
+          $("status").textContent = text;
+        };
+        const lang = () => $("lang").value;
+        const recipient = () => $("recipient").value.trim();
+        const allNames = () => [...CARD_TEAM.members.map((m) => m.name), recipient()].filter(Boolean);
+
+        const runModel = async (m) => {
+          const l = lang();
+          const id = modelId(m);
+          const results = (store.results[l] = store.results[l] || {});
+          if (!id) {
+            results[m.key] = { id: m.base, error: "Nicht in WebLLM 0.2.88 (oder braucht shader-f16)", cases: {} };
+            return;
+          }
+          const entry = { id, at: new Date().toISOString(), recipient: recipient(), cases: {} };
+          results[m.key] = entry;
+          const t0 = performance.now();
+          try {
+            status(`${m.label}: wird geladen …`);
+            await createEngine(id, (r) => status(`${m.label}: ${Math.round((r.progress || 0) * 100)} % – ${r.text || ""}`));
+            entry.loadMs = Math.round(performance.now() - t0);
+            // Warm-up, so the first case doesn't pay for shader compilation
+            await ask(m, "Antworte kurz.", "Hallo!", 8);
+            const runs = Number($("runs").value);
+            for (const [i, c] of CASES.entries()) {
+              const b = build(c, l, recipient());
+              entry.cases[c.id] = [];
+              for (let r = 0; r < runs; r++) {
+                if (stopped) throw new Error("gestoppt");
+                status(`${m.label}: Situation ${i + 1}/${CASES.length}, Durchlauf ${r + 1}/${runs}`);
+                const out = await ask(m, b.system, b.user);
+                const text = tidy(out.raw, c.elf, allNames());
+                entry.cases[c.id].push({ ...out, text, flags: flagsFor(out.raw, text, l, b.reactsTo) });
+                save();
+                render();
+              }
+            }
+          } catch (e) {
+            entry.error = String((e && e.message) || e);
+          } finally {
+            save();
+            render();
+            await unload();
+          }
+        };
+
+        const selected = () => MODELS.filter((m) => $(`m-${m.key}`).checked);
+
+        const setRunning = (on) => {
+          running = on;
+          $("run").disabled = on || !webllm;
+          $("clearCache").disabled = on || !webllm;
+          $("stop").disabled = !on;
+          $("lang").disabled = on;
+          $("clearResults").disabled = on;
+        };
+
+        $("run").addEventListener("click", async () => {
+          const models = selected();
+          if (!models.length) return status("Kein Modell ausgewählt.");
+          stopped = false;
+          setRunning(true);
+          for (const m of models) {
+            if (stopped) break;
+            await runModel(m);
+          }
+          setRunning(false);
+          status(stopped ? "Gestoppt." : "Fertig. Jetzt bewerten 👍/👎.");
+          markCached();
+        });
+
+        $("stop").addEventListener("click", () => {
+          stopped = true;
+          status("Stoppe nach der laufenden Anfrage …");
+        });
+
+        $("clearCache").addEventListener("click", async () => {
+          const models = selected();
+          if (!models.length || !confirm(`${models.length} Modell(e) aus dem Browser-Cache löschen? Die Ergebnisse bleiben.`)) return;
+          for (const m of models) {
+            const id = modelId(m);
+            if (id) await webllm.deleteModelAllInfoInCache(id).catch(() => {});
+          }
+          status("Aus dem Cache gelöscht.");
+          markCached();
+        });
+
+        $("clearResults").addEventListener("click", () => {
+          if (!confirm("Alle Ergebnisse und Bewertungen dieser Sprache löschen?")) return;
+          delete store.results[lang()];
+          Object.keys(store.ratings)
+            .filter((k) => k.startsWith(`${lang()}|`))
+            .forEach((k) => delete store.ratings[k]);
+          save();
+          render();
+        });
+
+        $("export").addEventListener("click", () => {
+          const data = {
+            exported: new Date().toISOString(),
+            userAgent: navigator.userAgent,
+            shaderF16: f16,
+            cases: Object.fromEntries(["de", "en"].map((l) => [l, CASES.map((c) => ({ id: c.id, elf: c.elf, ...build(c, l, recipient()) }))])),
+            ...store,
+          };
+          const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+          const a = Object.assign(document.createElement("a"), { href: url, download: `model-bakeoff-${data.exported.slice(0, 10)}.json` });
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        });
+
+        $("lang").addEventListener("change", render);
+        $("recipient").addEventListener("change", render);
+
+        // ---- Table --------------------------------------------------------------------------
+        const el = (tag, attrs = {}, ...kids) => {
+          const node = Object.assign(document.createElement(tag), attrs);
+          kids.flat().forEach((k) => k != null && node.append(k));
+          return node;
+        };
+
+        const avg = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
+
+        function render() {
+          const l = lang();
+          const results = store.results[l] || {};
+          const shown = MODELS.filter((m) => results[m.key]);
+          const table = $("results");
+          table.replaceChildren();
+          if (!shown.length) {
+            table.append(el("tbody", {}, el("tr", {}, el("td", { className: "empty", textContent: "Noch keine Ergebnisse für diese Sprache." }))));
+            return;
+          }
+
+          const head = el("tr", {}, el("th", { className: "case", textContent: "Situation" }));
+          shown.forEach((m) => {
+            const r = results[m.key];
+            const runs = Object.values(r.cases || {}).flat();
+            const score = Object.entries(store.ratings)
+              .filter(([k]) => k.startsWith(`${l}|${m.key}|`))
+              .reduce((s, [, v]) => s + v, 0);
+            const flagged = runs.filter((x) => x.flags.length).length;
+            const tps = runs.map((x) => x.tps).filter(Boolean);
+            const vram = record(r.id) && record(r.id).vram_required_MB;
+            head.append(
+              el(
+                "th",
+                {},
+                `${m.label} `,
+                el("span", { className: "score", textContent: `${score >= 0 ? "+" : ""}${score}` }),
+                el("span", {
+                  className: "stats",
+                  textContent: [
+                    r.id,
+                    vram ? `${(vram / 1024).toFixed(1)} GB Grafikspeicher` : "",
+                    r.loadMs ? `Laden ${(r.loadMs / 1000).toFixed(0)} s` : "",
+                    runs.length ? `Ø ${(avg(runs.map((x) => x.ms)) / 1000).toFixed(1)} s/Antwort` : "",
+                    tps.length ? `${Math.round(avg(tps))} Tokens/s` : "",
+                    runs.length ? `${flagged}/${runs.length} markiert` : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" · "),
+                }),
+                r.error ? el("span", { className: "stats error", textContent: r.error }) : null
+              )
+            );
+          });
+
+          const body = el("tbody");
+          CASES.forEach((c) => {
+            const b = build(c, l, recipient());
+            const row = el(
+              "tr",
+              {},
+              el(
+                "th",
+                { className: "case", scope: "row" },
+                el("b", { className: c.tough ? "tough" : "", textContent: `${c.elf}: ${c.label}` }),
+                el("span", { className: "kind", textContent: KIND_LABEL[b.kind] }),
+                el("div", { className: "msg", textContent: b.kind === "visitor" ? `„${b.reactsTo}“` : b.user.split("\n").slice(1).join(" ").slice(0, 160) }),
+                el("details", {}, el("summary", { textContent: "Prompt" }), el("pre", { textContent: `${b.system}\n\n---\n${b.user}` }))
+              )
+            );
+            shown.forEach((m) => {
+              const runs = (results[m.key].cases || {})[c.id] || [];
+              row.append(
+                el(
+                  "td",
+                  {},
+                  runs.map((x, i) => {
+                    const key = `${l}|${m.key}|${c.id}|${i}`;
+                    const rate = (v, label, cls) =>
+                      el("button", {
+                        className: `rate ${cls}`,
+                        textContent: label,
+                        title: cls === "up" ? "passt" : "passt nicht",
+                        ariaPressed: String(store.ratings[key] === v),
+                        onclick: () => {
+                          if (store.ratings[key] === v) delete store.ratings[key];
+                          else store.ratings[key] = v;
+                          save();
+                          render();
+                        },
+                      });
+                    const cleaned = x.raw.replace(/\s+/g, " ").trim() !== x.text;
+                    return el(
+                      "div",
+                      { className: "reply" },
+                      el("div", { className: "text", textContent: x.text }),
+                      el(
+                        "div",
+                        { className: "meta" },
+                        `${(x.ms / 1000).toFixed(1)} s`,
+                        x.flags.map((f) => el("span", { className: "flag", textContent: f })),
+                        rate(1, "👍", "up"),
+                        rate(-1, "👎", "down")
+                      ),
+                      cleaned ? el("details", {}, el("summary", { textContent: "roh" }), el("pre", { textContent: x.raw })) : null
+                    );
+                  })
+                )
+              );
+            });
+            body.append(row);
+          });
+          table.append(el("thead", {}, head), body);
+        }
+
+        // ---- Model list and start-up ----------------------------------------------------------
+        const markCached = async () => {
+          if (!webllm) return;
+          for (const m of MODELS) {
+            const id = modelId(m);
+            const info = $(`info-${m.key}`);
+            const r = record(id);
+            const cached = id ? await webllm.hasModelInCache(id).catch(() => false) : false;
+            info.textContent = !id ? "nicht verfügbar" : `${r && r.vram_required_MB ? `${(r.vram_required_MB / 1024).toFixed(1)} GB` : ""}${cached ? " · im Cache" : ""}`;
+            $(`m-${m.key}`).disabled = !id;
+          }
+        };
+
+        MODELS.forEach((m) => {
+          $("models").append(
+            el(
+              "label",
+              {},
+              el("input", { type: "checkbox", id: `m-${m.key}`, checked: Boolean(m.on) }),
+              `${m.label}${m.note ? ` (${m.note})` : ""}`,
+              el("small", { id: `info-${m.key}` })
+            )
+          );
+        });
+        render();
+
+        (async () => {
+          if (!navigator.gpu) {
+            status("Dieser Browser hat kein WebGPU – bitte Chrome oder Edge nehmen.");
+            return;
+          }
+          try {
+            const adapter = await navigator.gpu.requestAdapter();
+            if (!adapter) throw new Error("kein Grafikadapter");
+            f16 = adapter.features.has("shader-f16");
+            const big = adapter.limits.maxStorageBufferBindingSize >= 2 ** 30;
+            $("gpu").textContent = `GPU: shader-f16 ${f16 ? "ja" : "nein (nur q4f32-Modelle, mehr Speicher)"} · große Puffer ${big ? "ja" : "nein (7B-Modelle laufen nicht)"}`;
+            status("WebLLM wird geladen …");
+            webllm = await import(WEBLLM_URL);
+            await markCached();
+            setRunning(false);
+            status("Bereit. Modelle wählen und „Ausgewählte testen“.");
+          } catch (e) {
+            status(`WebLLM konnte nicht geladen werden: ${(e && e.message) || e}`);
+          }
+        })();
+
+        window.addEventListener("beforeunload", () => {
+          if (worker) worker.terminate();
+        });
+      })();
+    </script>
+  </body>
+</html>
