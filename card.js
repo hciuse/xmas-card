@@ -163,6 +163,8 @@
   });
   snow.start();
 
+  const recipientName = typeof custom.to === "string" ? custom.to.trim().slice(0, 60) : "";
+
   world = window.XmasElves.create({
     container: $("world"),
     faces: CARD_TEAM.members, // global from team.js
@@ -175,10 +177,10 @@
     snow,
     isMusicOn: () => musicOn,
     reducedMotion,
+    recipient: recipientName, // named on the mushroom quiz list
   });
 
   // ---- Talking to the elves (talk.js) ---------------------------------------------------
-  const recipientName = typeof custom.to === "string" ? custom.to.trim().slice(0, 60) : "";
   const talk = window.XmasTalk
     ? window.XmasTalk.create({
         world,
@@ -212,6 +214,7 @@
         quote: "Zitat (Meme, Pilzfakt, Game)",
         sneeze: "Niesen → Masken",
         mushroom: "Pilzfund",
+        mushroomQuiz: "Pilzquiz",
         streusel: "Streuselbrötchen",
         bake: "Kekse backen",
         sar: "SAR-Suche (KI)",
@@ -256,6 +259,7 @@
         quote: "Quote (meme, mushroom fact, game)",
         sneeze: "Sneeze → masks",
         mushroom: "Mushroom find",
+        mushroomQuiz: "Mushroom quiz",
         streusel: "Streuselbrötchen",
         bake: "Bake cookies",
         sar: "SAR search (AI)",

@@ -52,6 +52,15 @@ Smaller things happen in between: birds, drones and shooting stars fly by (Toni'
 there (André usually comes to report it), and elves that run over a mushroom
 stumble.
 
+A small easter egg: André's mushroom quiz. Every few minutes (or as soon as you
+have planted three mushrooms of at least two kinds) he asks "Wer zeigt mir den
+Pfifferling?" and a few elves race to the right one. Click or tap the right
+mushroom before they get there and the point is yours, under the name from your
+link or as "Du"; a wrong one and André tells you what it is. Now and then he reads
+out the top three. Scores start fresh with every visit; nobody picks or eats a
+mushroom, and for the fly agaric André adds "Aber nur anschauen!". Admin button
+"Pilzquiz".
+
 Speech bubbles rise slowly and drift away when an elf finishes speaking, so they overlap less.
 
 ### Talking to the elves (experimental)

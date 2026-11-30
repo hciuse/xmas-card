@@ -1388,7 +1388,7 @@
     { file: "semmelstoppelpilz.svg", latin: "Hydnum repandum", de: "Semmelstoppelpilz", en: "Hedgehog mushroom", top: 30.5, cap: 40, fact: { de: "Stacheln statt Lamellen – wie ein Igel! 🦔", en: "Spines instead of gills – like a hedgehog! 🦔" } },
     { file: "reizker.svg", latin: "Lactarius deliciosus", de: "Edel-Reizker", en: "Saffron milk cap", top: 28.8, cap: 43, fact: { de: "Seine Milch ist karottenorange! 🥕", en: "Its milk is carrot orange! 🥕" } },
     { file: "fichtenreizker.svg", latin: "Lactarius deterrimus", de: "Fichten-Reizker", en: "False saffron milk cap", top: 29.8, cap: 41, fact: { de: "Wächst immer unter Fichten! 🌲", en: "Always grows under spruces! 🌲" } },
-    { file: "krauseglucke.svg", latin: "Sparassis crispa", de: "Krause Glucke", en: "Cauliflower fungus", top: 8.5, cap: 32, fact: { de: "Sieht aus wie ein Badeschwamm! 🧽", en: "Looks like a bath sponge! 🧽" } },
+    { file: "krauseglucke.svg", latin: "Sparassis crispa", de: "Krause Glucke", fem: true, en: "Cauliflower fungus", top: 8.5, cap: 32, fact: { de: "Sieht aus wie ein Badeschwamm! 🧽", en: "Looks like a bath sponge! 🧽" } },
     { file: "flockenhexe.svg", latin: "Neoboletus erythropus", de: "Flocken-Hexenröhrling", en: "Scarletina bolete", top: 12.1, cap: 39, fact: { de: "Anschneiden – sofort tiefblau! 💙", en: "Cut it – it turns deep blue at once! 💙" } },
     { file: "schwefelporling.svg", latin: "Laetiporus sulphureus", de: "Schwefelporling", en: "Chicken of the woods", top: 11.4, cap: 48, fact: { de: "Im Schnee? Der wächst doch an Bäumen! 🌳", en: "In the snow? It grows on trees! 🌳" } },
     { file: "riesenbovist.svg", latin: "Calvatia gigantea", de: "Riesenbovist", en: "Giant puffball", top: 14.9, cap: 40, fact: { de: "Der kann so groß wie ein Fußball werden! ⚽", en: "It can grow as big as a football! ⚽" } },
@@ -1536,6 +1536,188 @@
     yield* walkTo(elf, mushroom.x + side * 36 * elf.scale, 120);
     if (mushroom.gone) return;
     yield* photograph(elf, mushroom);
+  }
+
+  // ---- André's mushroom quiz ---------------------------------------------------------
+  // "Wer zeigt mir den Pfifferling?" The elf with `mushroom` lines calls a species that is
+  // on the snow; 2–4 elves race to it and the first one at a right mushroom scores. The
+  // visitor can win by clicking it first (quizClick). Points per visit in w.quiz.scores.
+  // Nobody picks or eats anything: the elves only point.
+  const quizVars = (w, kind) => ({
+    name: kind[w.lang] || kind.de,
+    latin: kind.latin,
+    ...(w.lang === "en" ? { den: "the", ein: "a" } : kind.fem ? { den: "die", ein: "eine" } : { den: "den", ein: "ein" }),
+  });
+
+  const addPoint = (w, name) => {
+    w.quiz.scores.set(name, (w.quiz.scores.get(name) || 0) + 1);
+  };
+
+  /** "1. Maged 3 · 2. Du 2 · 3. Lilian 1" – most points first, ties by who scored first. */
+  const topThree = (w) =>
+    [...w.quiz.scores]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([name, points], i) => `${i + 1}. ${name} ${points}`)
+      .join(" · ");
+
+  /** 3–4 different species spread over the snow, out of the water. */
+  const mushroomPatch = (w) => {
+    const n = chance(0.5) ? 3 : 4;
+    const kinds = shuffle(MUSHROOMS.slice()).slice(0, n);
+    const forced = w.quiz.force && MUSHROOMS.find((k) => k.file === w.quiz.force);
+    if (forced && !kinds.includes(forced)) kinds[0] = forced;
+    const gap = 90 * w.baseScale;
+    const xs = [];
+    for (let tries = 0; xs.length < n && tries < 80; tries++) {
+      const x = rand(w.width * 0.12, w.width * 0.88);
+      if (!w.inWater(x) && xs.every((o) => Math.abs(o - x) >= gap)) xs.push(x);
+    }
+    w.mushrooms.slice().forEach((m) => m.hide()); // only the quiz's own mushrooms on the snow
+    return xs.map((x, i) => sprout(w, x, pick([0, 1 / 3, 2 / 3]), kinds[i]));
+  };
+
+  /**
+   * Starts a round with the given mushrooms (planted by the visitor) or a fresh patch.
+   * @returns {boolean} false if André, two racers or two species are missing
+   */
+  const startQuiz = (w, field = null) => {
+    if (w.quiz.active || w.stories > 0 || w.water) return false;
+    // The visitor planted the patch: elves that are only playing come running (like an
+    // admin trigger); nobody answering the visitor, acting in a scene or asleep.
+    const free = (e) => e.available || (Boolean(field) && e.visible && !e.dragging && !e.airborne && !e.sleeping && !e.protected && !e.responding);
+    const host = w.elves.find((e) => e.persona.mushroom && free(e));
+    if (!host) return false;
+    const racers = shuffle(w.elves.filter((e) => e !== host && free(e))).slice(0, 2 + Math.floor(Math.random() * 3));
+    if (racers.length < 2) return false;
+    const patch = field ? field.filter((m) => !m.gone) : mushroomPatch(w);
+    const kinds = [...new Set(patch.map((m) => m.kind))];
+    if (kinds.length < 2) return false;
+    const forced = kinds.find((k) => k.file === w.quiz.force);
+    const target = forced || pick(kinds);
+    w.quiz.force = null;
+    w.quiz.at = w.time;
+    w.story(quizStory(w, host, racers, patch, target), "mushroomQuiz");
+    return true;
+  };
+
+  /**
+   * A click or tap during a round: on a mushroom of the patch it counts as the visitor's
+   * answer (and plants nothing). Right and first: a point for the visitor.
+   * @returns {boolean} true if the click was used by the quiz
+   */
+  const quizClick = (w, x, y) => {
+    const round = w.quiz.active;
+    if (!round) return false;
+    const hit = nearestTo(
+      round.patch.filter((m) => {
+        if (m.gone) return false;
+        const s = w.baseScale * (1 - m.depth * 0.2) * 1.4;
+        return Math.abs(x - m.x) <= Math.max(28, 22 * s) && y >= m.top - 16 && y <= w.groundY(m.depth) + 12;
+      }),
+      x
+    )[0];
+    if (!hit) return false;
+    if (round.over) return true; // a moment too late: no point, but no new mushroom either
+    const host = round.host;
+    const named = w.recipient;
+    const who = named || w.sharedLine("quizYou");
+    hit.wobble();
+    if (hit.kind !== round.target) {
+      speak(host, w.sharedLine(named ? "quizWrong" : "quizNope", { ...quizVars(w, hit.kind), who }), 2.6);
+      return true;
+    }
+    if (round.winner) return true;
+    round.winner = "visitor";
+    addPoint(w, who);
+    host.face(hit.x);
+    speak(host, named ? w.sharedLine("quizVisitor", { who }) : w.sharedLine("quizVisitorYou"), 3);
+    return true;
+  };
+
+  /** A racer runs to `goal` and points at it: the right species scores, a wrong one doesn't. */
+  function* raceTo(elf, goal, round) {
+    if (!goal) return;
+    const w = elf.world;
+    yield* wait(rand(0, 0.3));
+    const side = elf.x < goal.x ? -1 : 1;
+    const stop = w.clampX(goal.x + side * 22 * elf.scale, elf);
+    const speed = rand(150, 210) * w.baseScale;
+    elf.setAnim("run");
+    let arrived = false;
+    let t = 0;
+    while (!round.over && !round.winner && !goal.gone && t < 11) {
+      const dt = yield;
+      t += dt;
+      if (stepToward(elf, stop, speed, dt)) {
+        arrived = true;
+        break;
+      }
+    }
+    elf.setAnim("idle");
+    if (!arrived || round.over || round.winner || goal.gone) return;
+    elf.face(goal.x);
+    if (goal.kind === round.target) {
+      round.winner = elf;
+      addPoint(w, elf.name);
+      elf.setAnim("cheer");
+      yield* hop(elf, 420);
+      yield* wait(0.8);
+    } else {
+      round.wrong.push({ who: elf.name, kind: goal.kind });
+      elf.setAnim("crouch");
+      yield* wait(1);
+      elf.setAnim("idle");
+    }
+  }
+
+  function* quizStory(w, host, racers, patch, target) {
+    const cast = [host, ...racers];
+    enlist(cast);
+    const round = { target, patch, host, over: false, winner: null, wrong: [] };
+    w.quiz.active = round;
+    const vars = quizVars(w, target);
+    const right = () => patch.filter((m) => m.kind === target && !m.gone);
+    try {
+      host.face(patch.reduce((sum, m) => sum + m.x, 0) / patch.length);
+      speak(host, w.sharedLine("quizCall", vars), 3);
+      yield* wait(1.2);
+      if (target.poisonous) speak(host, w.sharedLine("quizLookOnly"), 2.4);
+      const wrongs = patch.filter((m) => m.kind !== target);
+      for (const elf of racers) {
+        const goal = wrongs.length && chance(0.25) ? pick(wrongs) : pick(right());
+        if (goal) go(elf, raceTo(elf, goal, round));
+      }
+      let t = 0;
+      while (!round.winner && t < 12 && right().length) {
+        const dt = yield;
+        t += dt;
+        const miss = round.wrong.shift();
+        if (miss) speak(host, w.sharedLine("quizWrong", { ...quizVars(w, miss.kind), who: miss.who }), 2.6);
+      }
+      round.over = true;
+      if (round.winner && round.winner !== "visitor") {
+        host.face(round.winner.x);
+        speak(host, w.sharedLine("quizRight", { ...vars, who: round.winner.name }), 2.8);
+      } else if (!round.winner && right().length) {
+        const m = right()[0];
+        if (m) {
+          m.wobble();
+          host.face(m.x);
+        }
+        speak(host, w.sharedLine("quizNobody", vars), 2.8);
+      }
+      yield* wait(2.6);
+      w.quiz.rounds += 1;
+      if (w.quiz.scores.size && (w.quiz.rounds % 2 === 0 || round.winner === "visitor")) {
+        speak(host, w.sharedLine("quizTop", { list: topThree(w) }), 3.6);
+        yield* wait(3);
+      }
+    } finally {
+      round.over = true;
+      if (w.quiz.active === round) w.quiz.active = null;
+      wrap(cast);
+    }
   }
 
 
@@ -1747,6 +1929,13 @@
         start: (elf) => elf.run(findMushroom(elf), "mushroom"),
       },
       {
+        name: "mushroomQuiz",
+        cooldown: 240,
+        warmup: 90,
+        weight: (elf, w) => (elf.persona.mushroom && !w.water && othersAvailable(w, [elf]).length >= 2 ? 0.8 : 0),
+        start: (elf, w) => startQuiz(w),
+      },
+      {
         name: "streusel",
         cooldown: 150,
         weight: (elf, w) => (elf.has("aachen") && withTag(w, "aachen", [elf]) ? 1 : 0),
@@ -1899,12 +2088,21 @@
     actions: { birds, drone, star },
 
     hooks: {
-      /** Clicking the snowy floor plants a mushroom there. */
-      floorClick(w, x, depth) {
+      /** Clicking the snowy floor plants a mushroom there (during a quiz round a click on a mushroom answers). */
+      floorClick(w, x, depth, y) {
+        if (quizClick(w, x, y)) return; // an answer in André's quiz, not a new mushroom
         if (w.inWater(x)) return;
         const row = Math.round(depth * 3) / 3; // snap to the nearest row of elves
-        if (w.mushrooms.length >= 6) w.mushrooms[0].hide();
+        if (w.mushrooms.length >= 6) {
+          // tidy away the oldest – but never one André's quiz is using right now
+          const patch = w.quiz.active ? w.quiz.active.patch : [];
+          const oldest = w.mushrooms.find((m) => !patch.includes(m));
+          if (!oldest) return;
+          oldest.hide();
+        }
         const mushroom = sprout(w, x, row);
+        // Three or more on the snow (two kinds at least): André starts a quiz with them
+        if (!w.quiz.active && w.time - w.quiz.at > 30 && w.mushrooms.length >= 3 && new Set(w.mushrooms.map((m) => m.kind)).size >= 2 && startQuiz(w, w.mushrooms.slice())) return;
         const reporter = w.elves.find((e) => e.persona.mushroom && e.available);
         if (reporter && chance(0.7) && w.time - (w.reportedAt ?? -1e9) > 15) {
           w.reportedAt = w.time;
@@ -1914,6 +2112,10 @@
       },
       /** Birds, drones and shooting stars, now and then (not while the sleigh is out). */
       start(w) {
+        // A tap on a mushroom hidden behind an elf (phones) still answers the quiz
+        w.quizTap = (x, y) => quizClick(w, x, y);
+        // Group scenes have no warm-up of their own: the first quiz comes after 90 s at the earliest
+        if (w.sceneAt.mushroomQuiz === undefined) w.sceneAt.mushroomQuiz = w.time + 90 - 240;
         let next = rand(14, 24);
         w.every((dt) => {
           next -= dt;

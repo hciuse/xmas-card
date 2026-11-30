@@ -1482,7 +1482,7 @@
 
   // ---- World ----------------------------------------------------------------
   class World {
-    constructor({ container, faces, pairs, dialogues, ui, phrases, lang, teamLines, snow, isMusicOn, reducedMotion }) {
+    constructor({ container, faces, pairs, dialogues, ui, phrases, lang, teamLines, snow, isMusicOn, reducedMotion, recipient = "" }) {
       this.container = container;
       this.lang = lang;
       this.shared = teamLines || {};
@@ -1511,6 +1511,9 @@
       this.frostShown = -1;
       this.frameSkip = 1; // 2 = update and draw every other frame (slow devices)
       this.mushrooms = []; // mushrooms on the ground (scenes.js); running elves trip over them
+      // André's mushroom quiz (scenes.js): points per name for this visit, the round running now
+      this.quiz = { scores: new Map(), rounds: 0, at: -1e9, active: null };
+      this.recipient = recipient; // the visitor's name from the link, if any
       this.autoScenes = true;
       this.activeStories = [];
       this.sayListeners = []; // functions(elf, text) called for everything said out loud
@@ -1604,7 +1607,7 @@
         const ground = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--ground")) || 120;
         if (e.clientY < this.height - ground) return;
         const depth = clamp((this.height - 6 - e.clientY) / (30 * this.baseScale), 0, 1);
-        this.emit("floorClick", e.clientX, depth);
+        this.emit("floorClick", e.clientX, depth, e.clientY);
       });
     }
 
@@ -1885,12 +1888,14 @@
       el.addEventListener("pointerup", (e) => release(e, false));
       el.addEventListener("pointercancel", (e) => release(e, true));
 
-      el.addEventListener("click", () => {
+      el.addEventListener("click", (e) => {
         if (suppressClick) {
           suppressClick = false;
           return;
         }
         if (elf.dragging || elf.airborne) return;
+        // During André's mushroom quiz a tap on a mushroom behind this elf is an answer
+        if (this.quizTap && this.quizTap(e.clientX, e.clientY)) return;
         const wasAsleep = elf.sleeping;
         elf.stop();
         if (this.reducedMotion) {
