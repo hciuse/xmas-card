@@ -72,6 +72,8 @@
   };
 
   // ---- Text --------------------------------------------------------------------
+  let advent = null; // wreath, star and the Advent calendar (advent.js)
+
   const setText = (id, value) => {
     const el = $(id);
     if (el) el.textContent = fill(value);
@@ -100,7 +102,7 @@
       document.title = fill(field("title"));
     }
 
-    if (window.XmasAdvent) window.XmasAdvent.create({ date: today, ui, card: $("card") });
+    if (window.XmasAdvent) advent = window.XmasAdvent.create({ date: today, ui, card: $("card"), lang });
 
     const countdown = countdownText();
     if (countdown) {
@@ -196,6 +198,8 @@
         recipient: recipientName,
         // Typing "iddqd" in the chat switches admin mode on and off.
         onCommand: (text) => text.toLowerCase() === "iddqd" && toggleAdmin(),
+        // Begging the elves for the old doors of the Advent calendar
+        outsideReply: (text) => (advent && advent.calendar ? advent.calendar.beg(text) : null),
       })
     : null;
 

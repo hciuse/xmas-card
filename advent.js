@@ -6,8 +6,11 @@
  *     the sky right of the card) to Dec 24 (large, bright, centred above the wreath); it
  *     stays until Jan 6
  *
- * XmasAdvent.create({ date, ui, card }) – `date` is today (card.js; `?date=2026-12-24`
+ *   - an Advent calendar on the back of the card (doors from advent-doors.js), see below
+ *
+ * XmasAdvent.create({ date, ui, card, lang }) – `date` is today (card.js; `?date=2026-12-24`
  * overrides it for testing), `ui` the card's UI strings, `card` the card element.
+ * Returns { season, calendar } – calendar.beg(text) answers pleas in the chat.
  */
 (() => {
   const DAY = 86400000;
@@ -85,7 +88,215 @@
       <path d="M0 -20 L3 -3 L20 0 L3 3 L0 20 L-3 3 L-20 0 L-3 -3 Z" fill="#ffffff" transform="rotate(45)"/>
     </svg>`;
 
-  const create = ({ date, ui, card }) => {
+
+  // ---- Advent calendar on the back of the card -------------------------------------------
+  // A folded corner flips the card. 24 doors in a fixed shuffled order; only today's door
+  // opens. Doors opened on this machine stay open (localStorage); older ones stay locked
+  // unless the visitor begs the elves three times in the chat ("bitte" + "öffnen") –
+  // beg() is talk.js's `outsideReply` hook.
+
+  const load = (key) => {
+    try {
+      return JSON.parse(localStorage.getItem(key)) || {};
+    } catch {
+      return {};
+    }
+  };
+  const save = (key, value) => {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      /* private mode or storage off: the doors just don't stay open */
+    }
+  };
+
+  /** The same shuffle for everyone, so the doors keep their places between visits. */
+  const shuffled = (n, seed) => {
+    const list = [...Array(n).keys()];
+    let x = seed;
+    const rnd = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648;
+    for (let i = n - 1; i > 0; i--) {
+      const j = Math.floor(rnd() * (i + 1));
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list;
+  };
+
+  const PLEASE = /\b(bitte|bitteschön|biddeschön|bütte|please|pls|plz)\b/i;
+  const OPEN = /(öffne|öffnen|aufmach|mach\w*\s.*\bauf\b|aufschließ|schließ\w*\s.*\bauf\b|türchen|\bopen|unlock|\bdoors?\b)/i;
+
+  const createCalendar = ({ date, ui, lang, card, doors }) => {
+    const c = ui.calendar;
+    const today = atMidnight(date);
+    const year = today.getMonth() === 0 ? today.getFullYear() - 1 : today.getFullYear();
+    const key = `xmas-advent-${year}`;
+    const stored = load(key);
+    const opened = new Set(Array.isArray(stored.opened) ? stored.opened : []);
+    let begged = Boolean(stored.begged);
+    let pleas = 0;
+    const store = () => save(key, { opened: [...opened], begged, seen: true });
+    const dayDate = (d) => new Date(year, 11, d);
+    const when = (d) => c.date.replace("{d}", d);
+
+    /** open, today (can be opened now), unlocked (begged), locked (missed) or future */
+    const stateOf = (d) => {
+      if (opened.has(d)) return "open";
+      const t = dayDate(d).getTime();
+      if (t === today.getTime()) return "today";
+      if (t > today.getTime()) return "future";
+      return begged ? "unlocked" : "locked";
+    };
+    const pastLocked = () => doors.filter((_, i) => stateOf(i + 1) === "locked").length;
+
+    // ---- Front: the folded corner
+    const corner = (cls, label) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = `card__corner ${cls}`;
+      b.setAttribute("aria-label", label);
+      b.title = label;
+      return b;
+    };
+    const front = corner("card__corner--front", c.flip);
+    card.append(front);
+
+    // ---- Back: title, doors, the note behind a door, a tip line, the corner back
+    const back = document.createElement("section");
+    back.className = "card__back";
+    back.setAttribute("aria-label", c.title);
+    back.inert = true;
+    back.innerHTML = `<h2 class="calendar__title">${c.title}</h2><p class="calendar__sub">${c.subtitle}</p>
+      <div class="calendar__grid"></div><p class="calendar__tip" aria-live="polite"></p>
+      <div class="calendar__note" hidden><div class="calendar__note-box" role="dialog" aria-modal="false" tabindex="-1"></div></div>`;
+    const grid = back.querySelector(".calendar__grid");
+    const tip = back.querySelector(".calendar__tip");
+    const note = back.querySelector(".calendar__note");
+    const box = back.querySelector(".calendar__note-box");
+    const backCorner = corner("card__corner--back", c.back);
+    back.append(backCorner);
+    card.append(back);
+
+    const buttons = new Map();
+    shuffled(doors.length, year).forEach((i) => {
+      const d = i + 1;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "door";
+      b.dataset.day = String(d);
+      b.style.setProperty("--tint", String(i % 4));
+      b.innerHTML = `<span class="door__inside" aria-hidden="true">${doors[i].icon}</span><span class="door__leaf" aria-hidden="true"><span class="door__num">${d}</span></span>`;
+      grid.append(b);
+      buttons.set(d, b);
+    });
+    const paint = () => {
+      buttons.forEach((b, d) => {
+        const state = stateOf(d);
+        b.className = `door door--${state}`;
+        b.setAttribute("aria-label", `${c.door.replace("{d}", d)} – ${c.states[state]}`);
+      });
+    };
+    paint();
+
+    let tipTimer = 0;
+    const say = (text) => {
+      tip.textContent = text;
+      clearTimeout(tipTimer);
+      tipTimer = setTimeout(() => (tip.textContent = ""), 6000);
+    };
+    const shake = (b) => {
+      b.classList.remove("is-shaking");
+      void b.offsetWidth; // restart the animation
+      b.classList.add("is-shaking");
+    };
+
+    let noteFor = null;
+    const showNote = (d) => {
+      const door = doors[d - 1];
+      const t = door[lang] || door.de;
+      const label = dayDate(d).getTime() === today.getTime() ? c.today : c.concept;
+      box.innerHTML = `<p class="calendar__note-date"><span aria-hidden="true">${door.icon}</span> ${when(d)}</p>
+        <p class="calendar__note-label">${label}</p><h3 class="calendar__note-name"></h3><p class="calendar__note-text"></p>
+        ${door.ref ? '<p class="calendar__note-ref"></p>' : ""}`;
+      box.querySelector(".calendar__note-name").textContent = t.name;
+      box.querySelector(".calendar__note-text").textContent = t.text;
+      if (door.ref) box.querySelector(".calendar__note-ref").textContent = door.ref;
+      box.setAttribute("aria-label", `${when(d)}: ${t.name}`);
+      note.hidden = false;
+      noteFor = d;
+      box.focus();
+    };
+    const hideNote = () => {
+      if (noteFor === null) return;
+      note.hidden = true;
+      const b = buttons.get(noteFor);
+      noteFor = null;
+      if (b) b.focus();
+    };
+
+    grid.addEventListener("click", (e) => {
+      const b = e.target.closest(".door");
+      if (!b) return;
+      const d = Number(b.dataset.day);
+      const state = stateOf(d);
+      if (state === "open") showNote(d); // the icon behind the open door
+      else if (state === "today" || state === "unlocked") {
+        opened.add(d);
+        store();
+        paint();
+        say(c.opened);
+      } else {
+        shake(b);
+        say(state === "future" ? c.future.replace("{date}", when(d)) : c.locked);
+      }
+    });
+    // Clicking anywhere away from the note closes it; so does Escape
+    document.addEventListener("pointerdown", (e) => {
+      if (noteFor !== null && !box.contains(e.target)) {
+        e.stopPropagation();
+        hideNote();
+      }
+    }, true);
+    document.addEventListener("keydown", (e) => e.key === "Escape" && hideNote());
+
+    // ---- Flipping
+    const frontParts = () => [...card.children].filter((el) => el !== back);
+    let flipped = false;
+    const flip = (on) => {
+      flipped = on;
+      card.classList.toggle("is-flipped", on);
+      back.inert = !on;
+      frontParts().forEach((el) => (el.inert = on));
+      if (!on) hideNote();
+      if (on) {
+        store();
+        setTimeout(() => (buttons.get(today.getDate()) && stateOf(today.getDate()) === "today" ? buttons.get(today.getDate()) : backCorner).focus({ preventScroll: true }), 50);
+      } else front.focus({ preventScroll: true });
+    };
+    front.addEventListener("click", () => flip(true));
+    backCorner.addEventListener("click", () => flip(false));
+    // A little wiggle of the corner, until the visitor has seen the calendar once
+    if (!stored.seen) front.classList.add("card__corner--hint");
+
+    /**
+     * talk.js asks first with every chat message: begging for the old doors.
+     * @returns {{text: string, mood: string}|null} the elf's answer, or null (not a plea)
+     */
+    const beg = (text) => {
+      if (!PLEASE.test(text) || !OPEN.test(text)) return null;
+      const pick = (list) => list[Math.floor(Math.random() * list.length)];
+      if (!pastLocked()) return { text: pick(begged ? c.begAgain : c.begNone), mood: "wave" };
+      pleas += 1;
+      if (pleas < 3) return { text: pick(pleas === 1 ? c.beg1 : c.beg2), mood: "talk" };
+      begged = true;
+      store();
+      paint();
+      return { text: pick(c.beg3), mood: "cheer" };
+    };
+
+    return { flip, beg, get flipped() { return flipped; } };
+  };
+
+  const create = ({ date, ui, card, lang = "de" }) => {
     const s = season(date);
     const text = ui.advent || {};
 
@@ -136,7 +347,9 @@
       card.addEventListener("transitionend", (e) => e.target === card && place());
     }
 
-    return { season: s };
+    const doors = typeof CARD_ADVENT_DOORS !== "undefined" ? CARD_ADVENT_DOORS : null;
+    const calendar = card && doors && doors.length === 24 && ui.calendar ? createCalendar({ date, ui, lang, card, doors }) : null;
+    return { season: s, calendar };
   };
 
   window.XmasAdvent = { create, season, adventSundays };

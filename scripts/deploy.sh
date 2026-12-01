@@ -190,7 +190,7 @@ build() {
     index.html url-generator.html styles.css
     tools/team-answers.html tools/dialogue-editor.html tools/extras-file.js
     tools/training-review.html training/data/dialogues.jsonl
-    config.js team.js team-extra.js dialogues.js dialogues-extra.js snow.js elves.js scenes.js play.js talk.js advent.js card.js
+    config.js team.js team-extra.js dialogues.js dialogues-extra.js snow.js elves.js scenes.js play.js talk.js advent-doors.js advent.js card.js
     assets/images/background.jpg assets/images/background-vr.jpg assets/images/background-notes.jpg
     assets/images/background-lab.jpg assets/images/og-image.jpg
     assets/logo/HCIUSE.svg assets/audio/music.mp3

@@ -322,8 +322,10 @@
    * @param {string} [options.recipient] - Name from the link, if any
    * @param {(text: string) => boolean} [options.onCommand] - Gets each message first; returning true
    *   swallows it (a code word such as "iddqd"): not shown, no elf answers.
+   * @param {(text: string) => ({text: string, mood?: string}|null)} [options.outsideReply] - A reply from
+   *   outside the chat rules (the Advent calendar's begging, advent.js); null: the usual answer.
    */
-  const create = ({ world, ui, chat, lang, recipient = "", onCommand = null }) => {
+  const create = ({ world, ui, chat, lang, recipient = "", onCommand = null, outsideReply = null }) => {
     const about = ABOUT[lang] || ABOUT.de;
     const intents = (chat.intents || []).map((i) => ({ ...i, re: new RegExp(i.pattern, "i") }));
     let lastElf = null;
@@ -1158,6 +1160,15 @@
       const intent = findIntent(text);
       const elf = chooseElf(text, intent);
       if (!elf) return;
+      const outside = outsideReply && outsideReply(text);
+      if (outside) {
+        const reply = { text: null, mood: outside.mood };
+        noticeAll(elf, outside.mood);
+        respond(elf, reply);
+        after(0.5, () => (reply.text = outside.text));
+        showSuggestions(elf);
+        return;
+      }
       const rules = ruleReply(text, elf, intent);
       const everyone = Boolean(intent && intent.everyone) || everyoneRe.test(text);
       const reply = { text: null, act: rules.act, prop: rules.prop, mood: rules.mood };
