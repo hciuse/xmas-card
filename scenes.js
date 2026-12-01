@@ -45,6 +45,9 @@
  *   usb         an elf finds a USB stick and wants to see what's on it; the `security`
  *               elf stops it (shared usbFind, usbLabel, usbSorry, usbOops; usbStop,
  *               usbExplain, usbAway)
+ *   heliRide    the `ride` elf with rideCall and another `ride` elf take a lap in the NH90 of
+ *               MFG 5: winched aboard, a flight over the village, set down again (rideCall
+ *               {name}, rideYes, rideSky, rideThanks; shared winched)
  *   quidditch   the `ladybug` elf with ladybugCall and another `ladybug` elf turn into a
  *               ladybug and fly to the `bats` elf, who hands out bats; extreme Quidditch
  *               (ball through a ring, 10 points); on each point the `dj` elf plays the
@@ -2328,6 +2331,116 @@
     }
   }
 
+  // ---- Joyride in the NH90 (Marthe's wish) --------------------------------------------
+  // The `ride` elf with rideCall asks another `ride` elf; the NH90 of MFG 5 winches both
+  // aboard, flies a lap over the village and sets them down again
+  // (rideCall {name}, rideYes, rideSky, rideThanks; shared winched).
+  function* rideStory(w, lead, partner) {
+    const pair = [lead, partner];
+    enlist(pair);
+    let heli = null;
+    const aboard = [];
+    try {
+      go(partner, walkTo(partner, lead.x + (partner.x < lead.x ? -50 : 50) * w.baseScale, 110));
+      yield* sync([partner]);
+      lead.face(partner.x);
+      partner.face(lead.x);
+      speak(lead, L(lead, "rideCall", { name: partner.name }), 2.8);
+      yield* wait(2);
+      if (lost(partner)) return;
+      partner.hold("📱");
+      anim(partner, "talk");
+      speak(partner, L(partner, "rideYes"), 2.4);
+      yield* wait(2.2);
+      partner.hold(null);
+      anim(partner, "idle");
+      if (lost(lead) || lost(partner)) return;
+
+      heli = makeHeli(w, lead.x > w.width / 2);
+      const hoverY = (v) => v.groundY - 300 * v.scale;
+      const ride = (v) => {
+        // inside the helicopter: hidden, but its bubbles follow the cabin
+        const hook = heli.hook();
+        v.x = hook.x;
+        v.y = Math.max(0, v.groundY - hook.y - 10 * heli.s);
+      };
+      // Winch both aboard, one after the other
+      for (const v of pair) {
+        if (lost(v)) continue;
+        yield* heli.flyTo(v.x - heli.dir * 34 * heli.s, hoverY(v), 300);
+        const top = () => v.groundY - v.y - ELF_H * v.scale + 8;
+        while (heli.cable < top() - heli.hook().y) heli.cable += (yield) * 150;
+        v.dragging = true;
+        anim(v, "dangle");
+        speak(v, w.sharedLine("winched"), 2);
+        const lift = () => {
+          const hook = heli.hook();
+          v.x = hook.x;
+          v.y = Math.max(0, v.groundY - (hook.y + heli.cable) - ELF_H * v.scale + 8);
+        };
+        while (heli.cable > 30 * heli.s) {
+          heli.cable -= (yield) * 80;
+          lift();
+        }
+        heli.cable = 0;
+        v.el.classList.add("is-morphed");
+        aboard.push(v);
+      }
+      const follow = () => aboard.forEach(ride);
+      const lap = function* (x, y, speed) {
+        const fly = heli.flyTo(x, y, speed);
+        fly.next();
+        while (!fly.next(yield).done) follow();
+      };
+      // A lap over the village
+      const home = heli.x;
+      const far = heli.x > w.width / 2 ? w.width * 0.12 : w.width * 0.88;
+      yield* lap(far, w.height * 0.2, 260);
+      speak(lead, L(lead, "rideSky"), 2.6);
+      yield* lap(w.width / 2, w.height * 0.12, 240);
+      speak(partner, L(partner, "rideSky"), 2.6);
+      yield* lap(home, hoverY(lead), 260);
+      // Set them down again
+      for (const v of [...aboard]) {
+        v.el.classList.remove("is-morphed");
+        const lower = () => {
+          const hook = heli.hook();
+          v.x = hook.x;
+          v.y = Math.max(0, v.groundY - (hook.y + heli.cable) - ELF_H * v.scale + 8);
+        };
+        lower();
+        while (v.y > 0.5) {
+          heli.cable += (yield) * 120;
+          lower();
+          aboard.filter((o) => o !== v).forEach(ride);
+        }
+        v.y = 0;
+        v.dragging = false;
+        aboard.splice(aboard.indexOf(v), 1);
+        anim(v, "cheer");
+        while (heli.cable > 0) heli.cable -= (yield) * 180;
+        heli.cable = 0;
+        if (aboard.length) {
+          yield* heli.flyTo(heli.x + heli.dir * 70 * heli.s, heli.y, 200);
+          follow();
+        }
+      }
+      speak(lead, L(lead, "rideThanks"), 3);
+      yield* heli.flyTo(heli.dir > 0 ? w.width + 200 : -200, w.height * 0.1, 320);
+      yield* wait(1);
+    } finally {
+      for (const v of pair) {
+        v.el.classList.remove("is-morphed");
+        if (v.dragging) {
+          v.dragging = false;
+          v.y = 0;
+        }
+      }
+      if (heli) heli.gone = true;
+      wrap(pair);
+    }
+  }
+
   // ---- Registration ----------------------------------------------------------------
   const story = (fn, name) => (elf, w, ...args) => {
     w.story(fn(w, elf, ...args), name);
@@ -2374,6 +2487,17 @@
         warmup: 40,
         weight: (elf, w) => (elf.persona.mushroom && !w.water ? 0.9 : 0),
         start: (elf) => elf.run(findMushroom(elf), "mushroom"),
+      },
+      {
+        name: "heliRide",
+        cooldown: 360,
+        warmup: 120,
+        weight: (elf, w) => (elf.persona.rideCall && elf.has("ride") && withTag(w, "ride", [elf]) && !w.water ? 0.6 : 0),
+        start(elf, w) {
+          const partner = withTag(w, "ride", [elf]);
+          if (!partner) return false;
+          w.story(rideStory(w, elf, partner), "heliRide");
+        },
       },
       {
         name: "quidditch",

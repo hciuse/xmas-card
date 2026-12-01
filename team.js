@@ -17,6 +17,8 @@
  *                ladybug   turns into a ladybug with another `ladybug` elf (the one with
  *                          ladybugCall leads) and starts extreme Quidditch
  *                bats      hands out the bats for Quidditch
+ *                ride      takes a lap in the NH90 with another `ride` elf (the one with
+ *                          rideCall asks)
  *                dj        plays the spinning cat (OIIA OIIA) on every Quidditch point
  *                quotes    quotes something now and then (lines.quote, holding quoteProp):
  *                          memes (Maged), mushroom facts (André), game lines (Leonard)
@@ -600,20 +602,32 @@ const CARD_TEAM = {
     {
       name: "Marthe",
       file: "marthe.jpg",
-      tags: ["sar"],
+      tags: ["sar", "ride"],
       prop: "🔭",
       facts: {
         de: {
-          topic: ["visuelle Suche in der Seenotrettung", "Situation Awareness", "KI-Highlighting"],
-          method: ["Eye-Tracking", "Experimenten"],
-          pitch: ["Ich erforsche, wie Menschen auf See nach Vermissten suchen – und wie KI-Markierungen helfen, ohne dass man ihnen blind vertraut."],
-          problem: ["Automation Bias! 🧐"],
+          topic: ["visuelle Suche in der Seenotrettung", "Situation Awareness", "KI-Highlighting", "visuelle Suche", "sicherheitskritische Systeme", "Mensch-KI-Interaktion"],
+          method: ["Eye-Tracking", "Experimenten", "Toni"],
+          pitch: ["Ich erforsche, wie Menschen auf See nach Vermissten suchen – und wie KI-Markierungen helfen, ohne dass man ihnen blind vertraut.", "Ich erforsche, wie Mensch und Computer am besten zusammen Schiffbrüchige finden, auch wenn der Computer manchmal Fehler macht."],
+          problem: ["Automation Bias! 🧐", "Miserable Interfaces von Verlagen! 😤"],
+          food: ["Kuchen"],
+          hobby: ["Paper schreiben und Kuchen essen"],
+          funFact: ["Ich ersetze mein Mittagessen nicht selten durch Mageds Kuchen."],
+          dreamJob: ["professionelle Kuchenesserin werden"],
+          xmasWish: ["Ich wünsche mir, dass alle meine Paper ohne Revisionen angenommen werden. 🤞"],
+          catchphrase: ["Let's go!"],
         },
         en: {
-          topic: ["visual search in maritime rescue", "situation awareness", "AI highlighting"],
-          method: ["eye tracking", "experiments"],
-          pitch: ["I study how people search for missing persons at sea – and how AI highlights help without being trusted blindly."],
-          problem: ["Automation bias! 🧐"],
+          topic: ["visual search in maritime rescue", "situation awareness", "AI highlighting", "visual search", "safety-critical systems", "human-AI interaction"],
+          method: ["eye tracking", "experiments", "Toni"],
+          pitch: ["I study how people search for missing persons at sea – and how AI highlights help without being trusted blindly.", "I study how humans and computers can best find castaways together, even when the computer sometimes makes mistakes."],
+          problem: ["Automation bias! 🧐", "Miserable publisher interfaces! 😤"],
+          food: ["cake"],
+          hobby: ["writing papers and eating cake"],
+          funFact: ["I quite often replace my lunch with Maged's cake."],
+          dreamJob: ["become a professional cake eater"],
+          xmasWish: ["I wish all my papers get accepted without revisions. 🤞"],
+          catchphrase: ["Let's go!"],
         },
       },
       lines: {
@@ -624,11 +638,18 @@ const CARD_TEAM = {
             "Visuelle Suche auf See ist wie einen Elf im Schneegestöber finden.",
             "Dazu hätte Parasuraman eine Meinung.",
             "Vertraust du der KI-Markierung – oder deinen Augen?",
+            "Let's go! 🚀",
+            "Schon wieder ein Verlagsportal, das niemand bedienen kann … 😤",
+            "Paper schreiben, Kuchen essen – so sehen Feiertage aus. 🍰",
+            "Hoffentlich ohne Revisionen … 🤞",
           ],
           tap: [
             "Ich erforsche visuelle Suche in der Seenotrettung. 🛟",
             "Wie viel Automation ist zu viel? Frag Parasuraman!",
             "Augen zu: Wo steht der nächste Elf? Das ist Situation Awareness.",
+            "Ich erforsche, wie Mensch und KI zusammen Schiffbrüchige finden. 🛟",
+            "Hast du Kuchen dabei? 🍰",
+            "Mittagessen? Ich hab Mageds Kuchen! 🍰",
           ],
           ready: ["SA Level 1: Ziel wahrgenommen. 🎯", "Level 3: Ich weiß, wo du gleich stehst!", "Projektion abgeschlossen – Wurf!"],
           throwHit: ["Situation Awareness zahlt sich aus! 🎯", "Treffer – Level 3 erreicht."],
@@ -645,7 +666,10 @@ const CARD_TEAM = {
           santaCheck: ["{label}? Das ist der Weihnachtsmann! Augen auf – Automation Bias!", "Klassischer False Positive. Parasuraman nickt."],
           drone: ["Eine SAR-Drohne! Die sucht bestimmt Schiffbrüchige. 🛟", "Drohnenbilder plus KI-Markierung – perfekt für die Seenotrettung."],
           aiWarningAgree: ["Genau – nicht blind vertrauen! Parasuraman lässt grüßen. 🧐"],
-          wish: ["Gute Sicht auf See. 🤞"],
+          wish: ["Gute Sicht auf See. 🤞", "Alle Paper ohne Revisionen angenommen! 🤞"],
+          rideCall: ["{name}, Lust auf einen Rundflug mit dem NH90? 🚁 Let's go!"],
+          rideSky: ["Situation Awareness von oben! 🔭", "Von hier oben findet man jeden Elf – auch ohne KI!"],
+          rideThanks: ["Danke, MFG 5! Nächstes Mal das DGzRS-Boot! 🚤"],
         },
         en: {
           musing: [
@@ -654,11 +678,18 @@ const CARD_TEAM = {
             "Visual search at sea is like finding an elf in a snowstorm.",
             "Parasuraman would have an opinion on that.",
             "Do you trust the AI highlight – or your own eyes?",
+            "Let's go! 🚀",
+            "Another publisher portal nobody can use … 😤",
+            "Writing papers, eating cake – that's what holidays look like. 🍰",
+            "Hopefully without revisions … 🤞",
           ],
           tap: [
             "I study visual search in maritime rescue. 🛟",
             "How much automation is too much? Ask Parasuraman!",
             "Eyes closed: where's the nearest elf? That's situation awareness.",
+            "I study how humans and AI can find castaways together. 🛟",
+            "Got any cake? 🍰",
+            "Lunch? I've got Maged's cake! 🍰",
           ],
           ready: ["SA level 1: target perceived. 🎯", "Level 3: I know where you'll be!", "Projection complete – throw!"],
           throwHit: ["Situation awareness pays off! 🎯", "Hit – level 3 reached."],
@@ -675,7 +706,10 @@ const CARD_TEAM = {
           santaCheck: ["{label}? That's Santa! Eyes open – automation bias!", "Classic false positive. Parasuraman would nod."],
           drone: ["A SAR drone! It's probably looking for castaways. 🛟", "Drone footage plus AI highlighting – perfect for maritime rescue."],
           aiWarningAgree: ["Exactly – don't trust it blindly! Parasuraman says hi. 🧐"],
-          wish: ["Good visibility at sea. 🤞"],
+          wish: ["Good visibility at sea. 🤞", "All papers accepted without revisions! 🤞"],
+          rideCall: ["{name}, fancy a flight in the NH90? 🚁 Let's go!"],
+          rideSky: ["Situation awareness from above! 🔭", "From up here you can find every elf – no AI needed!"],
+          rideThanks: ["Thank you, MFG 5! Next time the DGzRS boat! 🚤"],
         },
       },
     },
@@ -941,7 +975,7 @@ const CARD_TEAM = {
     {
       name: "Toni",
       file: "toni.jpg",
-      tags: ["sar", "ai", "security", "teacher"],
+      tags: ["sar", "ai", "security", "teacher", "ride"],
       prop: "💻",
       facts: {
         de: {
@@ -992,6 +1026,8 @@ const CARD_TEAM = {
           boatCall: ["124 124 gewählt – die DGzRS schickt ein Seenotrettungsboot! 🚤", "Seenotleitung Bremen? Person im Hochwasser! … Das Boot ist unterwegs! 🚤"],
           heliCall: ["124 124 gewählt – die Seenotleitung fordert den NH90 vom MFG 5 an! 🚁", "Seenotleitung Bremen hat übernommen – der NH90 vom MFG 5 ist unterwegs! 🚁"],
           noF16: ["Oha, kein 16-Bit-Shader – dann bleiben wir etwas dümmer! 🤓"], // talk.js: this device can't run our own models
+          rideYes: ["Ich ruf die MFG 5 an! 📱", "Bin dabei – Heli oder Boot, egal! 🚁"],
+          rideSky: ["Funk ist verschlüsselt, alles sicher! 🔐", "Da unten: alle Elfen gefunden. 🛟"],
         },
         en: {
           musing: [
@@ -1027,6 +1063,8 @@ const CARD_TEAM = {
           boatCall: ["Called 124 124 – the DGzRS is sending a rescue boat! 🚤", "Rescue coordination Bremen? Person in the flood water! … The boat's on its way! 🚤"],
           heliCall: ["Called 124 124 – they're requesting the NH90 from MFG 5! 🚁", "Rescue coordination Bremen has it – the NH90 from MFG 5 is on its way! 🚁"],
           noF16: ["Whoa, no 16-bit shaders – guess we'll stay a bit dumber! 🤓"],
+          rideYes: ["I'm calling MFG 5! 📱", "I'm in – heli or boat, either way! 🚁"],
+          rideSky: ["Radio's encrypted, all secure! 🔐", "Down there: every elf found. 🛟"],
         },
       },
     },
@@ -1445,6 +1483,19 @@ const CARD_TEAM = {
       ],
     },
     {
+      names: ["Maged", "Marthe"],
+      de: [
+        "Marthe[🔭]: Maged, ist noch Kuchen da? Mein Mittagessen fällt heute aus. 🍰",
+        "Maged[🍪]: Für dich immer – ich back auf Vorrat!",
+        "Marthe: Professionelle Kuchenesserin – ich übe schon. 😋",
+      ],
+      en: [
+        "Marthe[🔭]: Maged, any cake left? I'm skipping lunch today. 🍰",
+        "Maged[🍪]: Always for you – I bake in bulk!",
+        "Marthe: Professional cake eater – I'm practising. 😋",
+      ],
+    },
+    {
       names: ["Maged", "Marvin"],
       de: [
         "Marvin[📰]: Maged, hier ist ein neues Gerücht über Impfungen.",
@@ -1548,6 +1599,19 @@ const CARD_TEAM = {
         "Marthe[🔭]: And do people then rely on the highlight too much?",
         "Toni: … You're testing that, right? 😅",
         "Marthe: Study's running! 📋",
+      ],
+    },
+    {
+      names: ["Marthe", "Toni"],
+      de: [
+        "Marthe[🔭]: Toni, Heli oder DGzRS-Boot?",
+        "Toni[💻]: Beides! Erst fliegen, dann fahren. 🚁🚤",
+        "Marthe: Let's go!",
+      ],
+      en: [
+        "Marthe[🔭]: Toni, helicopter or DGzRS boat?",
+        "Toni[💻]: Both! First fly, then sail. 🚁🚤",
+        "Marthe: Let's go!",
       ],
     },
     {
@@ -1833,6 +1897,11 @@ const CARD_TEAM = {
       quizWrong: ["Nein, {who}, das ist {ein} {name}!", "Knapp daneben, {who} – das ist {ein} {name}."],
       quizNobody: ["Keiner? Hier steht doch {ein} {name}!"],
       quizLookOnly: ["Aber nur anschauen! 🍄", "Nur zeigen, nicht anfassen!"],
+      // NH90 joyride (scenes.js, Marthe's wish)
+      rideCall: ["{name}, Lust auf einen Rundflug? 🚁"],
+      rideYes: ["Bin dabei! 🚁"],
+      rideSky: ["Was für eine Aussicht! 🚁"],
+      rideThanks: ["Danke für den Flug! 🚁"],
       // Ladybug and extreme Quidditch (scenes.js, Philipp's wish)
       ladybugCall: ["{name}, Marienkäfer-Modus? 🐞"],
       ladybugYes: ["Flügel raus! 🐞"],
@@ -1916,6 +1985,11 @@ const CARD_TEAM = {
       quizWrong: ["No, {who}, that's {ein} {name}!", "Close, {who} – that's {ein} {name}."],
       quizNobody: ["Nobody? There's {ein} {name} right here!"],
       quizLookOnly: ["Look, don't touch! 🍄", "Just point, don't pick!"],
+      // NH90 joyride (scenes.js, Marthe's wish)
+      rideCall: ["{name}, fancy a flight? 🚁"],
+      rideYes: ["I'm in! 🚁"],
+      rideSky: ["What a view! 🚁"],
+      rideThanks: ["Thanks for the flight! 🚁"],
       // Ladybug and extreme Quidditch (scenes.js, Philipp's wish)
       ladybugCall: ["{name}, ladybug mode? 🐞"],
       ladybugYes: ["Wings out! 🐞"],
