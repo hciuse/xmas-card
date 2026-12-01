@@ -1,0 +1,24 @@
+# LoRA for Qwen2.5 3B Instruct ("Mittel" on the card). Licence: Qwen Research License (non-commercial use only).
+# Run from the repository root:  training/.venv/bin/mlx_lm.lora -c training/configs/qwen2.5-3b.yaml
+model: Qwen/Qwen2.5-3B-Instruct
+train: true
+data: training/data            # train.jsonl, valid.jsonl from render.mjs
+adapter_path: training/adapters/qwen2.5-3b
+fine_tune_type: lora
+mask_prompt: true              # learn only the elf's answer, not the prompt or the history
+num_layers: -1                 # all layers
+lora_parameters:
+  rank: 16
+  scale: 20.0
+  dropout: 0.05
+batch_size: 4
+grad_accumulation_steps: 2  # = 8 per step, as for 1.5B; half the memory (batch 8 ran out on the GPU)
+grad_checkpoint: true
+iters: 1720                    # ≈ 2 epochs: iters count batches of 4
+learning_rate: 4.0e-5           # 1e-4 diverged on 3B (val loss 4.2 → 13.9 at step 100)
+steps_per_report: 20
+steps_per_eval: 200
+val_batches: -1                # the whole validation set
+save_every: 200
+max_seq_length: 2048
+seed: 0
