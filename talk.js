@@ -597,6 +597,11 @@
     });
 
     const HISTORY = 4; // messages per elf kept for the next request (each one is read again)
+    // The built-in model's session remembers everything said in it, so it would grow (and slow
+    // down) with every message: after this many prompts an elf gets a fresh session that only
+    // starts with its last HISTORY messages.
+    const SESSION_PROMPTS = 3;
+    const sessionPrompts = new Map(); // elf name → prompts in its current built-in session
     const systemPrompt = (elf) => promptFor(about, elf, recipient);
 
     /**
@@ -732,6 +737,7 @@
       ai.worker = null;
       ai.sessions.forEach((session) => session.destroy());
       ai.sessions.clear();
+      sessionPrompts.clear();
       ai.histories.clear();
       if (engine && engine.unload) await withTimeout(engine.unload().catch(() => {}), 5000);
       if (worker) worker.terminate();
@@ -748,13 +754,19 @@
       let out;
       if (ai.kind === "builtin") {
         let session = ai.sessions.get(elf.name);
+        if (session && (sessionPrompts.get(elf.name) || 0) >= SESSION_PROMPTS) {
+          session.destroy();
+          session = null;
+        }
         if (!session) {
           session = await self.LanguageModel.create({
             ...langOptions(),
-            initialPrompts: [{ role: "system", content: systemPrompt(elf) }],
+            initialPrompts: [{ role: "system", content: systemPrompt(elf) }, ...(ai.histories.get(elf.name) || [])],
           });
           ai.sessions.set(elf.name, session);
+          sessionPrompts.set(elf.name, 0);
         }
+        sessionPrompts.set(elf.name, sessionPrompts.get(elf.name) + 1);
         out = await session.prompt(content);
       } else {
         const history = ai.histories.get(elf.name) || [];
@@ -767,8 +779,9 @@
       }
       // Everyone the model might write lines for: the other elves and the visitor
       const clean = tidy(out, elf.name, [...world.elves.map((e) => e.name), recipient]);
-      if (ai.kind !== "builtin") {
-        // Only the elf's own cleaned line goes into the history, so the model doesn't learn to write scripts
+      {
+        // Only the elf's own cleaned line goes into the history, so the model doesn't learn to write
+        // scripts (WebLLM sends it with every request; the built-in model starts a fresh session with it)
         const history = ai.histories.get(elf.name) || [];
         const turn = clean ? [{ role: "user", content: text }, { role: "assistant", content: clean }] : [];
         ai.histories.set(elf.name, [...history, ...turn].slice(-HISTORY));
