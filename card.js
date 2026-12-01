@@ -35,7 +35,10 @@
   const defaults = config.messages[lang];
 
   // ---- Dates -----------------------------------------------------------------
-  const today = new Date();
+  // ?date=2026-12-24 (or 2026-12-24T18:00) pretends it is that day: for testing the countdown,
+  // the Advent wreath and the star
+  const fake = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?$/.exec(params.get("date") || "");
+  const today = fake ? new Date(+fake[1], fake[2] - 1, +fake[3], +(fake[4] || 12), +(fake[5] || 0)) : new Date(); // local time
   const month = today.getMonth(); // 0 = January
   const day = today.getDate();
   const year = today.getFullYear();
@@ -96,6 +99,8 @@
     } else {
       document.title = fill(field("title"));
     }
+
+    if (window.XmasAdvent) window.XmasAdvent.create({ date: today, ui, card: $("card") });
 
     const countdown = countdownText();
     if (countdown) {

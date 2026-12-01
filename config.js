@@ -84,6 +84,7 @@ const CARD_CONFIG = {
         newYearsEve: "Guten Rutsch ins Jahr {nextYear}!",
         newYear: "Frohes neues Jahr {year}!",
       },
+      advent: { one: "Adventskranz: Die erste Kerze brennt", many: "Adventskranz: {n} Kerzen brennen" },
     },
     en: {
       envelopeFor: "For",
@@ -135,6 +136,7 @@ const CARD_CONFIG = {
         newYearsEve: "Happy {nextYear} – almost there!",
         newYear: "Happy New Year {year}!",
       },
+      advent: { one: "Advent wreath: the first candle is lit", many: "Advent wreath: {n} candles are lit" },
     },
   },
 

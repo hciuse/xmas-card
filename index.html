@@ -27,7 +27,16 @@
       rel="icon"
       href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>"
     />
-    <link rel="preload" href="./assets/images/background.jpg" as="image" />
+    <script>
+      // Background: one of four at random on every visit; ?bg=1…4 picks one
+      (() => {
+        const pics = ["background.jpg", "background-vr.jpg", "background-notes.jpg", "background-lab.jpg"];
+        const asked = pics[Number(new URLSearchParams(location.search).get("bg")) - 1];
+        const pic = `./assets/images/${asked || pics[Math.floor(Math.random() * pics.length)]}`;
+        document.documentElement.style.setProperty("--background", `url("${pic}")`);
+        document.head.append(Object.assign(document.createElement("link"), { rel: "preload", as: "image", href: pic }));
+      })();
+    </script>
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
@@ -136,6 +145,7 @@
     <script src="scenes.js"></script>
     <script src="play.js"></script>
     <script src="talk.js"></script>
+    <script src="advent.js"></script>
     <script src="card.js"></script>
   </body>
 </html>

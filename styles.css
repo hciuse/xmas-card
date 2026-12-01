@@ -75,7 +75,8 @@ button {
   position: fixed;
   inset: 0;
   z-index: 0;
-  background: var(--sky) url("./assets/images/background.jpg") center bottom / cover no-repeat;
+  /* --background is picked at random in index.html */
+  background: var(--sky) var(--background, url("./assets/images/background.jpg")) center bottom / cover no-repeat;
 }
 
 .snow {
@@ -521,6 +522,91 @@ body.is-open .card > :nth-child(7) { transition-delay: 1.1s; }
   text-transform: uppercase;
   color: #9a3d06;
   background: rgba(227, 96, 15, 0.1);
+}
+
+/* Advent wreath on the card's snow cap (advent.js): one candle per Advent Sunday */
+.card > .wreath {
+  position: absolute;
+  top: -46px;
+  left: 50%;
+  z-index: 1;
+  width: 120px;
+  margin-left: -60px;
+  transform: none;
+}
+
+.wreath svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.wreath__flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: flicker 0.8s ease-in-out infinite alternate;
+}
+
+.wreath__flame:nth-of-type(2n) {
+  animation-duration: 1.1s;
+}
+
+@keyframes flicker {
+  from {
+    transform: scale(1, 1) rotate(-3deg);
+  }
+  to {
+    transform: scale(0.92, 1.12) rotate(3deg);
+  }
+}
+
+/* The star that comes closer every day until Dec 24 (advent.js); behind the card */
+.advent-star {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  width: var(--size, 20px);
+  height: var(--size, 20px);
+  pointer-events: none;
+  opacity: 0;
+  filter: drop-shadow(0 0 calc(var(--size, 20px) * 0.25) rgba(255, 226, 122, var(--glow, 0.6)));
+  transition: opacity 2s ease 1s;
+}
+
+body.is-open .advent-star {
+  opacity: var(--glow, 0.8);
+}
+
+.advent-star svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.advent-star__rays {
+  transform-origin: 0 0;
+  animation: twinkle 3.2s ease-in-out infinite;
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: scale(0.82) rotate(6deg);
+  }
+}
+
+@media (max-width: 600px) {
+  .card > .wreath {
+    top: -36px;
+    width: 92px;
+    margin-left: -46px;
+  }
 }
 
 .card__countdown[hidden],
@@ -3212,6 +3298,11 @@ body.is-open .card > :nth-child(7) { transition-delay: 1.1s; }
    =================================== */
 
 @media (prefers-reduced-motion: reduce) {
+  .wreath__flame,
+  .advent-star__rays {
+    animation: none;
+  }
+
   *,
   *::before,
   *::after {

@@ -57,6 +57,7 @@ xmas-card/
 ├── dialogues.js                   # Dialogue templates + grammar, filled with members' facts; chat replies
 ├── dialogues-extra.js             # Additions to dialogues.js from tools/dialogue-editor.html (de/en per entry), merged by applyDialogueExtras()
 ├── talk.js                        # Chat with the elves: rule-based replies + optional on-device LLM
+├── advent.js                      # Advent wreath on the card (a candle per Advent Sunday) and the star that comes closer until Dec 24
 ├── card.js                        # Link params, envelope, music, countdown
 ├── snow.js                        # Canvas snow (back/front), pointer trail, hat catching
 ├── elves.js                       # Elf village simulation (behaviours, physics, sleigh, gifts)
@@ -74,7 +75,7 @@ xmas-card/
 ├── training/                      # Fine-tuning data: generate.mjs (Claude via `claude -p` writes dialogues), render.mjs (→ mlx-lm chat examples with talk.js prompts), LoRA configs, compare.mjs (base vs. fine-tuned), convert.sh (→ WebLLM q4f16_1, reuses the prebuilt wasm; the bake-off lists the local "Elf-Qwen2.5 1.5B"); see training/README.md
 ├── .claude/skills/deploy-card/    # Skill: how to deploy safely
 └── assets/
-    ├── images/background.jpg      # Card background (og-image.jpg for link previews)
+    ├── images/background*.jpg     # Four card backgrounds, one picked at random per visit by the script in index.html head (?bg=1…4); og-image.jpg for link previews
     ├── images/faces/web/*.jpg     # Optimised faces used by the card (320px)
     ├── images/mushrooms/*.svg     # Mushroom drawings from André's Pilzmap (13 species)
     ├── images/faces/*             # Original photos (not loaded)
@@ -91,6 +92,7 @@ xmas-card/
 - **elves.js** - Each elf runs a generator "script" that receives `dt` on every `yield`; the `World.direct()` director assigns behaviours to idle elves. Shared activities use a `social` object (`cancelled`, `ready`) so either elf can abort. Behaviour lines live in `LINES`. Acrobatics (`somersault`, `cartwheel`, `handstand`, `headSpin`, in `kit`) turn the elf with `elf.spin` and lift it with `elf.y`; `stop()` drops a lifted elf under gravity. `pyramid` is a three-elf activity. Mood faces: `elf.feel(mood, secs)` swaps to a preloaded mood photo (false if the person has none); `setAnim` maps animations via `ANIM_MOODS` (cheer/dance → happy, hit → sad, dizzy/shiver/dangle/holdhat → concerned; dangle and holdhat hold it while they last); scenes call `feel` for the rumour, flood and sneezes; `trigger("moods")` plays all. `elf.shout()` (scenes: `shout()`) is `say()` in a bold `.bubble--shout`, for calls to the visitor such as André's `quizCall`. Talking heads: a crop's `mouth: [x1, y1, x2, y2]` (face-crops.js, loaded by index.html) splits the face; while `world.time < elf.talkUntil` (set in `showBubble`, about as long as saying the line takes) `updateJaw()` swings `.elf__top` (lid + hat + snowpile) open around the line's left end; not with reduced motion. Hooks registered under the same name are chained.
 - **play.js** - Mouse play via a `start` hook: sky clicks drop items (`world.dropGift(x, y, {emoji, food})`, food is eaten by the race winner, max 3), press-and-hold laser (350 ms; the click that ends a hold is swallowed), cursor chase (mouse only; `window.XmasPlay.settings`). Round 2: a sky click drops after 280 ms so a double-click can send a shooting star instead (`world.action("star", {at, wishes})`); mouse shake (5 swings ≥ 30 px in 1 s) → 6 s storm (`snow.setWind`, `snow.setIntensity`, task `storm`, every 15 s at most); a press on the snow that moves 24 px before the laser starts draws a path → `world.congaAlong(leader, followers, [{x, depth}])`; mouse resting 0.8 s above two elves ≤ 110 px apart → mistletoe (task `mistletoe`, uses up the rest so no cursor chase). Admin actions `storm`, `mistletoe`. Elves in a rescue, scene, shared activity or answering are never recruited. Sleepers (elves.js): mouse over → `elf.snoring` (big red Zs), click → `grumpyWake`.
 - **snow.js** - `XmasSnow.create()` returns `{ start, burst, setCatchers, setIntensity, setWind, setQuality }`. Catchers (hat tops) are queried every frame. `setQuality(q)` (q < 1: fewer flakes, canvases at 1×) is used by the frame-rate watchdog.
+- **advent.js** - `XmasAdvent.create({ date, ui, card })` (called by card.js): `.wreath` on the card's snow cap from the 1st Advent to Dec 26, candles = Advent Sundays passed (`season(date)`, `adventSundays(year)`; the 4th is the last Sunday before Dec 25), burning candles 3 px shorter per week; `.advent-star` (fixed, behind the card) from the 1st Advent to Jan 6: progress = time since the 1st Advent / until Dec 24, first up the sky right of the card, from 75 % along above the card to the middle above the wreath, growing; narrow screens keep it along the top edge. Strings `ui.advent` (de/en). `?date=2026-12-24` (or `…T18:00`) in card.js pretends another day for the countdown, wreath and star.
 - **card.js** - Decodes `?msg=` (base64 or base64url JSON: `to`, `lang`, `title`, `subtitle`, `message`, `closing`, `signature`), then starts snow and elves. Frame-rate watchdog `watchFrames()`: under 75 % of the screen's rate (learnt from the quickest frames, max 60; so 45 fps at 60 Hz, 22.5 at 30 Hz) for 3 s → `setQuality(level)` (level 1: `snow.setQuality(0.5)`, `body.is-lite` drops drop-shadow filters and decorative loops; level 2: snow 0.3, `world.frameSkip = 2`: drawn every other frame, updated in two steps of ≤ 0.05 s), back up after 30 s at full speed (at most twice); `?quality=high` disables it; `body[data-quality]` shows the level.
 
 Scripts are classic (non-module) scripts so the card also works from `file://`.
@@ -599,6 +601,14 @@ Before committing, verify:
 ---
 
 ## Changelog
+
+### Advent - 2026-12-01
+- Advent wreath on top of the card: one more candle burns on each Advent Sunday, all four from the 4th Advent until Dec 26
+- A golden star comes a little closer every day and stands above the wreath on Dec 24 (until Jan 6)
+- `?date=YYYY-MM-DD` to see any day of the season
+
+### Backgrounds - 2026-12-01
+- Three new backgrounds in the same style (gpt-image-2 with the old picture as style reference): VR headset and eye-tracker, sticky notes and rating scale, CRT monitor and laptop tent; each visit shows one of the four at random, `?bg=1`…`4` picks one
 
 ### Philipp - 2026-12-01
 - Philipp's real profile from his answers (football coaches and technology, GLAM data, VR, Unreal/Unity, NicNacs, HSV, Call of Duty on YouTube); new lines and pair dialogues; his roles (`flood`, `vis`) stay
