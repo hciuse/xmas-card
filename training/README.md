@@ -80,6 +80,23 @@ Base model and fine-tuned model answer the 19 situations of `tools/model-bakeoff
 Report: `data/compare-<adapter>.md`. Settings as on the card (temperature 0.7, 48 tokens),
 but unquantised – the card's q4f16 model will be a little weaker.
 
+## 6. Convert for the browser (WebLLM)
+
+```bash
+# once: MLC-LLM in its own environment. The nightly wheels for macOS need two pins
+# and a local re-signing of their libraries (otherwise macOS kills the import).
+uv venv training/.venv-mlc --python 3.12
+uv pip install --python training/.venv-mlc --pre -f https://mlc.ai/wheels mlc-llm-nightly-cpu mlc-ai-nightly-cpu psutil "numpy<2.3" "apache-tvm-ffi==0.1.13"
+find training/.venv-mlc/lib/python3.12/site-packages/{tvm,tvm_ffi,mlc_llm} \( -name "*.dylib" -o -name "*.so" \) -exec codesign -f -s - {} \;
+
+bash training/convert.sh qwen2.5-1.5b Qwen/Qwen2.5-1.5B-Instruct mlc-ai/Qwen2.5-1.5B-Instruct-q4f16_1-MLC Qwen2.5-1.5B-Elf
+```
+
+The fine-tuned model has exactly the tensors of WebLLM's prebuilt model, so it reuses that
+model's compiled library (no wasm build). Result: `training/models/web/…-MLC/resolve/main/`
+(~0.8 GB, not in git). `tools/model-bakeoff.html` lists it as "Elf-Qwen2.5 1.5B" when the
+repository is served locally (`python3 -m http.server`); it needs `shader-f16`.
+
 ## Files
 
 - `generate.mjs` – dialogue generator (Claude via `claude -p`)
@@ -88,5 +105,6 @@ but unquantised – the card's q4f16 model will be a little weaker.
 - `lib/situation.mjs` – random card moments, rendered like talk.js `situation()`
 - `configs/*.yaml` – LoRA settings per base model
 - `compare.mjs`, `answer.py` – base vs. fine-tuned on the bake-off situations
+- `convert.sh` – fused + quantised model for WebLLM
 - `data/dialogues.jsonl` – the generated dialogues (abstract: who says what, which moment)
 - `data/train.jsonl`, `data/valid.jsonl` – rendered examples (not in git; `render.mjs` rebuilds them)

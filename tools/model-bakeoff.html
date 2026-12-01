@@ -315,6 +315,7 @@
       window.XmasElves = window.XmasElves || { kit: {} };
     </script>
     <script src="../team.js"></script>
+    <script src="../team-extra.js"></script>
     <script src="../dialogues.js"></script>
     <script src="../dialogues-extra.js"></script>
     <script src="../talk.js"></script>
@@ -337,6 +338,15 @@
           { key: "qwen25-0.5b", label: "Qwen2.5 0.5B", base: "Qwen2.5-0.5B-Instruct" },
           { key: "qwen35-4b", label: "Qwen3.5 4B", base: "Qwen3.5-4B", noThink: true },
           { key: "qwen25-7b", label: "Qwen2.5 7B", note: "jetzt „groß“", base: "Qwen2.5-7B-Instruct" },
+          // Fine-tuned with training/ (see training/README.md). The weights are not in git or on the
+          // server: they load from training/models/web/ when the repository is served locally.
+          {
+            key: "elf-qwen25-1.5b",
+            label: "Elf-Qwen2.5 1.5B",
+            note: "feinjustiert, lokal",
+            on: true,
+            custom: { id: "Qwen2.5-1.5B-Elf-q4f16_1-MLC", path: "../training/models/web/Qwen2.5-1.5B-Elf-q4f16_1-MLC/", lib: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC" },
+          },
         ];
 
         // ---- Situations ------------------------------------------------------------------
@@ -495,8 +505,18 @@
         let stopped = false;
         let running = false;
 
+        /** Own models: same architecture as a prebuilt one, so they reuse its compiled library. */
+        const customRecords = () =>
+          MODELS.filter((m) => m.custom).flatMap(({ custom: c }) => {
+            const lib = webllm.prebuiltAppConfig.model_list.find((r) => r.model_id === c.lib);
+            return lib ? [{ ...lib, model_id: c.id, model: new URL(c.path, location.href).href }] : [];
+          });
+        const modelList = () => [...webllm.prebuiltAppConfig.model_list, ...customRecords()];
+
         const modelId = (m) => {
           if (!webllm) return null;
+          // q4f16 only, like the library it borrows
+          if (m.custom) return f16 && customRecords().some((r) => r.model_id === m.custom.id) ? m.custom.id : null;
           const ids = new Set(webllm.prebuiltAppConfig.model_list.map((r) => r.model_id));
           const prefer = f16 ? ["q4f16_1", "q4f32_1"] : ["q4f32_1", "q4f16_1"];
           for (const q of prefer) {
@@ -506,10 +526,10 @@
           }
           return null;
         };
-        const record = (id) => webllm && webllm.prebuiltAppConfig.model_list.find((r) => r.model_id === id);
+        const record = (id) => webllm && modelList().find((r) => r.model_id === id);
 
         const createEngine = async (id, onProgress) => {
-          const options = { initProgressCallback: (r) => onProgress(r) };
+          const options = { initProgressCallback: (r) => onProgress(r), appConfig: { ...webllm.prebuiltAppConfig, model_list: modelList() } };
           try {
             const src = `import { WebWorkerMLCEngineHandler } from "${WEBLLM_URL}";
               const handler = new WebWorkerMLCEngineHandler();
@@ -567,7 +587,7 @@
           const id = modelId(m);
           const results = (store.results[l] = store.results[l] || {});
           if (!id) {
-            results[m.key] = { id: m.base, error: "Nicht in WebLLM 0.2.88 (oder braucht shader-f16)", cases: {} };
+            results[m.key] = { id: m.base || m.custom.id, error: m.custom ? "Braucht shader-f16 und den lokalen Server (training/models/web/)" : "Nicht in WebLLM 0.2.88 (oder braucht shader-f16)", cases: {} };
             return;
           }
           const entry = { id, at: new Date().toISOString(), recipient: recipient(), cases: {} };

@@ -169,6 +169,7 @@ training/data/train.jsonl
 training/data/valid.jsonl
 # Fine-tuning environment and outputs (see training/README.md)
 training/.venv/
+training/.venv-mlc/
 training/adapters/
 training/models/
 training/data/compare-*
