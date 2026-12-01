@@ -248,6 +248,8 @@
   const FACE_LEFT = 18; // face content box inside the elf figure (15 px + ring)
   const FACE_TOP = 47; // 44 px + ring
   const JAW_DEG = 20;
+  // Seconds before a face photo that failed to load is tried again (see the constructor)
+  const PHOTO_RETRY_SECS = [2, 5, 15, 30];
 
   /** Mouth line of a crop as fractions of the cropped square, left end first (or null). */
   const mouthOf = (crop) => {
@@ -375,7 +377,9 @@
       el.querySelector(".elf__face").dataset.initial = Array.from(face.name)[0] || "";
       const img = el.querySelector("img");
       // Mood faces (team.js `moods`): web/<file name>/<mood>.jpg, preloaded so a swap doesn't flicker.
-      // A neutral one becomes the everyday face, so every swap stays within one photo shoot.
+      // The happy one (else the neutral one) becomes the everyday face, so every swap stays
+      // within one photo shoot; neutral is shown for a moment after a scene (scenes.js wrap).
+      this.everyday = ["happy", "neutral"].find((m) => (face.moods || []).includes(m)) || "";
       this.img = img;
       this.moodSrc = {};
       this.mood = "";
@@ -383,17 +387,36 @@
       this.moodHeld = false;
       if (face.file) {
         const folder = `./assets/images/faces/web/${face.file.replace(/\.[^.]+$/, "")}/`;
-        (face.moods || []).forEach((mood) => {
+        const plainSrc = `./assets/images/faces/web/${face.file}`;
+        // Kept, so the browser keeps the decoded mood photos and doesn't fetch them again
+        this.moodImgs = (face.moods || []).map((mood) => {
           const pre = new Image();
           pre.onload = () => (this.moodSrc[mood] = pre.src);
           pre.src = `${folder}${mood}.jpg`;
+          return pre;
         });
-        this.baseSrc = (face.moods || []).includes("neutral") ? `${folder}neutral.jpg` : `./assets/images/faces/web/${face.file}`;
+        this.baseSrc = this.everyday ? `${folder}${this.everyday}.jpg` : plainSrc;
+        this.photoRetries = 0;
+        // A photo can fail while the server is busy (e.g. the chat model downloading from it).
+        // A mood photo falls back to the everyday face; the everyday face shows the initial
+        // for a moment and is tried again, and only after the last try the plain photo.
         img.addEventListener("error", () => {
-          if (img.src.endsWith("/neutral.jpg")) img.src = this.baseSrc = `./assets/images/faces/web/${face.file}`;
-          else el.classList.add("elf--no-photo");
+          if (this.wantSrc !== this.baseSrc) return this.showFace(this.baseSrc);
+          el.classList.add("elf--no-photo");
+          const wait = PHOTO_RETRY_SECS[this.photoRetries++];
+          if (wait !== undefined) {
+            setTimeout(() => this.wantSrc === this.baseSrc && this.showFace(this.baseSrc, true), wait * 1000);
+          } else if (this.baseSrc !== plainSrc) {
+            this.baseSrc = plainSrc;
+            this.photoRetries = 0;
+            this.showFace(plainSrc);
+          }
         });
-        img.src = this.baseSrc;
+        img.addEventListener("load", () => {
+          el.classList.remove("elf--no-photo");
+          if (this.wantSrc === this.baseSrc) this.photoRetries = 0;
+        });
+        this.showFace(this.baseSrc);
       } else {
         el.classList.add("elf--no-photo");
       }
@@ -401,8 +424,8 @@
       this.mouths = {};
       const crops = (window.FACE_CROPS || {})[face.file ? face.file.replace(/\.[^.]+$/, "") : ""];
       if (crops) {
-        const neutral = (face.moods || []).includes("neutral") && crops.moods && crops.moods.neutral;
-        const base = mouthOf(neutral || crops);
+        const everyday = this.everyday && crops.moods && crops.moods[this.everyday];
+        const base = mouthOf(everyday || crops);
         if (base) this.mouths[""] = base;
         Object.entries(crops.moods || {}).forEach(([mood, crop]) => {
           const m = mouthOf(crop);
@@ -417,6 +440,8 @@
       this.topEl = el.querySelector(".elf__top");
       this.faceEl = el.querySelector(".elf__face");
       this.lidImg = el.querySelector(".elf__lid img");
+      // A lid that failed to load is set again the next time the elf talks (updateJaw)
+      this.lidImg.addEventListener("error", () => this.lidImg.removeAttribute("src"));
       this.el = el;
       this.spinEl = el.querySelector(".elf__spin");
       this.propEl = el.querySelector(".elf__prop");
@@ -528,8 +553,18 @@
       this.moodHeld = secs === Infinity;
       this.moodUntil = this.moodHeld ? Infinity : this.world.time + secs;
       this.el.dataset.mood = mood;
-      if (this.img.src !== src) this.img.src = src;
+      this.showFace(src);
       return true;
+    }
+
+    /**
+     * Shows a face photo (failed loads are handled in the constructor).
+     * @param {string} src - photo URL
+     * @param {boolean} again - load it again even if it is the current one (a retry)
+     */
+    showFace(src, again = false) {
+      this.wantSrc = src;
+      if (again || this.img.src !== new URL(src, location.href).href) this.img.src = src;
     }
 
     /** Flaps the top of the head while a speech bubble of this elf is up. */
@@ -576,7 +611,7 @@
       this.mood = "";
       this.moodHeld = false;
       delete this.el.dataset.mood;
-      if (this.baseSrc && this.img.src !== new URL(this.baseSrc, location.href).href) this.img.src = this.baseSrc;
+      if (this.baseSrc) this.showFace(this.baseSrc);
     }
 
     face(targetX) {
@@ -2557,7 +2592,7 @@
         if (!feelers.length) return false;
         feelers.forEach((e) => {
           Object.keys(e.moodSrc)
-            .filter((m) => m !== "neutral")
+            .filter((m) => m !== e.everyday)
             .forEach((m, i) => this.later(i * 1.6, () => e.feel(m, 1.5)));
         });
         return true;

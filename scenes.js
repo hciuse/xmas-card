@@ -114,6 +114,7 @@
       if (lost(elf)) continue;
       elf.hold(null);
       elf.setAnim("idle");
+      elf.feel("neutral", 4); // a short pause after the scene, then the happy everyday face again
       elf.tie.over = true;
     }
   };

@@ -29,7 +29,8 @@
  *   museWeight How often the elf muses on its own (default 1; higher = chattier).
  *   moods      Mood faces in assets/images/faces/web/<file name>/<mood>.jpg (neutral,
  *              happy, sad, concerned), made by scripts/crop-faces.py from a folder
- *              faces/<name>/. Shown for a moment as a reaction; neutral is the everyday face.
+ *              faces/<name>/. Shown for a moment as a reaction; happy is the everyday face,
+ *              neutral shows for a few seconds after a scene.
  *   trick      Favourite acrobatic move (somersault, cartwheel, handstand, headspin): done
  *              more often, and the admin button for it picks this elf when it is free.
  *   facts      Per language, used by the dialogue templates in dialogues.js (any two
