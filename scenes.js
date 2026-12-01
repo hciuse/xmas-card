@@ -51,6 +51,9 @@
  *   sarex       a SAREX: the NH90 turns up for the `ride` elf with a `sarex` line and another
  *               `ride` elf, winches both aboard, flies once around the card and sets them
  *               down again (sarex, sarexYes, rideSky, rideThanks; shared winched)
+ *   bowling     the `bowl` elf with bowlCall is the ball: 3–5 others line up as pins, it rolls
+ *               into them (strike, or a second roll; bowlCall, bowlRoll, bowlStrike, bowlSpare,
+ *               bowlLeft {n}, bowlMiss; shared bowlPins, bowlStand)
  *   quidditch   the `ladybug` elf with ladybugCall and another `ladybug` elf turn into a
  *               ladybug and fly to the `bats` elf, who hands out bats; extreme Quidditch
  *               (ball through a ring, 10 points); on each point the `dj` elf plays the
@@ -2496,6 +2499,104 @@
     }
   }
 
+  // ---- Bowling, with an elf as the ball (Maged's wish) ------------------------------------
+  // The `bowl` elf with bowlCall calls 3–5 others; they line up as pins, it curls up and
+  // rolls into them (the world's bowling knocks them over). A strike, or a second roll at
+  // the ones still standing (bowlCall, bowlRoll, bowlStrike, bowlSpare, bowlLeft {n},
+  // bowlMiss; shared bowlPins, bowlStand).
+  function* bowlingStory(w, ball, pins) {
+    const cast = [ball, ...pins];
+    enlist(cast);
+    const s = w.baseScale;
+    const fromLeft = ball.x < w.width / 2;
+    const dir = fromLeft ? 1 : -1;
+    const startX = fromLeft ? w.width * 0.12 : w.width * 0.88;
+    const firstPin = fromLeft ? w.width * 0.55 : w.width * 0.45;
+    const gap = 40 * s;
+    const pinX = pins.map((_, i) => firstPin + dir * i * gap);
+    const standing = () => pins.filter((p) => !p.airborne && p.bowledAt < rollAt && !lostPin.has(p));
+    const lostPin = new Set();
+    let rollAt = Infinity;
+    try {
+      shout(ball, L(ball, "bowlCall"), 3);
+      pins.forEach((p, i) => go(p, walkTo(p, pinX[i], 120)));
+      go(ball, walkTo(ball, startX, 120));
+      yield* sync(cast, 12);
+      pins.forEach((p) => !lost(p) && p.face(startX));
+      ball.face(firstPin);
+      const talker = pins.find((p) => !lost(p));
+      if (talker) speak(talker, L(talker, "bowlPins"), 2.2);
+      yield* wait(2);
+
+      /** One roll: curl up, roll towards the pins and maybe stop short; returns pins knocked. */
+      const roll = function* (reach) {
+        if (lost(ball)) return 0;
+        rollAt = w.time;
+        speak(ball, L(ball, "bowlRoll"), 1.6);
+        anim(ball, "crouch");
+        yield* wait(0.5);
+        const endX = reach;
+        ball.vx = dir; // checkBowling reads the direction from vx
+        let speed = 520 * s;
+        while ((endX - ball.x) * dir > 0 && !lost(ball)) {
+          const dt = yield;
+          if (Math.abs(endX - ball.x) < 120 * s) speed = Math.max(140 * s, speed - 900 * s * dt);
+          ball.x += dir * speed * dt;
+          ball.y = 16 * s; // a little off the ground, so the turning hat doesn't dip into the snow
+          ball.spin += dir * speed * dt * 1.6;
+          w.checkBowling(ball);
+        }
+        ball.vx = 0;
+        ball.spin = 0;
+        ball.y = 0;
+        anim(ball, "dizzy");
+        yield* wait(1.6);
+        anim(ball, "idle");
+        const down = pins.filter((p) => p.bowledAt >= rollAt).length;
+        pins.filter((p) => p.bowledAt >= rollAt).forEach((p) => lostPin.add(p));
+        return down;
+      };
+      const lastX = pinX[pinX.length - 1];
+      // First roll: a strike (all the way through) or it stops somewhere in the row
+      const strike = chance(0.35);
+      const stopAt = (k) => pinX[Math.max(0, k)] - dir * 56 * s; // stops before pin k (knocks reach 44 px)
+      const first = yield* roll(strike ? lastX + dir * 60 * s : stopAt(1 + Math.floor(Math.random() * (pins.length - 1))));
+      yield* wait(0.6);
+      if (standing().length === 0) {
+        anim(ball, "cheer");
+        shout(ball, L(ball, "bowlStrike"), 3);
+        yield* wait(3);
+        return;
+      }
+      speak(ball, L(ball, "bowlLeft", { n: first }), 2.4);
+      const rest = standing();
+      if (rest[0]) speak(rest[0], L(rest[0], "bowlStand"), 2);
+      yield* wait(1.4);
+      // Back to the start for the second roll
+      go(ball, walkTo(ball, startX, 140));
+      yield* sync([ball], 10);
+      ball.face(firstPin);
+      yield* wait(0.6);
+      const spare = chance(0.6);
+      const restX = rest.map((p) => p.x);
+      const far = Math.max(...restX.map((x) => x * dir)) * dir;
+      yield* roll(spare ? far + dir * 60 * s : stopAt(pins.indexOf(rest[rest.length - 1])));
+      yield* wait(0.6);
+      if (standing().length === 0) {
+        anim(ball, "cheer");
+        speak(ball, L(ball, "bowlSpare"), 3);
+      } else {
+        speak(ball, L(ball, "bowlMiss"), 2.6);
+      }
+      yield* wait(2.6);
+    } finally {
+      ball.spin = 0;
+      ball.vx = 0;
+      if (!ball.airborne) ball.y = 0;
+      wrap(cast);
+    }
+  }
+
   // ---- Registration ----------------------------------------------------------------
   const story = (fn, name) => (elf, w, ...args) => {
     w.story(fn(w, elf, ...args), name);
@@ -2563,6 +2664,17 @@
           const partner = withTag(w, "ride", [elf]);
           if (!partner) return false;
           w.story(rideStory(w, elf, partner, "sarex"), "sarex");
+        },
+      },
+      {
+        name: "bowling",
+        cooldown: 300,
+        warmup: 120,
+        weight: (elf, w) => (elf.persona.bowlCall && elf.has("bowl") && !w.water && w.width >= 700 && othersAvailable(w, [elf]).length >= 3 ? 0.6 : 0),
+        start(elf, w) {
+          const pins = shuffle(othersAvailable(w, [elf])).slice(0, 3 + Math.floor(Math.random() * 3));
+          if (pins.length < 3) return false;
+          w.story(bowlingStory(w, elf, pins), "bowling");
         },
       },
       {

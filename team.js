@@ -17,6 +17,7 @@
  *                ladybug   turns into a ladybug with another `ladybug` elf (the one with
  *                          ladybugCall leads) and starts extreme Quidditch
  *                bats      hands out the bats for Quidditch
+ *                bowl      is the bowling ball: rolls into the others, who stand as pins
  *                ride      takes a lap in the NH90 with another `ride` elf (the one with
  *                          rideCall asks)
  *                          A SAREX: the one with a `sarex` line spots the NH90, which flies
@@ -502,23 +503,33 @@ const CARD_TEAM = {
     {
       name: "Maged",
       file: "maged.jpg",
-      tags: ["aachen", "baker", "helper", "factcheck", "quotes", "bats"],
+      tags: ["aachen", "baker", "helper", "factcheck", "quotes", "bats", "bowl"],
       prop: "🍪",
       quoteProp: "📱",
       facts: {
         de: {
-          topic: ["KI gegen Desinformation", "Sprachmodelle"],
-          method: ["LLMs", "automatischen Faktenchecks"],
-          pitch: ["Ich nutze Sprachmodelle, damit Desinformation unserer Gesellschaft weniger schadet."],
-          problem: ["Fake News, die schneller sind als jeder Faktencheck! 🔍"],
-          food: ["Streuselbrötchen", "selbstgebackenen Kuchen"],
+          topic: ["KI gegen Desinformation", "Sprachmodelle", "Misinformation", "Mensch-KI-Interaktion", "KI-basierte Unterstützungssysteme"],
+          method: ["LLMs", "automatischen Faktenchecks", "KI-Modellen (LLMs)", "Decision Support Systems"],
+          pitch: ["Ich nutze Sprachmodelle, damit Desinformation unserer Gesellschaft weniger schadet.", "Ich untersuche, ob und wie man Misinformationen auf sozialen Medien erkennen kann."],
+          problem: ["Fake News, die schneller sind als jeder Faktencheck! 🔍", "Die rapide Entwicklung neuer Modelle! 🚀", "Die Kälte! 🥶"],
+          food: ["Streuselbrötchen", "selbstgebackenen Kuchen", "selbstgemachte Chocolate Chip Cookies"],
+          hobby: ["Kuchen backen"],
+          funFact: ["Ich habe die zweite Klasse übersprungen."],
+          dreamJob: ["ein Jugendzentrum leiten"],
+          xmasWish: ["Frieden auf der Welt und Freiheit für alle Unterdrückten."],
+          catchphrase: ["Mein Onkel hat das gemacht."],
         },
         en: {
-          topic: ["AI against disinformation", "language models"],
-          method: ["LLMs", "automated fact-checking"],
-          pitch: ["I use language models so that disinformation harms our society less."],
-          problem: ["Fake news that's faster than any fact check! 🔍"],
-          food: ["Streuselbrötchen", "homemade cake"],
+          topic: ["AI against disinformation", "language models", "misinformation", "human-AI interaction", "AI-based support systems"],
+          method: ["LLMs", "automated fact-checking", "AI models (LLMs)", "decision support systems"],
+          pitch: ["I use language models so that disinformation harms our society less.", "I study whether and how misinformation on social media can be detected."],
+          problem: ["Fake news that's faster than any fact check! 🔍", "The rapid release of new models! 🚀", "The cold! 🥶"],
+          food: ["Streuselbrötchen", "homemade cake", "homemade chocolate chip cookies"],
+          hobby: ["baking cakes"],
+          funFact: ["I skipped second grade."],
+          dreamJob: ["run a youth centre"],
+          xmasWish: ["Peace on earth and freedom for all who are oppressed."],
+          catchphrase: ["My uncle did that."],
         },
       },
       lines: {
@@ -530,11 +541,18 @@ const CARD_TEAM = {
             "Braucht jemand Hilfe? Ich helf gern! 🤝",
             "Ein Desinformations-Detektor mit Zimtgeschmack. 🤖",
             "In Aachen gibt's die besten Streuselbrötchen.",
+            "Schon wieder ein neues Modell? Ich hab das letzte noch nicht mal getestet. 🚀",
+            "Brrr – die Kälte! 🥶",
+            "Mein Onkel hat das gemacht.",
+            "Frisch gebacken: Chocolate Chip Cookies! 🍪",
           ],
           tap: [
             "Kekse? 🍪 Ich hab immer welche dabei.",
             "Kann ich dir bei irgendwas helfen?",
             "Fakten prüfen, Kuchen backen – Hauptsache zusammen.",
+            "Ich untersuche, wie man Misinformation auf sozialen Medien erkennt. 🔍",
+            "Ich hab die zweite Klasse übersprungen – Zeit zum Backen bleibt trotzdem. 🍪",
+            "Wenn nicht Forschung, dann würde ich ein Jugendzentrum leiten.",
           ],
           agreeRwth: ["Genau, RWTH! 🙌", "Stimmt, an der RWTH war's genauso.", "Aachen forever! ❤️"],
           agreeStreusel: ["Streuselbrötchen! 😍", "Ich bring morgen welche mit!"],
@@ -560,7 +578,13 @@ const CARD_TEAM = {
           ],
           benchCheer: ["Danach gibt's Proteinkekse! 🍪", "Testesserin und Gewichtheberin – stark! 💪"],
           batsHandout: ["Ich bin dabei! Hier, Baseballschläger für alle! 🏏"],
-          wish: ["Mehr Zeit zum Backen! 🍪"],
+          wish: ["Mehr Zeit zum Backen! 🍪", "Frieden auf der Welt und Freiheit für alle Unterdrückten. 🕊️"],
+          bowlCall: ["Wer kommt mit bowlen? Ihr seid die Kegel – ich bin die Kugel! 🎳"],
+          bowlRoll: ["Kugel rollt! 🎳", "Achtung, ich komme! 🎳"],
+          bowlStrike: ["STRIKE! 🎳🎉", "Alle neun … äh, alle! STRIKE! 🎳"],
+          bowlSpare: ["Spare! Mein Onkel hat das gemacht. 😎", "Spare! Läuft bei mir. 🎳"],
+          bowlLeft: ["Nur {n}? Nochmal! 🎳", "{n} umgehauen – da geht noch was!"],
+          bowlMiss: ["Na ja … Kegel gewinnen diese Runde. 😅"],
         },
         en: {
           iddqd: ["Watch out, we got a badass over here! 😎"],
@@ -570,11 +594,18 @@ const CARD_TEAM = {
             "Does anyone need help? Happy to! 🤝",
             "A disinformation detector with a hint of cinnamon. 🤖",
             "Aachen has the best Streuselbrötchen.",
+            "Another new model? I haven't even tested the last one. 🚀",
+            "Brrr – the cold! 🥶",
+            "My uncle did that.",
+            "Freshly baked: chocolate chip cookies! 🍪",
           ],
           tap: [
             "Cookies? 🍪 I always carry some.",
             "Can I help you with anything?",
             "Checking facts, baking cakes – as long as we're together.",
+            "I study how misinformation on social media can be detected. 🔍",
+            "I skipped second grade – still plenty of time for baking. 🍪",
+            "If not research, I'd run a youth centre.",
           ],
           agreeRwth: ["Exactly, RWTH! 🙌", "True, it was the same at RWTH.", "Aachen forever! ❤️"],
           agreeStreusel: ["Streuselbrötchen! 😍", "I'll bring some tomorrow!"],
@@ -598,8 +629,14 @@ const CARD_TEAM = {
             "I'm not mad, I'm just disappointed. 😔",
           ],
           benchCheer: ["Protein cookies afterwards! 🍪", "Taste-tester and weightlifter – impressive! 💪"],
-          wish: ["More time for baking! 🍪"],
+          wish: ["More time for baking! 🍪", "Peace on earth and freedom for all who are oppressed. 🕊️"],
           batsHandout: ["I'm in! Here, baseball bats for everyone! 🏏"],
+          bowlCall: ["Who's up for bowling? You're the pins – I'm the ball! 🎳"],
+          bowlRoll: ["Ball's rolling! 🎳", "Watch out, here I come! 🎳"],
+          bowlStrike: ["STRIKE! 🎳🎉", "All of them! STRIKE! 🎳"],
+          bowlSpare: ["Spare! My uncle did that. 😎", "Spare! Still got it. 🎳"],
+          bowlLeft: ["Only {n}? Again! 🎳", "{n} down – there's more where that came from!"],
+          bowlMiss: ["Well … the pins win this round. 😅"],
         },
       },
     },
@@ -1138,6 +1175,21 @@ const CARD_TEAM = {
       ],
     },
     {
+      names: ["André", "Maged"],
+      de: [
+        "André: Maged, wer hat dir eigentlich das Backen beigebracht?",
+        "Maged[🍪]: Mein Onkel hat das gemacht.",
+        "André: Und die Faktenchecks? 🧐",
+        "Maged: … auch mein Onkel. 😎",
+      ],
+      en: [
+        "André: Maged, who taught you to bake, actually?",
+        "Maged[🍪]: My uncle did that.",
+        "André: And the fact-checking? 🧐",
+        "Maged: … also my uncle. 😎",
+      ],
+    },
+    {
       names: ["André", "Marthe"],
       de: [
         "Marthe[🔭]: André, wo ist mein Kaffee? Ich hab schon visuell gesucht.",
@@ -1556,6 +1608,19 @@ const CARD_TEAM = {
       ],
     },
     {
+      names: ["Maged", "Toni"],
+      de: [
+        "Toni[💻]: Maged, warum trägst du drei Schals?",
+        "Maged[🍪]: Die Kälte! 🥶 Und jede Woche ein neues Modell – da braucht man Wärme.",
+        "Toni: Dann back uns was, das wärmt! 🍪",
+      ],
+      en: [
+        "Toni[💻]: Maged, why are you wearing three scarves?",
+        "Maged[🍪]: The cold! 🥶 And a new model every week – you need warmth for that.",
+        "Toni: Then bake us something warming! 🍪",
+      ],
+    },
+    {
       names: ["Marthe", "Marvin"],
       de: [
         "Marvin[📰]: Marthe, warum klicken Leute auf Fake News?",
@@ -1912,6 +1977,15 @@ const CARD_TEAM = {
       rideThanks: ["Danke für den Flug! 🚁"],
       sarex: ["Oh, eine SAREX – der Hubschrauber holt uns ab! 🚁"],
       sarexYes: ["Let's go! 🚁"],
+      // Bowling with an elf as the ball (scenes.js, Maged's wish)
+      bowlPins: ["Wir sind die Kegel! 🎳", "Aufstellen!", "Ich stell mich hinten hin. 😬"],
+      bowlStand: ["Ha, verfehlt! 😜", "Ich steh noch!"],
+      bowlCall: ["Wer kommt mit bowlen? Ich bin die Kugel! 🎳"],
+      bowlRoll: ["Kugel rollt! 🎳"],
+      bowlStrike: ["STRIKE! 🎳🎉"],
+      bowlSpare: ["Spare! 🎳"],
+      bowlLeft: ["Nur {n}? Nochmal! 🎳"],
+      bowlMiss: ["Die Kegel gewinnen! 😅"],
       // Ladybug and extreme Quidditch (scenes.js, Philipp's wish)
       ladybugCall: ["{name}, Marienkäfer-Modus? 🐞"],
       ladybugYes: ["Flügel raus! 🐞"],
@@ -2002,6 +2076,15 @@ const CARD_TEAM = {
       rideThanks: ["Thanks for the flight! 🚁"],
       sarex: ["Oh, a SAREX – the helicopter is here to pick us up! 🚁"],
       sarexYes: ["Let's go! 🚁"],
+      // Bowling with an elf as the ball (scenes.js, Maged's wish)
+      bowlPins: ["We're the pins! 🎳", "Line up!", "I'll stand at the back. 😬"],
+      bowlStand: ["Ha, missed! 😜", "Still standing!"],
+      bowlCall: ["Who's up for bowling? I'm the ball! 🎳"],
+      bowlRoll: ["Ball's rolling! 🎳"],
+      bowlStrike: ["STRIKE! 🎳🎉"],
+      bowlSpare: ["Spare! 🎳"],
+      bowlLeft: ["Only {n}? Again! 🎳"],
+      bowlMiss: ["The pins win! 😅"],
       // Ladybug and extreme Quidditch (scenes.js, Philipp's wish)
       ladybugCall: ["{name}, ladybug mode? 🐞"],
       ladybugYes: ["Wings out! 🐞"],
