@@ -1717,3 +1717,26 @@ const CARD_TEAM = {
     },
   },
 };
+
+/**
+ * Adds the entries of team-extra.js (written by tools/team-answers.html) to CARD_TEAM.
+ * Each entry is one answer for one person: { name, to: "facts.<field>", de, en }; an
+ * empty language is still waiting for its translation and is left out in that language.
+ * @param {Object} team - CARD_TEAM
+ * @param {Array<Object>} extras - CARD_TEAM_EXTRA
+ */
+const applyTeamExtras = (team, extras) => {
+  for (const e of extras) {
+    const member = team.members.find((m) => m.name === e.name);
+    const [kind, field] = (e.to || "").split(".");
+    if (!member || kind !== "facts" || !field) continue;
+    for (const lang of ["de", "en"]) {
+      const value = typeof e[lang] === "string" ? e[lang].trim() : "";
+      if (!value) continue;
+      const facts = (member.facts ||= {});
+      const byLang = (facts[lang] ||= {});
+      if (!Array.isArray(byLang[field])) byLang[field] = byLang[field] ? [byLang[field]] : [];
+      byLang[field].push(value);
+    }
+  }
+};

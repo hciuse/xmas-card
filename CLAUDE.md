@@ -53,6 +53,7 @@ xmas-card/
 ├── styles.css                     # All styling + elf animations
 ├── config.js                      # Card texts (de/en), UI strings, tap phrases – edit this
 ├── team.js                        # Team members: photo, tags, prop, facts, personal lines (de/en), pair dialogues
+├── team-extra.js                  # Additional facts from tools/team-answers.html (de/en per entry), merged by applyTeamExtras()
 ├── dialogues.js                   # Dialogue templates + grammar, filled with members' facts; chat replies
 ├── dialogues-extra.js             # Additions to dialogues.js from tools/dialogue-editor.html (de/en per entry), merged by applyDialogueExtras()
 ├── talk.js                        # Chat with the elves: rule-based replies + optional on-device LLM
@@ -66,10 +67,11 @@ xmas-card/
 ├── scripts/crop-faces.py          # Writes faces/web/*.jpg (+ web/<name>/<mood>.jpg) from faces/face-crops.js; picks up mood folders
 ├── tools/face-cropper.html        # Drag a circle (and a mouth line) on each original photo, one per mood; saves face-crops.js
 ├── tools/dialogue-editor.html     # Shows all chat/dialogue lines (de|en); "+" adds lines, AI topics, chat rules, dialogues, word lists → saves dialogues-extra.js
-├── tools/team-answers.html         # Reads team.js: who answered which questionnaire field (de/en), answers by person or question; pasted answers → facts block
+├── tools/team-answers.html         # Reads team.js: who answered which questionnaire field (de/en), answers by person or question; "+" adds answers, pasted questionnaires are taken over → saves team-extra.js
+├── tools/extras-file.js           # Shared saving for the two editing tools (file picker remembered in IndexedDB, download fallback, drafts)
 ├── tools/model-bakeoff.html       # Compares WebLLM models on fixed elf situations with the card's real prompts; ratings in localStorage, JSON export
 ├── tools/training-review.html     # Review generated training dialogues: reject dialogues or single elf lines → rejected.txt
-├── training/                      # Fine-tuning data: generate.mjs (Claude via `claude -p` writes dialogues), render.mjs (→ mlx-lm chat examples with talk.js prompts); see training/README.md
+├── training/                      # Fine-tuning data: generate.mjs (Claude via `claude -p` writes dialogues), render.mjs (→ mlx-lm chat examples with talk.js prompts), LoRA configs, compare.mjs (base vs. fine-tuned), convert.sh (→ WebLLM q4f16_1, reuses the prebuilt wasm; the bake-off lists the local "Elf-Qwen2.5 1.5B"); see training/README.md
 ├── .claude/skills/deploy-card/    # Skill: how to deploy safely
 └── assets/
     ├── images/background.jpg      # Card background (og-image.jpg for link previews)
@@ -599,15 +601,15 @@ Before committing, verify:
 ## Changelog
 
 ### Editing tools - 2026-11-30
-- `tools/team-answers.html`: everyone's questionnaire answers from team.js by person or by question, gap overview, pasted answers → `facts` block
+- `tools/team-answers.html`: everyone's questionnaire answers from team.js by person or by question, gap overview, pasted answers → `facts` block; "+" per person and question adds answers in one language (translation later), a pasted questionnaire of a team member is taken over in one click; saved to `team-extra.js`, merged at load (`applyTeamExtras()` in team.js)
 - `tools/dialogue-editor.html`: all chat replies, AI topics, suggestions, pair dialogues and word lists side by side in German and English; "+" adds new ones in one language, the translation can follow; saved to `dialogues-extra.js`, which the card merges at load (`applyDialogueExtras()` in dialogues.js; a line without its translation is left out in that language)
 
-### Mushroom quiz - 2026-11-30
-- Flood drill: the elf who misses the warning wears drawn headphones (`elf.setHeadphones()`, `.elf__phones`) instead of holding 🎧, and after the rescue takes them off and owns up (shared line `headphones`); rescued elves (task `rescued`) are `protected`, so a gift race no longer cuts their thanks short
 ### Oyster mushroom - 2026-12-01
 - A while after the quiz chalkboard appears, an oyster mushroom grows out of its frame; André walks over: "Oh, ein Austernseitling. Eigentlich der beste Winterpilz!" (new drawing `assets/images/mushrooms/austernseitling.svg`)
 - Chalkboard: rank and name on the left, points right-aligned; André wipes and rewrites only what changed (just the points if only they changed, a whole line if rank or name changed)
 
+### Mushroom quiz - 2026-11-30
+- Flood drill: the elf who misses the warning wears drawn headphones (`elf.setHeadphones()`, `.elf__phones`) instead of holding 🎧, and after the rescue takes them off and owns up (shared line `headphones`); rescued elves (task `rescued`) are `protected`, so a gift race no longer cuts their thanks short
 - Leonard's game lines: Balatro and Factorio stay, new ones from Mario Kart, Zelda: Breath of the Wild, Subnautica, Dave the Diver, The Planet Crafter, Portal, Hades and Stardew Valley
 - Envelope page: small viewing tip under "Zum Öffnen tippen" (`ui.envelopeNote`, de/en), fades out when the card opens
 - AI in Firefox: not offered there any more (its WebGPU allows 9 storage buffers per shader stage, WebLLM needs 10); a failed AI start now names its reason in the console

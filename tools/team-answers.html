@@ -16,6 +16,7 @@
         --muted: #5b6d77;
         --bg: #eef3f5;
         --gap: #fbe9e4;
+        --new: #fff4e5;
       }
 
       * {
@@ -351,6 +352,149 @@
         color: var(--red);
       }
 
+      /* Save bar */
+      .bar {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 16px;
+        max-width: 1100px;
+        margin: 0 auto 16px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line);
+        background: var(--bg);
+      }
+
+      .bar .spacer {
+        flex: 1;
+      }
+
+      .status {
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+
+      .status strong {
+        color: var(--orange);
+      }
+
+      .btn--quiet {
+        border: 1px solid var(--line);
+        color: var(--navy);
+        background: var(--paper);
+      }
+
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+
+      .banner {
+        display: none;
+        max-width: 1100px;
+        margin: 0 auto 12px;
+        padding: 10px 14px;
+        border-radius: 10px;
+        font-size: 0.9rem;
+        background: var(--new);
+      }
+
+      .banner.is-shown {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      /* Added answers and "+" */
+      .added {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1.8rem;
+        gap: 4px 16px;
+        align-items: start;
+        margin-top: 3px;
+        padding: 2px 6px;
+        border-radius: 6px;
+        background: var(--new);
+      }
+
+      .added--single {
+        grid-template-columns: 1fr 1.8rem;
+      }
+
+      .added input {
+        width: 100%;
+        padding: 2px 6px;
+        border: 1px dashed var(--red);
+        border-radius: 6px;
+        font: inherit;
+        background: #fff;
+      }
+
+      .del {
+        width: 1.8rem;
+        height: 1.8rem;
+        border: 0;
+        border-radius: 50%;
+        font: inherit;
+        font-size: 1rem;
+        color: var(--muted);
+        background: none;
+        cursor: pointer;
+      }
+
+      .del:hover {
+        color: #fff;
+        background: var(--red);
+      }
+
+      .plus {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.5rem;
+        height: 1.5rem;
+        margin-top: 4px;
+        border: 0;
+        border-radius: 50%;
+        font: inherit;
+        font-size: 1rem;
+        font-weight: 700;
+        line-height: 1;
+        color: #fff;
+        background: var(--orange);
+        cursor: pointer;
+        opacity: 0.55;
+      }
+
+      .row:hover .plus,
+      .plus:focus-visible {
+        opacity: 1;
+      }
+
+      .adder {
+        display: flex;
+        gap: 8px;
+        margin-top: 6px;
+      }
+
+      .adder input {
+        flex: 1;
+        padding: 5px 8px;
+        border: 2px solid var(--orange);
+        border-radius: 8px;
+        font: inherit;
+        background: #fff;
+      }
+
+      .new-mark {
+        margin-left: 2px;
+        font-size: 0.7rem;
+        color: var(--orange);
+      }
+
       @media (max-width: 760px) {
         .row,
         .gen,
@@ -364,11 +508,29 @@
     <header>
       <h1>Antworten des Teams</h1>
       <p>
-        Liest <code>CARD_TEAM</code> aus <code>team.js</code> – nach dem Bearbeiten einfach neu laden.
-        Die zehn Fragebogen-Felder sind die <code>facts</code> pro Person; die Wunsch-Szene (Frage 11)
-        steckt in <code>lines</code>, <code>trick</code> und <code>scenes.js</code> und wird hier nicht gezeigt.
+        Liest <code>CARD_TEAM</code> aus <code>team.js</code>. Die zehn Fragebogen-Felder sind die
+        <code>facts</code> pro Person; die Wunsch-Szene (Frage 11) steckt in <code>lines</code>, <code>trick</code>
+        und <code>scenes.js</code> und wird hier nicht gezeigt. Mit <strong>+</strong> fügst du Antworten hinzu – in
+        einer Sprache, die Übersetzung kommt später. Neues landet in <code>team-extra.js</code> (speichern, dann die
+        Karte neu laden).
       </p>
     </header>
+
+    <div class="bar">
+      <div class="seg" role="group" aria-label="Ich schreibe auf">
+        <button type="button" data-write="de" title="Neue Antworten auf Deutsch">✍️ DE</button>
+        <button type="button" data-write="en" title="Neue Antworten auf Englisch">✍️ EN</button>
+      </div>
+      <span class="spacer"></span>
+      <span class="status" id="status"></span>
+      <button type="button" class="btn btn--quiet" id="copy">Kopieren</button>
+      <button type="button" class="btn" id="save">Speichern</button>
+    </div>
+
+    <div class="banner" id="banner">
+      <span>Ungespeicherte Änderungen aus der letzten Sitzung sind wieder da.</span>
+      <button type="button" class="btn btn--quiet" id="banner-discard">Verwerfen</button>
+    </div>
 
     <main>
       <section class="panel">
@@ -401,7 +563,8 @@
         <h2>Neue Antworten → <code>facts</code></h2>
         <p class="hint">
           Antworten einfügen (nummeriert 1.–11., wie in <code>assets/responses/</code>) oder eine
-          <code>.md</code>-Datei aufs Feld ziehen. Daraus wird ein Block zum Einfügen in <code>team.js</code>.
+          <code>.md</code>-Datei aufs Feld ziehen. Bei jemandem aus dem Team übernimmt „Als Antworten übernehmen“
+          alles, was noch nicht da ist; sonst entsteht ein Block zum Einfügen in <code>team.js</code>.
           Frage 2 und 3 werden an Kommas getrennt. Die andere Sprache bleibt leer und muss übersetzt werden.
         </p>
         <div class="gen" style="margin-top: 12px">
@@ -426,7 +589,10 @@
           <div>
             <div class="out-head">
               <label for="gen-output" id="gen-out-label">Ergebnis</label>
-              <button type="button" class="btn" id="gen-copy">Kopieren</button>
+              <span>
+                <button type="button" class="btn" id="gen-adopt" hidden>Als Antworten übernehmen</button>
+                <button type="button" class="btn btn--quiet" id="gen-copy">Kopieren</button>
+              </span>
             </div>
             <pre id="gen-output" aria-labelledby="gen-out-label"></pre>
             <p class="warn" id="gen-warn"></p>
@@ -435,7 +601,13 @@
       </section>
     </main>
 
+    <script>
+      // Keep CARD_TEAM as written in team.js; the additions are shown separately.
+      window.TEAM_KEEP_BASE = true;
+    </script>
     <script src="../team.js"></script>
+    <script src="../team-extra.js"></script>
+    <script src="extras-file.js"></script>
     <script>
       /** The questionnaire, in the order of assets/responses/template.md. */
       const QUESTIONS = [
@@ -454,8 +626,20 @@
       const LANGS = ["de", "en"];
       const LANG_NAMES = { de: "Deutsch", en: "Englisch" };
 
+      const OTHER = { de: "en", en: "de" };
+      const DRAFT_KEY = "team-answers-draft";
       const members = (typeof CARD_TEAM !== "undefined" && CARD_TEAM.members) || [];
-      const state = { view: "person", lang: "both", filter: "all" };
+      const fromFile = typeof CARD_TEAM_EXTRA !== "undefined" ? CARD_TEAM_EXTRA : [];
+      const state = {
+        view: "person",
+        lang: "both",
+        filter: "all",
+        write: "de",
+        adding: null, // "<name>:<field>" of the open "+" field
+        extras: [],
+        savedText: "",
+        nextId: 1,
+      };
 
       /**
        * Creates an element with attributes and children (strings become text nodes).
@@ -480,6 +664,70 @@
         const value = member.facts?.[lang]?.[key];
         if (value === undefined || value === null) return [];
         return Array.isArray(value) ? value : [value];
+      };
+
+      const filled = (v) => typeof v === "string" && v.trim() !== "";
+      const extrasOf = (name, key) => state.extras.filter((e) => e.name === name && e.to === `facts.${key}`);
+      /** Number of answers (built-in + added) for one field in one language. */
+      const countOf = (member, lang, key) => factsOf(member, lang, key).length + extrasOf(member.name, key).filter((e) => filled(e[lang])).length;
+      const isOpen = (e) => filled(e.de) !== filled(e.en);
+
+      const clean = (e) => ({ name: e.name, to: e.to, de: e.de || "", en: e.en || "" });
+
+      const fileText = () => {
+        const rows = state.extras.map((e) => `  ${JSON.stringify(clean(e))},`).join("\n");
+        return (
+          "/**\n" +
+          " * Additions to the facts in team.js, written by tools/team-answers.html – edit them there.\n" +
+          " * An entry with an empty language is waiting for its translation and is left out in\n" +
+          " * that language. The format is described above applyTeamExtras() in team.js.\n" +
+          " */\n" +
+          "const CARD_TEAM_EXTRA = [\n" +
+          (rows ? `${rows}\n` : "") +
+          "];\n\n" +
+          'if (typeof applyTeamExtras === "function" && !window.TEAM_KEEP_BASE) applyTeamExtras(CARD_TEAM, CARD_TEAM_EXTRA);\n'
+        );
+      };
+
+      const withIds = (list) => list.map((e) => ({ ...clean(e), id: state.nextId++ }));
+      const saveDraft = () => ExtrasFile.writeDraft(DRAFT_KEY, fileText() === state.savedText ? null : state.extras.map(clean));
+
+      const setStatus = (text) => {
+        const unsaved = fileText() !== state.savedText;
+        const open = state.extras.filter(isOpen).length;
+        document.getElementById("status").replaceChildren(
+          `${state.extras.length} neu`,
+          open ? " · " : "",
+          open ? el("strong", {}, `${open} ohne Übersetzung`) : "",
+          unsaved ? " · ungespeichert" : "",
+          text ? ` · ${text}` : ""
+        );
+        document.getElementById("save").disabled = !unsaved;
+      };
+
+      const changed = () => {
+        saveDraft();
+        renderMatrix();
+        renderList();
+        setStatus();
+      };
+
+      /** Has this person this answer already (built-in or added)? */
+      const known = (member, lang, key, value) => {
+        const norm = (x) => String(x).trim().toLowerCase().replace(/[\s.!?…]+$/u, "");
+        return [...factsOf(member, lang, key), ...extrasOf(member.name, key).map((e) => e[lang] || "")].some((x) => norm(x) === norm(value));
+      };
+
+      /** Adds answers for one person and field; list fields are split at commas. Returns how many were new. */
+      const addAnswers = (member, key, value, lang) => {
+        const q = QUESTIONS.find((x) => x.key === key);
+        let added = 0;
+        for (const v of toEntries(q, value)) {
+          if (known(member, lang, key, v)) continue;
+          state.extras.push({ name: member.name, to: `facts.${key}`, [lang]: v, [OTHER[lang]]: "", id: state.nextId++ });
+          added += 1;
+        }
+        return added;
       };
 
       const faceFor = (member, big = false) => {
@@ -518,8 +766,9 @@
           );
           let full = 0;
           for (const q of QUESTIONS) {
-            const de = factsOf(m, "de", q.key).length;
-            const en = factsOf(m, "en", q.key).length;
+            const de = countOf(m, "de", q.key);
+            const en = countOf(m, "en", q.key);
+            const fresh = extrasOf(m.name, q.key).length;
             let cell;
             if (de && en) {
               full += 1;
@@ -529,6 +778,7 @@
             } else {
               cell = el("td", { class: "cell--none", title: "fehlt" }, "–");
             }
+            if (fresh) cell.append(el("span", { class: "new-mark", title: `${fresh} neu` }, "＋"));
             row.append(cell);
           }
           row.append(el("td", {}, `${full}/${QUESTIONS.length}`));
@@ -540,13 +790,98 @@
 
       /* ---------- Answer lists ---------- */
 
+      /** One added answer: both languages, the missing one is a field for its translation. */
+      const addedRow = (entry, langs) => {
+        const cell = (lang) => {
+          if (filled(entry[lang])) {
+            return el("div", { lang }, state.lang === "both" ? el("span", { class: "lang-tag" }, lang.toUpperCase()) : null, entry[lang]);
+          }
+          const commit = (input) => {
+            if (!filled(input.value)) return;
+            entry[lang] = input.value.trim();
+            changed();
+          };
+          return el(
+            "div",
+            { lang },
+            el("input", {
+              lang,
+              placeholder: `${lang.toUpperCase()}-Übersetzung …`,
+              onkeydown: (e) => e.key === "Enter" && commit(e.target),
+              onchange: (e) => commit(e.target),
+            })
+          );
+        };
+        return el(
+          "div",
+          { class: langs.length > 1 ? "added" : "added added--single" },
+          ...langs.map(cell),
+          el(
+            "button",
+            {
+              type: "button",
+              class: "del",
+              title: "Löschen",
+              "aria-label": "Löschen",
+              onclick: () => {
+                state.extras = state.extras.filter((e) => e.id !== entry.id);
+                changed();
+              },
+            },
+            "×"
+          )
+        );
+      };
+
+      /** The "+" button, or the open field that adds answers one after another. */
+      const adder = (member, key) => {
+        const id = `${member.name}:${key}`;
+        if (state.adding !== id) {
+          return el(
+            "button",
+            {
+              type: "button",
+              class: "plus",
+              title: "Antwort hinzufügen",
+              "aria-label": `Antwort für ${member.name} hinzufügen`,
+              onclick: () => {
+                state.adding = id;
+                renderList();
+              },
+            },
+            "+"
+          );
+        }
+        const lang = state.write;
+        const q = QUESTIONS.find((x) => x.key === key);
+        const field = el("input", { lang, placeholder: `${q.label} (${lang.toUpperCase()}) – Enter fügt hinzu, Esc schließt` });
+        const submit = () => {
+          if (!filled(field.value)) return;
+          addAnswers(member, key, field.value, lang);
+          changed();
+          requestAnimationFrame(() => document.querySelector(".adder input")?.focus());
+        };
+        field.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") {
+            state.adding = null;
+            renderList();
+          } else if (e.key === "Enter") {
+            e.preventDefault();
+            submit();
+          }
+        });
+        requestAnimationFrame(() => field.focus());
+        return el("div", { class: "adder" }, field, el("button", { type: "button", class: "btn", onclick: submit }, "Hinzufügen"));
+      };
+
       const langBlock = (member, key) => {
         const langs = state.lang === "both" ? LANGS : [state.lang];
+        const added = extrasOf(member.name, key);
         const wrap = el("div", { class: state.lang === "both" ? "langs langs--both" : "langs" });
         for (const lang of langs) {
           const items = factsOf(member, lang, key);
           const list = el("ul", { lang });
-          if (!items.length) {
+          if (!items.length && !added.some((e) => filled(e[lang]))) {
             list.append(el("li", { class: "missing" }, state.lang === "both" ? `${lang.toUpperCase()} fehlt` : "fehlt"));
           }
           for (const item of items) {
@@ -554,10 +889,10 @@
           }
           wrap.append(list);
         }
-        return wrap;
+        return el("div", {}, wrap, ...added.map((e) => addedRow(e, langs)), adder(member, key));
       };
 
-      const hasAny = (member, key) => LANGS.some((lang) => factsOf(member, lang, key).length);
+      const hasAny = (member, key) => LANGS.some((lang) => countOf(member, lang, key));
 
       const renderByPerson = (list) => {
         const shown = state.filter === "all" ? members : members.filter((m) => m.name === state.filter);
@@ -704,7 +1039,8 @@
         // Gap fillers ("Ich würde …", "Ich hab dir … mitgebracht") must not end in a full stop,
         // and a written-out "Ich würde …" would be said twice.
         const filler = question.key === "dreamJob" ? text.replace(/^(ich würde|i would|i'd|i’d)\s+/i, "") : text;
-        return [filler.replace(/\.$/, "")];
+        // "Was nervt" is an exclamation and keeps its "!"; the others drop end punctuation.
+        return [question.key === "problem" ? filler : filler.replace(/\s*[.!]+$/, "")];
       };
 
       const js = (s) => JSON.stringify(s);
@@ -729,6 +1065,7 @@
         const label = document.getElementById("gen-out-label");
 
         if (!answers.size) {
+          document.getElementById("gen-adopt").hidden = true;
           output.textContent = "";
           label.textContent = "Ergebnis";
           warn.textContent = "";
@@ -747,6 +1084,17 @@
         const scene = answers.get(SCENE_NO);
         const sceneNote = scene ? `// Wunsch-Szene: ${stripQuotes(scene)}` : null;
         let text;
+        const adopt = document.getElementById("gen-adopt");
+        adopt.hidden = !existing;
+        adopt.onclick = () => {
+          let n = 0;
+          QUESTIONS.forEach((q, i) => {
+            const answer = answers.get(i + 1);
+            if (answer) n += addAnswers(existing, q.key, answer, lang);
+          });
+          changed();
+          setStatus(n ? `${n} Antworten für ${existing.name} übernommen` : `nichts Neues für ${existing.name}`);
+        };
         if (existing) {
           label.textContent = `Ergebnis – ersetzt ${existing.name}s facts`;
           text = [factsBlock(facts, lang, 6), sceneNote ? `      ${sceneNote}` : null].filter(Boolean).join("\n");
@@ -813,11 +1161,55 @@
       });
       document.getElementById("names").replaceChildren(...members.map((m) => el("option", { value: m.name })));
 
+      const renderWrite = () => {
+        for (const b of document.querySelectorAll("[data-write]")) b.setAttribute("aria-pressed", String(b.dataset.write === state.write));
+      };
+      for (const b of document.querySelectorAll("[data-write]")) {
+        b.addEventListener("click", () => {
+          state.write = b.dataset.write;
+          renderWrite();
+          renderList();
+        });
+      }
+      document.getElementById("save").addEventListener("click", async () => {
+        const text = fileText();
+        const message = await ExtrasFile.save({ text, fileName: "team-extra.js", handleKey: "team-extra" });
+        if (message === null) return;
+        if (message.startsWith("gespeichert")) {
+          state.savedText = text;
+          saveDraft();
+        }
+        setStatus(message);
+      });
+      document.getElementById("copy").addEventListener("click", async () => setStatus(await ExtrasFile.copy(fileText())));
+      window.addEventListener("beforeunload", (e) => {
+        if (fileText() !== state.savedText) e.preventDefault();
+      });
+
       if (!members.length) {
         document.getElementById("matrix").replaceChildren(el("caption", { class: "missing" }, "team.js konnte nicht geladen werden."));
       } else {
+        state.extras = withIds(fromFile);
+        state.savedText = fileText();
+        const draft = ExtrasFile.readDraft(DRAFT_KEY);
+        if (draft) {
+          const fileEntries = state.extras;
+          state.extras = withIds(draft);
+          if (fileText() === state.savedText) {
+            ExtrasFile.writeDraft(DRAFT_KEY, null);
+          } else {
+            document.getElementById("banner").classList.add("is-shown");
+            document.getElementById("banner-discard").addEventListener("click", () => {
+              state.extras = fileEntries;
+              document.getElementById("banner").classList.remove("is-shown");
+              changed();
+            });
+          }
+        }
+        renderWrite();
         renderMatrix();
         renderList();
+        setStatus();
       }
     </script>
   </body>

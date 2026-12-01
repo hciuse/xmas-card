@@ -524,6 +524,7 @@
     </script>
     <script src="../dialogues.js"></script>
     <script src="../dialogues-extra.js"></script>
+    <script src="extras-file.js"></script>
     <script>
       const LANGS = ["de", "en"];
       const OTHER = { de: "en", en: "de" };
@@ -643,14 +644,7 @@
 
       const withIds = (list) => list.map((e) => ({ ...clean(e), id: state.nextId++ }));
 
-      const saveDraft = () => {
-        try {
-          if (fileText() === state.savedText) localStorage.removeItem(DRAFT_KEY);
-          else localStorage.setItem(DRAFT_KEY, JSON.stringify(state.extras.map(clean)));
-        } catch {
-          /* private window: the draft just isn't kept */
-        }
-      };
+      const saveDraft = () => ExtrasFile.writeDraft(DRAFT_KEY, fileText() === state.savedText ? null : state.extras.map(clean));
 
       const changed = () => {
         saveDraft();
@@ -681,67 +675,15 @@
         document.getElementById("save").disabled = !unsaved;
       };
 
-      // The chosen file is remembered (IndexedDB), so "Speichern" writes straight to it next time.
-      const handleStore = {
-        db: () =>
-          new Promise((resolve, reject) => {
-            const req = indexedDB.open("dialogue-editor", 1);
-            req.onupgradeneeded = () => req.result.createObjectStore("handles");
-            req.onsuccess = () => resolve(req.result);
-            req.onerror = () => reject(req.error);
-          }),
-        async get() {
-          try {
-            const db = await this.db();
-            return await new Promise((resolve) => {
-              const req = db.transaction("handles").objectStore("handles").get("extra");
-              req.onsuccess = () => resolve(req.result || null);
-              req.onerror = () => resolve(null);
-            });
-          } catch {
-            return null;
-          }
-        },
-        async set(handle) {
-          try {
-            const db = await this.db();
-            db.transaction("handles", "readwrite").objectStore("handles").put(handle, "extra");
-          } catch {
-            /* not kept – the picker just asks again */
-          }
-        },
-      };
-
       const save = async () => {
         const text = fileText();
-        try {
-          if (window.showSaveFilePicker) {
-            let handle = await handleStore.get();
-            if (handle && (await handle.requestPermission({ mode: "readwrite" })) !== "granted") handle = null;
-            if (!handle) {
-              handle = await window.showSaveFilePicker({
-                suggestedName: "dialogues-extra.js",
-                types: [{ description: "JavaScript", accept: { "text/javascript": [".js"] } }],
-              });
-              await handleStore.set(handle);
-            }
-            const writable = await handle.createWritable();
-            await writable.write(text);
-            await writable.close();
-            state.savedText = text;
-            saveDraft();
-            setStatus(`gespeichert in ${handle.name} – Karte neu laden`);
-            return;
-          }
-        } catch (err) {
-          if (err && err.name === "AbortError") return;
+        const message = await ExtrasFile.save({ text, fileName: "dialogues-extra.js", handleKey: "extra" });
+        if (message === null) return;
+        if (message.startsWith("gespeichert")) {
+          state.savedText = text;
+          saveDraft();
         }
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(new Blob([text], { type: "text/javascript" }));
-        a.download = "dialogues-extra.js";
-        a.click();
-        URL.revokeObjectURL(a.href);
-        setStatus("heruntergeladen – dialogues-extra.js in den Projektordner legen");
+        setStatus(message);
       };
 
       /* ---------- Rendering: lines ---------- */
@@ -1139,21 +1081,12 @@
       } else {
         state.extras = withIds(fromFile);
         state.savedText = fileText();
-        let draft = null;
-        try {
-          draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
-        } catch {
-          draft = null;
-        }
-        if (Array.isArray(draft)) {
+        const draft = ExtrasFile.readDraft(DRAFT_KEY);
+        if (draft) {
           const fileEntries = state.extras;
           state.extras = withIds(draft);
           if (fileText() === state.savedText) {
-            try {
-              localStorage.removeItem(DRAFT_KEY);
-            } catch {
-              /* ignore */
-            }
+            ExtrasFile.writeDraft(DRAFT_KEY, null);
           } else {
             document.getElementById("banner-text").textContent = "Ungespeicherte Änderungen aus der letzten Sitzung sind wieder da.";
             document.getElementById("banner").classList.add("is-shown");
@@ -1187,14 +1120,7 @@
           render();
         });
         document.getElementById("save").addEventListener("click", save);
-        document.getElementById("copy").addEventListener("click", async () => {
-          try {
-            await navigator.clipboard.writeText(fileText());
-            setStatus("in der Zwischenablage");
-          } catch {
-            window.prompt("Kopieren:", fileText());
-          }
-        });
+        document.getElementById("copy").addEventListener("click", async () => setStatus(await ExtrasFile.copy(fileText())));
         window.addEventListener("beforeunload", (e) => {
           if (fileText() !== state.savedText) e.preventDefault();
         });
