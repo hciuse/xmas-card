@@ -57,10 +57,9 @@ const CARD_CONFIG = {
         aiSizesLabel: "KI-Modell",
         aiSizes: {
           builtin: { label: "Im Browser", note: "Nutzt das KI-Modell, das in deinem Browser eingebaut ist." },
-          small: { label: "Klein · 1 GB", note: "Lädt ein kleines Sprachmodell (ca. 1 GB). Schnell, aber manchmal etwas wirr." },
+          small: { label: "Klein · 1 GB", note: "Lädt ein kleines Sprachmodell, das wir für die Elfen trainiert haben (ca. 1 GB). Schnell, aber manchmal etwas wirr." },
           medium: { label: "Mittel · 2 GB", note: "Lädt ein mittleres Sprachmodell (ca. 2 GB). Klüger, braucht etwa 2,5 GB Grafikspeicher." },
           large: { label: "Groß · 4,5 GB", note: "Lädt ein großes Sprachmodell (ca. 4,5 GB). Am klügsten, aber langsamer – nur für starke Rechner mit 5+ GB Grafikspeicher." },
-          elf: { label: "Elf · 0,8 GB (Test)", note: "Lädt unser eigenes, für die Elfen trainiertes Modell (ca. 0,8 GB, Qwen2.5 1.5B). Nur im Admin-Modus." },
           off: { label: "Aus", note: "Schaltet die KI-Elfen aus und gibt den Speicher frei. Die Elfen antworten dann ohne KI." },
         },
         aiSwitch: "✨ KI: {model} · wechseln",
@@ -109,10 +108,9 @@ const CARD_CONFIG = {
         aiSizesLabel: "AI model",
         aiSizes: {
           builtin: { label: "In the browser", note: "Uses the AI model built into your browser." },
-          small: { label: "Small · 1 GB", note: "Downloads a small language model (about 1 GB). Fast, but sometimes a bit muddled." },
+          small: { label: "Small · 1 GB", note: "Downloads a small language model we trained for the elves (about 1 GB). Fast, but sometimes a bit muddled." },
           medium: { label: "Medium · 2 GB", note: "Downloads a medium language model (about 2 GB). Smarter, needs about 2.5 GB of graphics memory." },
           large: { label: "Large · 4.5 GB", note: "Downloads a large language model (about 4.5 GB). Smartest but slower – only for strong computers with 5+ GB of graphics memory." },
-          elf: { label: "Elf · 0.8 GB (test)", note: "Downloads our own model, trained for the elves (about 0.8 GB, Qwen2.5 1.5B). Admin mode only." },
           off: { label: "Off", note: "Switches the AI elves off and frees the memory. The elves answer without AI then." },
         },
         aiSwitch: "✨ AI: {model} · switch",
