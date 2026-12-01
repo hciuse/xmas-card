@@ -2,7 +2,7 @@
  * Loads the card's own data and prompt code (config.js, team.js, dialogues.js, talk.js)
  * into a sandbox, so the training data is built with exactly the texts the card uses.
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import vm from "node:vm";
@@ -18,7 +18,9 @@ export const loadCard = () => {
   // talk.js reads the elf toolkit when it loads; the prompt pieces don't need it
   sandbox.XmasElves = { kit: {} };
   vm.createContext(sandbox);
-  for (const file of ["config.js", "team.js", "dialogues.js", "talk.js"]) {
+  // in the card's order; the -extra files hold additions from the editing tools
+  for (const file of ["config.js", "team.js", "team-extra.js", "dialogues.js", "dialogues-extra.js", "talk.js"]) {
+    if (file.includes("-extra") && !existsSync(path.join(ROOT, file))) continue;
     vm.runInContext(readFileSync(path.join(ROOT, file), "utf8"), sandbox, { filename: file });
   }
   return {

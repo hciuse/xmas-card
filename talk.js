@@ -620,7 +620,7 @@
       const recent = world.recentLines
         .filter((l) => world.time - l.time < 20 && l.text !== ui.thinking)
         .slice(-3)
-        .map((l) => `${l.name}: „${l.text.slice(0, 50)}“`);
+        .map((l) => `${l.name}: „${[...l.text].slice(0, 50).join("")}“`); // whole characters: never half an emoji
       const countdown = document.getElementById("countdown");
       const candidates = [
         c.you(elf.name, doing),
@@ -1115,7 +1115,7 @@
     });
 
     const send = async (raw) => {
-      const text = String(raw).trim().slice(0, 160);
+      const text = [...String(raw).trim()].slice(0, 160).join("");
       if (text && onCommand && onCommand(text)) {
         input.value = "";
         return;

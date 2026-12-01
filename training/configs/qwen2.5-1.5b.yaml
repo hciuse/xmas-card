@@ -1,0 +1,22 @@
+# LoRA for Qwen2.5 1.5B Instruct (Apache 2.0), the size the card already offers.
+# Run from the repository root:  training/.venv/bin/mlx_lm.lora -c training/configs/qwen2.5-1.5b.yaml
+model: Qwen/Qwen2.5-1.5B-Instruct
+train: true
+data: training/data            # train.jsonl, valid.jsonl from render.mjs
+adapter_path: training/adapters/qwen2.5-1.5b
+fine_tune_type: lora
+mask_prompt: true              # learn only the elf's answer, not the prompt or the history
+num_layers: -1                 # all layers
+lora_parameters:
+  rank: 16
+  scale: 20.0
+  dropout: 0.05
+batch_size: 8
+iters: 860                     # ≈ 2 epochs over 3,445 examples
+learning_rate: 1.0e-4
+steps_per_report: 20
+steps_per_eval: 100
+val_batches: -1                # the whole validation set
+save_every: 100
+max_seq_length: 2048
+seed: 0

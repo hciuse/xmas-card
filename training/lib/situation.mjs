@@ -75,7 +75,7 @@ export const renderSituation = (about, ui, name, s, said = []) => {
     s.inWater && s.inWater.length && c.inWater(s.inWater.join(", ")),
     scenes.length && c.happening(scenes.join("; ")),
     s.sleigh && c.sleigh,
-    said.length && c.said(said.map((l) => `${l.name}: „${l.text.slice(0, 50)}“`).join("; ")),
+    said.length && c.said(said.map((l) => `${l.name}: „${[...l.text].slice(0, 50).join("")}“`).join("; ")),
     date && c.date(date),
     s.conga && c.conga,
     s.snowman && c.snowman,

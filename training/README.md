@@ -56,11 +56,37 @@ history messages. Lines the card itself would discard (`tidy()` changes them,
 Because the prompts are rendered from `talk.js`, a change to the prompt format
 (e.g. the context line) only needs a new render, not new dialogues.
 
+## 4. Train (LoRA with mlx-lm, Apple silicon)
+
+```bash
+uv venv training/.venv --python 3.12 && uv pip install --python training/.venv mlx-lm
+training/.venv/bin/mlx_lm.lora -c training/configs/qwen2.5-1.5b.yaml   # → training/adapters/qwen2.5-1.5b
+training/.venv/bin/mlx_lm.lora -c training/configs/gemma3-1b.yaml      # → training/adapters/gemma3-1b
+```
+
+Only the elf's answer is learnt (`mask_prompt`); the system prompt, the card moment
+and the history are context. About two passes over the data.
+
+## 5. Compare
+
+```bash
+node training/compare.mjs --adapter training/adapters/qwen2.5-1.5b
+node training/compare.mjs --model mlx-community/gemma-3-1b-it-bf16 --adapter training/adapters/gemma3-1b
+```
+
+Base model and fine-tuned model answer the 19 situations of `tools/model-bakeoff.html`
+(taken from the page, in German and English) and lines from the validation dialogues
+(with history). Answers go through the card's `tidy()` and get the bake-off flags.
+Report: `data/compare-<adapter>.md`. Settings as on the card (temperature 0.7, 48 tokens),
+but unquantised – the card's q4f16 model will be a little weaker.
+
 ## Files
 
 - `generate.mjs` – dialogue generator (Claude via `claude -p`)
 - `render.mjs` – dialogues → training examples
 - `lib/card.mjs` – loads config.js, team.js, dialogues.js, talk.js in a sandbox
 - `lib/situation.mjs` – random card moments, rendered like talk.js `situation()`
+- `configs/*.yaml` – LoRA settings per base model
+- `compare.mjs`, `answer.py` – base vs. fine-tuned on the bake-off situations
 - `data/dialogues.jsonl` – the generated dialogues (abstract: who says what, which moment)
 - `data/train.jsonl`, `data/valid.jsonl` – rendered examples (not in git; `render.mjs` rebuilds them)
