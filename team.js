@@ -19,6 +19,8 @@
  *                bats      hands out the bats for Quidditch
  *                ride      takes a lap in the NH90 with another `ride` elf (the one with
  *                          rideCall asks)
+ *                          A SAREX: the one with a `sarex` line spots the NH90, which flies
+ *                          both once around the card
  *                dj        plays the spinning cat (OIIA OIIA) on every Quidditch point
  *                quotes    quotes something now and then (lines.quote, holding quoteProp):
  *                          memes (Maged), mushroom facts (André), game lines (Leonard)
@@ -669,6 +671,7 @@ const CARD_TEAM = {
           aiWarningAgree: ["Genau – nicht blind vertrauen! Parasuraman lässt grüßen. 🧐"],
           wish: ["Gute Sicht auf See. 🤞", "Alle Paper ohne Revisionen angenommen! 🤞"],
           rideCall: ["{name}, Lust auf einen Rundflug mit dem NH90? 🚁 Let's go!"],
+          sarex: ["Oh, eine SAREX – und der Hubschrauber holt uns ab! 🚁"],
           rideSky: ["Situation Awareness von oben! 🔭", "Von hier oben findet man jeden Elf – auch ohne KI!"],
           rideThanks: ["Danke, MFG 5! Nächstes Mal das DGzRS-Boot! 🚤"],
         },
@@ -709,6 +712,7 @@ const CARD_TEAM = {
           aiWarningAgree: ["Exactly – don't trust it blindly! Parasuraman says hi. 🧐"],
           wish: ["Good visibility at sea. 🤞", "All papers accepted without revisions! 🤞"],
           rideCall: ["{name}, fancy a flight in the NH90? 🚁 Let's go!"],
+          sarex: ["Oh, a SAREX – and the helicopter is here to pick us up! 🚁"],
           rideSky: ["Situation awareness from above! 🔭", "From up here you can find every elf – no AI needed!"],
           rideThanks: ["Thank you, MFG 5! Next time the DGzRS boat! 🚤"],
         },
@@ -1028,6 +1032,7 @@ const CARD_TEAM = {
           heliCall: ["124 124 gewählt – die Seenotleitung fordert den NH90 vom MFG 5 an! 🚁", "Seenotleitung Bremen hat übernommen – der NH90 vom MFG 5 ist unterwegs! 🚁"],
           noF16: ["Oha, kein 16-Bit-Shader – dann bleiben wir etwas dümmer! 🤓"], // talk.js: this device can't run our own models
           rideYes: ["Ich ruf die MFG 5 an! 📱", "Bin dabei – Heli oder Boot, egal! 🚁"],
+          sarexYes: ["Let's go! 🚁", "Meine erste SAREX – bin dabei! 🚁"],
           rideSky: ["Funk ist verschlüsselt, alles sicher! 🔐", "Da unten: alle Elfen gefunden. 🛟"],
         },
         en: {
@@ -1065,6 +1070,7 @@ const CARD_TEAM = {
           heliCall: ["Called 124 124 – they're requesting the NH90 from MFG 5! 🚁", "Rescue coordination Bremen has it – the NH90 from MFG 5 is on its way! 🚁"],
           noF16: ["Whoa, no 16-bit shaders – guess we'll stay a bit dumber! 🤓"],
           rideYes: ["I'm calling MFG 5! 📱", "I'm in – heli or boat, either way! 🚁"],
+          sarexYes: ["Let's go! 🚁", "My first SAREX – I'm in! 🚁"],
           rideSky: ["Radio's encrypted, all secure! 🔐", "Down there: every elf found. 🛟"],
         },
       },
@@ -1903,6 +1909,8 @@ const CARD_TEAM = {
       rideYes: ["Bin dabei! 🚁"],
       rideSky: ["Was für eine Aussicht! 🚁"],
       rideThanks: ["Danke für den Flug! 🚁"],
+      sarex: ["Oh, eine SAREX – der Hubschrauber holt uns ab! 🚁"],
+      sarexYes: ["Let's go! 🚁"],
       // Ladybug and extreme Quidditch (scenes.js, Philipp's wish)
       ladybugCall: ["{name}, Marienkäfer-Modus? 🐞"],
       ladybugYes: ["Flügel raus! 🐞"],
@@ -1991,6 +1999,8 @@ const CARD_TEAM = {
       rideYes: ["I'm in! 🚁"],
       rideSky: ["What a view! 🚁"],
       rideThanks: ["Thanks for the flight! 🚁"],
+      sarex: ["Oh, a SAREX – the helicopter is here to pick us up! 🚁"],
+      sarexYes: ["Let's go! 🚁"],
       // Ladybug and extreme Quidditch (scenes.js, Philipp's wish)
       ladybugCall: ["{name}, ladybug mode? 🐞"],
       ladybugYes: ["Wings out! 🐞"],

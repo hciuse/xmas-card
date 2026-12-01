@@ -48,6 +48,9 @@
  *   heliRide    the `ride` elf with rideCall and another `ride` elf take a lap in the NH90 of
  *               MFG 5: winched aboard, a flight over the village, set down again (rideCall
  *               {name}, rideYes, rideSky, rideThanks; shared winched)
+ *   sarex       a SAREX: the NH90 turns up for the `ride` elf with a `sarex` line and another
+ *               `ride` elf, winches both aboard, flies once around the card and sets them
+ *               down again (sarex, sarexYes, rideSky, rideThanks; shared winched)
  *   quidditch   the `ladybug` elf with ladybugCall and another `ladybug` elf turn into a
  *               ladybug and fly to the `bats` elf, who hands out bats; extreme Quidditch
  *               (ball through a ring, 10 points); on each point the `dj` elf plays the
@@ -2335,7 +2338,10 @@
   // The `ride` elf with rideCall asks another `ride` elf; the NH90 of MFG 5 winches both
   // aboard, flies a lap over the village and sets them down again
   // (rideCall {name}, rideYes, rideSky, rideThanks; shared winched).
-  function* rideStory(w, lead, partner) {
+  // Also Marthe's SAREX (mode "sarex"): the helicopter turns up unasked, the `ride` elf with
+  // a `sarex` line spots it (sarex, sarexYes), and it flies once around the card (narrow
+  // screens: the lap over the village); rideSky and rideThanks as in the joyride.
+  function* rideStory(w, lead, partner, mode = "ride") {
     const pair = [lead, partner];
     enlist(pair);
     let heli = null;
@@ -2343,21 +2349,43 @@
     try {
       go(partner, walkTo(partner, lead.x + (partner.x < lead.x ? -50 : 50) * w.baseScale, 110));
       yield* sync([partner]);
-      lead.face(partner.x);
-      partner.face(lead.x);
-      speak(lead, L(lead, "rideCall", { name: partner.name }), 2.8);
-      yield* wait(2);
-      if (lost(partner)) return;
-      partner.hold("📱");
-      anim(partner, "talk");
-      speak(partner, L(partner, "rideYes"), 2.4);
-      yield* wait(2.2);
-      partner.hold(null);
-      anim(partner, "idle");
-      if (lost(lead) || lost(partner)) return;
-
-      heli = makeHeli(w, lead.x > w.width / 2);
       const hoverY = (v) => v.groundY - 300 * v.scale;
+      if (mode === "sarex") {
+        // The helicopter turns up; they spot it on its way in
+        if (lost(lead) || lost(partner)) return;
+        heli = makeHeli(w, lead.x > w.width / 2);
+        const arrive = heli.flyTo(lead.x - heli.dir * 34 * heli.s, hoverY(lead), 300);
+        arrive.next();
+        for (let t = 0; t < 1.2; t += yield) arrive.next(0);
+        lead.face(heli.x);
+        partner.face(heli.x);
+        anim(lead, "wave");
+        speak(lead, L(lead, "sarex"), 3);
+        for (let t = 0; t < 2.2; ) {
+          const dt = yield;
+          t += dt;
+          arrive.next(dt);
+        }
+        anim(partner, "cheer");
+        speak(partner, L(partner, "sarexYes"), 2.2);
+        while (!arrive.next(yield).done);
+        anim(lead, "idle");
+        anim(partner, "idle");
+      } else {
+        lead.face(partner.x);
+        partner.face(lead.x);
+        speak(lead, L(lead, "rideCall", { name: partner.name }), 2.8);
+        yield* wait(2);
+        if (lost(partner)) return;
+        partner.hold("📱");
+        anim(partner, "talk");
+        speak(partner, L(partner, "rideYes"), 2.4);
+        yield* wait(2.2);
+        partner.hold(null);
+        anim(partner, "idle");
+        if (lost(lead) || lost(partner)) return;
+        heli = makeHeli(w, lead.x > w.width / 2);
+      }
       const ride = (v) => {
         // inside the helicopter: hidden, but its bubbles follow the cabin
         const hook = heli.hook();
@@ -2392,14 +2420,40 @@
         fly.next();
         while (!fly.next(yield).done) follow();
       };
-      // A lap over the village
-      const home = heli.x;
-      const far = heli.x > w.width / 2 ? w.width * 0.12 : w.width * 0.88;
-      yield* lap(far, w.height * 0.2, 260);
-      speak(lead, L(lead, "rideSky"), 2.6);
-      yield* lap(w.width / 2, w.height * 0.12, 240);
-      speak(partner, L(partner, "rideSky"), 2.6);
-      yield* lap(home, hoverY(lead), 260);
+      const card = mode === "sarex" ? document.getElementById("card") : null;
+      const r = card ? card.getBoundingClientRect() : null;
+      const m = 105 * heli.s; // the helicopter is ~180 px wide: keep its nose off the card
+      if (r && r.left > 2.2 * m && r.right < w.width - 2.2 * m) {
+        // SAREX: once around the card (starting on the side the helicopter is on)
+        const home = { x: heli.x, y: hoverY(lead) };
+        const top = Math.max(48 * heli.s, r.top - 50 * heli.s);
+        const mid = r.top + r.height * 0.45;
+        const low = r.bottom + 10 * heli.s;
+        let route = [
+          { x: r.right + m, y: mid },
+          { x: r.right + m * 0.6, y: top },
+          { x: r.left - m * 0.6, y: top },
+          { x: r.left - m, y: mid },
+          { x: r.left - m * 0.6, y: low },
+          { x: r.right + m * 0.6, y: low },
+        ];
+        if (home.x < w.width / 2) route = route.map((p) => ({ x: r.left + r.right - p.x, y: p.y })); // mirrored
+        for (const [i, p] of route.entries()) {
+          yield* lap(p.x, p.y, 280);
+          if (i === 1) speak(lead, L(lead, "rideSky"), 2.6);
+          if (i === 3) speak(partner, L(partner, "rideSky"), 2.6);
+        }
+        yield* lap(home.x, home.y, 260);
+      } else {
+        // A lap over the village
+        const home = heli.x;
+        const far = heli.x > w.width / 2 ? w.width * 0.12 : w.width * 0.88;
+        yield* lap(far, w.height * 0.2, 260);
+        speak(lead, L(lead, "rideSky"), 2.6);
+        yield* lap(w.width / 2, w.height * 0.12, 240);
+        speak(partner, L(partner, "rideSky"), 2.6);
+        yield* lap(home, hoverY(lead), 260);
+      }
       // Set them down again
       for (const v of [...aboard]) {
         v.el.classList.remove("is-morphed");
@@ -2497,6 +2551,17 @@
           const partner = withTag(w, "ride", [elf]);
           if (!partner) return false;
           w.story(rideStory(w, elf, partner), "heliRide");
+        },
+      },
+      {
+        name: "sarex",
+        cooldown: 360,
+        warmup: 150,
+        weight: (elf, w) => (elf.persona.sarex && elf.has("ride") && withTag(w, "ride", [elf]) && !w.water ? 0.5 : 0),
+        start(elf, w) {
+          const partner = withTag(w, "ride", [elf]);
+          if (!partner) return false;
+          w.story(rideStory(w, elf, partner, "sarex"), "sarex");
         },
       },
       {
