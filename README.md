@@ -192,8 +192,12 @@ magick photo.png -auto-orient -strip -background white -flatten \
   assets/images/faces/web/name.jpg
 ```
 
-**Background, music, logo:** replace `assets/images/background.jpg`,
-`assets/audio/music.mp3` or `assets/logo/HCIUSE.svg`. Colours are CSS
+**Background:** each visit shows one of four pictures at random
+(`assets/images/background*.jpg`; the list is in the small script in the head of
+`index.html`, `?bg=1`…`4` picks one; new files also go into `FILES` in
+`scripts/deploy.sh`).
+
+**Music, logo:** replace `assets/audio/music.mp3` or `assets/logo/HCIUSE.svg`. Colours are CSS
 variables at the top of `styles.css`.
 
 **Link preview image:** `assets/images/og-image.jpg` (1200×630). The address in
@@ -215,7 +219,7 @@ elves.js            Elf village: behaviours, physics, sleigh, snowman, gifts
 scenes.js           The team's scenes (RWTH, SAR, masks, rumours, flood drill, …)
 url-generator.html  Builds personalised links
 assets/
-  images/background.jpg, og-image.jpg
+  images/background*.jpg, og-image.jpg   Four backgrounds, one at random per visit
   images/faces/web/*.jpg   Optimised faces used by the card
   images/faces/*           Original photos (not loaded by the card)
   images/mushrooms/*.svg   Mushroom drawings from André's Pilzmap
