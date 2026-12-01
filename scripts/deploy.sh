@@ -7,7 +7,9 @@
 #   bash scripts/deploy.sh             build and upload (asks for confirmation)
 #   bash scripts/deploy.sh --yes       build and upload without asking
 #   bash scripts/deploy.sh --models    upload the fine-tuned models in training/models/web/ to
-#                                      models/ (~0.8 GB each, separate from the card; add --yes)
+#                                      models/ (0.8–1.6 GB each, separate from the card; add --yes)
+#   bash scripts/deploy.sh --model=NAME   only the model folder whose name starts with NAME
+#                                      (e.g. --model=Qwen2.5-3B-Elf)
 #
 # .env.deploy (never committed) has key=value lines:
 #   ftp_host      server name, without ftp:// or sftp://
@@ -27,14 +29,19 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ENV_FILE="${DEPLOY_ENV_FILE:-$ROOT/.env.deploy}"
 MODE=deploy
 YES=0
+ONLY_MODEL=""
 for arg in "$@"; do
   case "$arg" in
     --check) MODE=check ;;
     --dry-run) MODE=dry ;;
     --models) MODE=models ;;
+    --model=*)
+      MODE=models
+      ONLY_MODEL="${arg#--model=}"
+      ;;
     --yes | -y) YES=1 ;;
     -h | --help)
-      sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *)
@@ -244,9 +251,10 @@ models() {
   mkdir -p "$BUILD"
   ln -s "$ROOT/training/models/web" "$BUILD/models"
   FILES=()
-  while IFS= read -r f; do FILES+=("$f"); done < <(cd "$BUILD" && find -L models -type f ! -name ".*" | sort)
-  SIZE="$(du -shL "$BUILD/models" | cut -f1 | tr -d ' ')"
-  echo "Models: $(cd "$BUILD/models" && ls -d */ | tr -d / | tr '\n' ' ')"
+  while IFS= read -r f; do FILES+=("$f"); done < <(cd "$BUILD" && find -L models/"$ONLY_MODEL"* -type f ! -name ".*" | sort)
+  ((${#FILES[@]})) || { echo "No model folder starts with \"$ONLY_MODEL\" in training/models/web" >&2; exit 1; }
+  SIZE="$(cd "$BUILD" && du -shLc models/"$ONLY_MODEL"* | tail -1 | cut -f1 | tr -d ' ')"
+  echo "Models: $(cd "$BUILD/models" && ls -d "$ONLY_MODEL"*/ | tr -d / | tr '\n' ' ')"
 }
 
 if [[ "$MODE" == models ]]; then models; else build; fi
@@ -294,7 +302,7 @@ echo "Uploaded ${#FILES[@]} files."
 
 if [[ "$MODE" == models ]]; then
   bad=0
-  for d in "$BUILD"/models/*/; do
+  for d in "$BUILD"/models/"$ONLY_MODEL"*/; do
     u="${SITE_URL}models/$(basename "$d")/resolve/main/mlc-chat-config.json"
     status="$(curl --silent --max-time 30 -o /dev/null -w '%{http_code}' "$u")"
     echo "$status $u"

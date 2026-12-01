@@ -61,6 +61,7 @@ Because the prompts are rendered from `talk.js`, a change to the prompt format
 ```bash
 uv venv training/.venv --python 3.12 && uv pip install --python training/.venv mlx-lm
 training/.venv/bin/mlx_lm.lora -c training/configs/qwen2.5-1.5b.yaml   # → training/adapters/qwen2.5-1.5b
+training/.venv/bin/mlx_lm.lora -c training/configs/qwen2.5-3b.yaml     # → training/adapters/qwen2.5-3b (lower rate, batch 4 × 2)
 training/.venv/bin/mlx_lm.lora -c training/configs/gemma3-1b.yaml      # → training/adapters/gemma3-1b
 ```
 
@@ -90,6 +91,7 @@ uv pip install --python training/.venv-mlc --pre -f https://mlc.ai/wheels mlc-ll
 find training/.venv-mlc/lib/python3.12/site-packages/{tvm,tvm_ffi,mlc_llm} \( -name "*.dylib" -o -name "*.so" \) -exec codesign -f -s - {} \;
 
 bash training/convert.sh qwen2.5-1.5b Qwen/Qwen2.5-1.5B-Instruct mlc-ai/Qwen2.5-1.5B-Instruct-q4f16_1-MLC Qwen2.5-1.5B-Elf
+bash training/convert.sh qwen2.5-3b Qwen/Qwen2.5-3B-Instruct mlc-ai/Qwen2.5-3B-Instruct-q4f16_1-MLC Qwen2.5-3B-Elf
 ```
 
 The fine-tuned model has exactly the tensors of WebLLM's prebuilt model, so it reuses that
