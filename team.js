@@ -114,6 +114,7 @@ const CARD_TEAM = {
           mushroom: ["Oh, ein Pilz – den muss ich melden!"],
           trip: ["Hoppla – den muss ich melden! 🍄"],
           mushroomPhoto: ["📸 {name}, {latin}. Gemeldet!", "{name}, {latin}. Gemeldet! ✅"],
+          oyster: ["Oh, ein Austernseitling. Eigentlich der beste Winterpilz!"],
           wish: ["Ich wünsch mir einen bewilligten Antrag. 🤞"],
         },
         en: {
@@ -157,6 +158,7 @@ const CARD_TEAM = {
           mushroom: ["Oh, a mushroom – I have to report that!"],
           trip: ["Whoops – I'll have to report that one! 🍄"],
           mushroomPhoto: ["📸 {name}, {latin}. Reported!", "{name}, {latin}. Reported! ✅"],
+          oyster: ["Oh, an oyster mushroom. Actually the best winter mushroom!"],
           wish: ["I wish for an approved grant proposal. 🤞"],
         },
       },

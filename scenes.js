@@ -1581,15 +1581,18 @@
     [...w.quiz.scores]
       .sort((a, b) => b[1] - a[1])
       .slice(0, 3)
-      .map(([name, points], i) => ({ label: `${i + 1}. ${name} `, points: String(points) }));
+      .map(([name, points], i) => ({ label: `${i + 1}. ${name}`, points: String(points) }));
 
   // ---- The quiz chalkboard (wide screens) ----------------------------------------------
   // After the first round a board stands at the far left of the snow, behind the back
   // row; André walks over after each round and writes the top three. It stays during a
   // flood; he waits until he is free and the water is gone (the loop in the start hook).
+  // A while after the board appears an oyster mushroom grows out of its frame, and André
+  // walks over to name it (once, same waiting rules).
   const BOARD_MIN_WIDTH = 900;
   const BOARD_W = 170; // px before scaling; slate + legs are BOARD_H tall (slate above the elves' hats)
   const BOARD_H = 272;
+  const OYSTER_AFTER = [35, 70]; // seconds after the board appears
 
   const placeBoard = (w, board) => {
     const s = w.baseScale;
@@ -1605,11 +1608,11 @@
     const el = document.createElement("div");
     el.className = "chalkboard is-new";
     el.setAttribute("aria-hidden", "true");
-    el.innerHTML = '<div class="chalkboard__slate"><div class="chalkboard__title"></div><div class="chalkboard__lines"></div></div><span class="chalkboard__leg chalkboard__leg--left"></span><span class="chalkboard__leg chalkboard__leg--right"></span>';
+    el.innerHTML = '<div class="chalkboard__slate"><div class="chalkboard__title"></div><div class="chalkboard__lines"></div></div><span class="chalkboard__leg chalkboard__leg--left"></span><span class="chalkboard__leg chalkboard__leg--right"></span><img class="chalkboard__oyster" src="assets/images/mushrooms/austernseitling.svg" alt="" draggable="false" />';
     el.querySelector(".chalkboard__title").textContent = w.sharedLine("quizBoard");
     w.container.appendChild(el);
     // shown: the last complete list (comes back if André is pulled away mid-wipe or mid-write)
-    const board = { el, lines: el.querySelector(".chalkboard__lines"), x: 0, at: "", shown: [], writing: false };
+    const board = { el, lines: el.querySelector(".chalkboard__lines"), x: 0, at: "", shown: [], writing: false, oyster: false, oysterAt: w.time + rand(...OYSTER_AFTER) };
     placeBoard(w, board);
     w.snow.burst(board.x, w.groundY(1) - 6, { count: 14, speed: 110 });
     w.quiz.board = board;
@@ -1637,14 +1640,20 @@
     board.writing = false;
   };
 
-  /** André walks to the board, wipes it and writes the current top three. */
-  function* boardTrip(host) {
+  /** Where André stands at the board: just right of it. */
+  const boardSpot = (host) => {
     const w = host.world;
-    const board = w.quiz.board;
-    const spot = w.clampX(board.x + (BOARD_W / 2 + 30) * w.baseScale, host);
-    // all the way across if need be (walkTo gives up after 14 s)
+    return w.clampX(w.quiz.board.x + (BOARD_W / 2 + 30) * w.baseScale, host);
+  };
+
+  /**
+   * André walks to the board, all the way across if need be (walkTo gives up after 14 s).
+   * Water on the snow or a narrow window (board hidden): he turns back. Returns true if
+   * he got there; otherwise whatever he was going for stays due.
+   */
+  function* toBoard(host, spot) {
+    const w = host.world;
     host.setAnim("walk");
-    // Water on the snow or a narrow window (board hidden): turn back, the update stays due
     const called = () => w.water || w.width < BOARD_MIN_WIDTH;
     for (let t = 0; t < 40; ) {
       const dt = yield;
@@ -1653,32 +1662,75 @@
       if (stepToward(host, spot, 115 * w.baseScale, dt)) break;
     }
     host.setAnim("idle");
-    if (called() || Math.abs(host.x - spot) > 10) return; // didn't get there: still due
+    return !called() && Math.abs(host.x - spot) <= 10;
+  }
+
+  /** André walks to the board, wipes it and writes the current top three. */
+  function* boardTrip(host) {
+    const w = host.world;
+    const board = w.quiz.board;
+    const spot = boardSpot(host);
+    if (!(yield* toBoard(host, spot))) return;
     host.face(board.x);
-    host.hold("🧽");
-    board.writing = true; // watchBoard restores the old list if he is pulled away from here on
-    board.lines.classList.add("is-wiping");
-    yield* wait(0.9);
-    board.lines.textContent = "";
-    board.lines.classList.remove("is-wiping");
-    host.hold(null);
+    // Only what changed is wiped: a row whose rank or name changes, or just its points
     const rows = topRows(w);
-    for (const r of rows) {
-      const row = boardRow(board);
-      for (const part of [["name", r.label], ["score", r.points]]) {
-        const chars = Array.from(part[1]); // emoji stay whole
-        for (let i = 1; i <= chars.length; i++) {
-          row[part[0]].textContent = chars.slice(0, i).join("");
-          yield* wait(0.05);
+    const els = Array.from(board.lines.children);
+    const jobs = []; // { i, whole }
+    rows.forEach((r, i) => {
+      const was = board.shown[i];
+      if (!was || !els[i] || was.label !== r.label) jobs.push({ i, whole: true });
+      else if (was.points !== r.points) jobs.push({ i, whole: false });
+    });
+    const extra = els.slice(rows.length);
+    if (jobs.length || extra.length) {
+      host.hold("🧽");
+      board.writing = true; // watchBoard restores the old list if he is pulled away from here on
+      const wiped = [...extra, ...jobs.map((j) => els[j.i] && (j.whole ? els[j.i] : els[j.i].lastChild)).filter(Boolean)];
+      wiped.forEach((el) => el.classList.add("is-wiping"));
+      yield* wait(0.9);
+      extra.forEach((el) => el.remove());
+      const todo = jobs.map((j) => {
+        const el = els[j.i];
+        const row = el ? { name: el.firstChild, score: el.lastChild } : boardRow(board);
+        const parts = j.whole ? [["name", rows[j.i].label], ["score", rows[j.i].points]] : [["score", rows[j.i].points]];
+        parts.forEach(([part]) => (row[part].textContent = ""));
+        return { row, parts };
+      });
+      wiped.forEach((el) => el.classList.remove("is-wiping"));
+      host.hold(null);
+      for (const { row, parts } of todo) {
+        for (const [part, text] of parts) {
+          const chars = Array.from(text); // emoji stay whole
+          for (let i = 1; i <= chars.length; i++) {
+            row[part].textContent = chars.slice(0, i).join("");
+            yield* wait(0.05);
+          }
         }
+        yield* wait(0.3);
       }
-      yield* wait(0.3);
     }
     board.shown = rows;
     board.writing = false;
     w.quiz.boardDue = false;
     yield* wait(0.6);
     yield* walkTo(host, w.clampX(spot + 50 * w.baseScale, host), 70);
+  }
+
+  /** André walks over to the oyster mushroom on the board's frame and names it. */
+  function* oysterTrip(host) {
+    const w = host.world;
+    const board = w.quiz.board;
+    // A step back, so his bubble (at most 210 px wide) doesn't cover the mushroom
+    const right = board.x + (BOARD_W / 2 + 39) * w.baseScale;
+    if (!(yield* toBoard(host, w.clampX(right + 113, host)))) return;
+    host.face(board.x);
+    host.feel("happy", 3.5);
+    host.setAnim("talk");
+    host.say(L(host, "oyster"), 3.6); // a solo trip, not a cast scene: say(), not speak()
+    w.quiz.oysterDue = false;
+    yield* wait(3.2);
+    host.setAnim("idle");
+    yield* walkTo(host, w.clampX(host.x + 50 * w.baseScale, host), 70);
   }
 
   /** Every frame: send André to the board once it is due and he is free. */
@@ -1690,10 +1742,16 @@
       const host = w.elves.find((e) => e.persona.mushroom);
       // Pulled away mid-wipe or mid-write (dragged, a scene): the last complete list comes back
       if (q.board.writing && (!host || host.task !== "board")) restoreBoard(q.board);
-      if (!q.boardDue || w.width < BOARD_MIN_WIDTH || w.water || w.stories > 0) return true;
+      if (!q.board.oyster && w.time >= q.board.oysterAt && w.width >= BOARD_MIN_WIDTH) {
+        q.board.oyster = true;
+        q.board.el.classList.add("has-oyster");
+        q.oysterDue = Boolean(host && host.own("oyster"));
+      }
+      if (!(q.boardDue || q.oysterDue) || w.width < BOARD_MIN_WIDTH || w.water || w.stories > 0) return true;
       if (!host || !host.available) return true;
       host.stop();
-      host.run(boardTrip(host), "board");
+      if (q.boardDue) host.run(boardTrip(host), "board");
+      else host.run(oysterTrip(host), "oyster");
       return true;
     });
   };

@@ -2435,20 +2435,24 @@ body.is-open .card > :nth-child(7) { transition-delay: 1.1s; }
   transition: opacity 0.6s ease;
 }
 
-.chalkboard__lines.is-wiping {
+.chalkboard__lines.is-wiping,
+.chalkboard__line.is-wiping,
+.chalkboard__score.is-wiping {
   opacity: 0;
 }
 
-/* A line: the name part is cut with … when long, the points always show */
+/* A line: rank and name on the left (cut with … when long), the points on the right.
+   André wipes only what changed: a whole line, or just its points. */
 .chalkboard__line {
   display: flex;
   font-size: 15px;
   line-height: 1.4;
   white-space: nowrap;
+  transition: opacity 0.6s ease;
 }
 
 .chalkboard__name {
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2457,6 +2461,8 @@ body.is-open .card > :nth-child(7) { transition-delay: 1.1s; }
 
 .chalkboard__score {
   flex: none;
+  margin-left: 0.5em;
+  transition: opacity 0.6s ease;
 }
 
 .chalkboard__leg {
@@ -2474,6 +2480,29 @@ body.is-open .card > :nth-child(7) { transition-delay: 1.1s; }
 
 .chalkboard__leg--right {
   right: 24px;
+}
+
+/* An oyster mushroom grows out of the frame's right side a while after the board appears */
+.chalkboard__oyster {
+  position: absolute;
+  left: 167px;
+  top: 46px;
+  z-index: 2;
+  display: none;
+  width: 42px;
+  height: 42px;
+  transform-origin: 0 50%;
+  filter: drop-shadow(0 1px 1px rgba(11, 52, 66, 0.3));
+}
+
+.chalkboard.has-oyster .chalkboard__oyster {
+  display: block;
+  animation: oyster-grow 2.4s ease-out;
+}
+
+@keyframes oyster-grow {
+  from { transform: scale(0); }
+  to { transform: scale(1); }
 }
 
 @media (max-width: 899px) {

@@ -63,6 +63,8 @@ mushroom, and for the fly agaric André adds "Aber nur anschauen!". Admin button
 On wide screens (900 px and more) a chalkboard appears at the left after the first
 round, and after every round André walks over, wipes it and writes the top three.
 During a flood drill the board stays in the water and he waits until it is over.
+A while later an oyster mushroom grows out of the board's frame, and André walks
+over: "Oh, ein Austernseitling. Eigentlich der beste Winterpilz!"
 
 Speech bubbles rise slowly and drift away when an elf finishes speaking, so they overlap less.
 
