@@ -273,23 +273,40 @@ const CARD_TEAM = {
     {
       name: "Leonard",
       file: "leonard.jpg",
+      moods: ["neutral", "happy", "sad", "concerned"],
       tags: ["aachen", "abm", "quotes"],
       prop: "📈",
       quoteProp: "🎮",
       facts: {
         de: {
-          topic: ["agentenbasierte Pandemiemodelle", "Modellkalibrierung"],
-          method: ["Agentenmodellen", "menschlichem Feedback"],
-          pitch: ["Ich baue Agentenmodelle, die Pandemien vorhersagen – und lasse Menschen mitentscheiden, welche Maßnahmen optimiert werden."],
-          problem: ["Zu viele Parameter! 🤯"],
-          food: ["Streuselbrötchen"],
+          topic: ["agentenbasierte Pandemiemodelle", "Modellkalibrierung", "Schutzverhalten in Pandemien", "Verbreitung von Misinformationen", "Leitlinien für künftige Pandemien"],
+          method: ["Agentenmodellen", "menschlichem Feedback", "Umfragedaten", "Expertenbefragungen"],
+          pitch: [
+            "Ich baue Agentenmodelle, die Pandemien vorhersagen – und lasse Menschen mitentscheiden, welche Maßnahmen optimiert werden.",
+            "Ich baue im Computer kleine Welten mit simulierten Menschen und untersuche, wie sich die Menschen gegenseitig beeinflussen.",
+          ],
+          problem: ["Zu viele Parameter! 🤯", "Schlechte Einreichungsformulare!"],
+          food: ["Streuselbrötchen", "goldene Kiwis"],
+          hobby: ["ausschlafen und keine Mails lesen"],
+          funFact: ["Ich war in Edinburgh in Schottland im Kindergarten."],
+          dreamJob: ["Weltraumrobotik-Ingenieur werden"],
+          xmasWish: ["Ich wünsche mir, dass im neuen Jahr jedes Paper ohne weitere Revisionsrunde angenommen wird."],
+          catchphrase: ["Schauen wir mal, was wird."],
         },
         en: {
-          topic: ["agent-based pandemic models", "model calibration"],
-          method: ["agent-based models", "human feedback"],
-          pitch: ["I build agent-based models that predict pandemics – and let humans help decide which interventions to optimise."],
-          problem: ["Too many parameters! 🤯"],
-          food: ["Streuselbrötchen"],
+          topic: ["agent-based pandemic models", "model calibration", "protective behaviour in pandemics", "the spread of misinformation", "guidelines for future pandemics"],
+          method: ["agent-based models", "human feedback", "survey data", "expert interviews"],
+          pitch: [
+            "I build agent-based models that predict pandemics – and let humans help decide which interventions to optimise.",
+            "I build little worlds full of simulated people inside the computer and study how they influence each other.",
+          ],
+          problem: ["Too many parameters! 🤯", "Bad submission forms!"],
+          food: ["Streuselbrötchen", "golden kiwis"],
+          hobby: ["sleeping in and not reading emails"],
+          funFact: ["I went to kindergarten in Edinburgh, Scotland."],
+          dreamJob: ["become a space robotics engineer"],
+          xmasWish: ["I wish that every paper next year gets accepted without another round of revisions."],
+          catchphrase: ["Let's see what happens."],
         },
       },
       lines: {
@@ -669,16 +686,34 @@ const CARD_TEAM = {
       prop: "📰",
       facts: {
         de: {
-          topic: ["Gesundheits-Desinformation", "Impfskepsis"],
-          method: ["Befragungen", "Medienanalysen"],
-          pitch: ["Ich untersuche, wer für Desinformation über Krankheiten, Impfungen und Schutzmaßnahmen anfällig ist – und warum."],
-          problem: ["Gesundheitsmythen, die einfach nicht sterben! 🧟"],
+          topic: ["Gesundheits-Desinformation", "Impfskepsis", "Misinformationen", "Entscheidungsunterstützungssysteme", "psychologische Faktoren"],
+          method: ["Befragungen", "Medienanalysen", "KI-Modellen"],
+          pitch: [
+            "Ich untersuche, wer für Desinformation über Krankheiten, Impfungen und Schutzmaßnahmen anfällig ist – und warum.",
+            "Ich helfe Menschen, im Internet nicht so viele Lügen zu glauben.",
+          ],
+          problem: ["Gesundheitsmythen, die einfach nicht sterben! 🧟", "Schlechte Datensätze!"],
+          food: ["Schokokekse"],
+          hobby: ["Bastelprojekte"],
+          funFact: ["Ich habe über 1000 Stunden in Roll20 verbracht."],
+          dreamJob: ["Investigativjournalist werden"],
+          xmasWish: ["Genug Kekse für alle!"],
+          catchphrase: ["Ich würfle auf Faktencheck … natürliche 20! 🎲"],
         },
         en: {
-          topic: ["health disinformation", "vaccine hesitancy"],
-          method: ["surveys", "media analyses"],
-          pitch: ["I study who is susceptible to disinformation about diseases, vaccines and protective measures – and why."],
-          problem: ["Health myths that just won't die! 🧟"],
+          topic: ["health disinformation", "vaccine hesitancy", "misinformation", "decision support systems", "psychological factors"],
+          method: ["surveys", "media analyses", "AI models"],
+          pitch: [
+            "I study who is susceptible to disinformation about diseases, vaccines and protective measures – and why.",
+            "I help people believe fewer lies on the internet.",
+          ],
+          problem: ["Health myths that just won't die! 🧟", "Bad datasets!"],
+          food: ["chocolate chip cookies"],
+          hobby: ["craft projects"],
+          funFact: ["I've spent over 1,000 hours on Roll20."],
+          dreamJob: ["become an investigative journalist"],
+          xmasWish: ["Enough cookies for everyone!"],
+          catchphrase: ["Rolling for fact-check … natural 20! 🎲"],
         },
       },
       lines: {
@@ -723,14 +758,15 @@ const CARD_TEAM = {
     {
       name: "Philipp",
       file: "philipp.jpg",
+      moods: ["neutral", "happy", "sad", "concerned"],
       tags: ["flood", "vis", "ladybug"],
       prop: "⚽",
       facts: {
         de: {
-          topic: ["Technologie im Amateurfußball", "semantische Daten in der GLAM-Community", "virtuelle Realitäten"],
-          method: ["Game-Engines wie Unreal oder Unity", "Unreal und Unity"],
-          pitch: ["Ich erforsche, wie Technologie Fußballtrainer*innen im Training und im Spiel optimal unterstützen kann."],
-          problem: ["Zu viele generierte Paper und Reviews überall! 🤖📄"],
+          topic: ["Visualisierung von Hochwasserlagen", "Lagebilder", "Technologie im Amateurfußball", "semantische Daten in der GLAM-Community", "virtuelle Realitäten"],
+          method: ["Dashboards", "interaktiven Karten", "Game-Engines wie Unreal oder Unity", "Unreal und Unity"],
+          pitch: ["Ich baue Visualisierungen, mit denen Einsatzteams im Lagezentrum ein Hochwasser auf einen Blick verstehen.", "Ich erforsche, wie Technologie Fußballtrainer*innen im Training und im Spiel optimal unterstützen kann."],
+          problem: ["3D-Tortendiagramme! 🥧", "Zu viele generierte Paper und Reviews überall! 🤖📄"],
           food: ["NicNacs"],
           hobby: ["mit dem Hund spazieren gehen"],
           funFact: ["Ich habe ein paar Jahre einen YouTube-Kanal betrieben – mit sehr guten Runden in Call of Duty."],
@@ -739,10 +775,10 @@ const CARD_TEAM = {
           catchphrase: ["Abwarten, es ist schließlich immer noch mein HSV."],
         },
         en: {
-          topic: ["technology in amateur football", "semantic data in the GLAM community", "virtual reality"],
-          method: ["game engines like Unreal or Unity", "Unreal and Unity"],
-          pitch: ["I study how technology can best support football coaches in training and on match day."],
-          problem: ["Too many generated papers and reviews everywhere! 🤖📄"],
+          topic: ["visualising flood situations", "situation maps", "technology in amateur football", "semantic data in the GLAM community", "virtual reality"],
+          method: ["dashboards", "interactive maps", "game engines like Unreal or Unity", "Unreal and Unity"],
+          pitch: ["I build visualisations that help teams in the operations centre understand a flood at a glance.", "I study how technology can best support football coaches in training and on match day."],
+          problem: ["3D pie charts! 🥧", "Too many generated papers and reviews everywhere! 🤖📄"],
           food: ["NicNacs"],
           hobby: ["walking the dog"],
           funFact: ["For a few years I ran a YouTube channel with really good rounds of Call of Duty."],
@@ -754,6 +790,10 @@ const CARD_TEAM = {
       lines: {
         de: {
           musing: [
+            "Diese Karte braucht mehr Kontrast.",
+            "Eine gute Visualisierung spart dem Lagezentrum Minuten.",
+            "Pegelstände als Heatmap? Oder doch als Linie? 📈",
+            "Liest eigentlich jemand die Legende?",
             "Abwarten – es ist schließlich immer noch mein HSV. ⚽",
             "Erst nach dem Schlusspfiff feiern. Immer. ⏱️",
             "Schon wieder ein generiertes Paper im Review-Stapel … 🤖📄",
@@ -764,6 +804,9 @@ const CARD_TEAM = {
             "Wer hat Lust auf ein Gesellschaftsspiel? 🎲",
           ],
           tap: [
+            "Ich visualisiere Hochwasserlagen für Einsatzteams. 🗺️",
+            "Keine 3D-Tortendiagramme, versprochen!",
+            "Das Dashboard ist live! 📊",
             "Ich erforsche, wie Technik Fußballtrainer*innen hilft. ⚽",
             "Hast du NicNacs dabei? 🥜",
             "Früher hab ich meine besten Call-of-Duty-Runden auf YouTube hochgeladen. 🎮",
@@ -774,13 +817,17 @@ const CARD_TEAM = {
           dashStart: ["Dashboard ist live! 📊 Der Pegel steigt."],
           dashboard: ["📊 {n}/{total} in Sicherheit"],
           dashDone: ["📊 Alle {total} in Sicherheit! ✅"],
-          drone: ["Live-Luftbild – das will ich auch fürs Training! 🎥"],
+          drone: ["Live-Luftbild fürs Lagezentrum! 🗺️", "Live-Luftbild – das will ich auch fürs Training! 🎥"],
           ladybugCall: ["{name}, Marienkäfer-Modus! Wir fliegen zu {to}! 🐞"],
           quidditchWait: ["Abwarten, es ist schließlich immer noch mein HSV! Gefeiert wird erst nach dem Schlusspfiff. ⏱️"],
           quidditchEnd: ["Schlusspfiff! {points} Punkte – JETZT wird gefeiert! 🏆"],
         },
         en: {
           musing: [
+            "This map needs more contrast.",
+            "A good visualisation saves the operations centre minutes.",
+            "Water levels as a heatmap? Or a line chart? 📈",
+            "Does anyone actually read the legend?",
             "Let's wait and see – it's still my HSV, after all. ⚽",
             "Only celebrate after the final whistle. Always. ⏱️",
             "Another generated paper in my review pile … 🤖📄",
@@ -791,6 +838,9 @@ const CARD_TEAM = {
             "Anyone up for a board game? 🎲",
           ],
           tap: [
+            "I visualise flood situations for rescue teams. 🗺️",
+            "No 3D pie charts, I promise!",
+            "The dashboard is live! 📊",
             "I study how technology can help football coaches. ⚽",
             "Got any NicNacs? 🥜",
             "I used to upload my best Call of Duty rounds to YouTube. 🎮",
@@ -801,7 +851,7 @@ const CARD_TEAM = {
           dashStart: ["Dashboard's live! 📊 Water's rising."],
           dashboard: ["📊 {n}/{total} safe"],
           dashDone: ["📊 All {total} safe! ✅"],
-          drone: ["Live aerial view – I want that for training too! 🎥"],
+          drone: ["Live aerial view for the operations centre! 🗺️", "Live aerial view – I want that for training too! 🎥"],
           ladybugCall: ["{name}, ladybug mode! We're flying to {to}! 🐞"],
           quidditchWait: ["Wait – it's still my HSV, after all! We celebrate after the final whistle. ⏱️"],
           quidditchEnd: ["Final whistle! {points} points – NOW we celebrate! 🏆"],
@@ -1081,6 +1131,19 @@ const CARD_TEAM = {
       ],
     },
     {
+      names: ["André", "Philipp"],
+      de: [
+        "Philipp[📊]: André, schau mal, mein neues Dashboard!",
+        "André: Kann man da auch die RWTH-Rankings anzeigen?",
+        "Philipp: … Ich bau einen Filter ein. 🙃",
+      ],
+      en: [
+        "Philipp[📊]: André, look at my new dashboard!",
+        "André: Can it show the RWTH rankings too?",
+        "Philipp: … I'll add a filter. 🙃",
+      ],
+    },
+    {
       names: ["André", "Toni"],
       de: [
         "Toni[🔐]: André, dein Passwort ist nicht zufällig „RWTH1870“?",
@@ -1172,6 +1235,19 @@ const CARD_TEAM = {
       ],
     },
     {
+      names: ["Antonia", "Philipp"],
+      de: [
+        "Antonia[🌊]: Philipp, die Simulation ist fertig – der Pegel steigt in drei Stunden!",
+        "Philipp[📊]: Ich mach eine Karte draus, die man auch um 3 Uhr nachts versteht.",
+        "Antonia: Genau das braucht das Lagezentrum. 👍",
+      ],
+      en: [
+        "Antonia[🌊]: Philipp, the simulation's done – the water rises in three hours!",
+        "Philipp[📊]: I'll make a map you can read at 3 a.m.",
+        "Antonia: Exactly what the operations centre needs. 👍",
+      ],
+    },
+    {
       names: ["Antonia", "Toni"],
       de: [
         "Toni[💻]: Antonia, ich kann ein Modell trainieren, das Pegel vorhersagt.",
@@ -1250,6 +1326,19 @@ const CARD_TEAM = {
       ],
     },
     {
+      names: ["Leonard", "Philipp"],
+      de: [
+        "Leonard[📈]: Philipp, kannst du 47 Parameter auf einmal visualisieren?",
+        "Philipp[📊]: Ja. Aber niemand wird es verstehen.",
+        "Leonard: Also genau wie mein Modell. 😅",
+      ],
+      en: [
+        "Leonard[📈]: Philipp, can you visualise 47 parameters at once?",
+        "Philipp[📊]: Yes. But nobody will understand it.",
+        "Leonard: Just like my model, then. 😅",
+      ],
+    },
+    {
       names: ["Leonard", "Toni"],
       de: [
         "Toni[💻]: Leonard, mein neuronales Netz hat 7 Milliarden Parameter.",
@@ -1317,6 +1406,19 @@ const CARD_TEAM = {
       ],
     },
     {
+      names: ["Lilian", "Philipp"],
+      de: [
+        "Lilian[📋]: Philipp, wie zeige ich Unsicherheit, ohne Panik zu machen?",
+        "Philipp[📊]: Konfidenzbänder – aber freundlich eingefärbt.",
+        "Lilian: Pastell gegen Panik. Gefällt mir! 💚",
+      ],
+      en: [
+        "Lilian[📋]: Philipp, how do I show uncertainty without causing panic?",
+        "Philipp[📊]: Confidence bands – in friendly colours.",
+        "Lilian: Pastels against panic. I like it! 💚",
+      ],
+    },
+    {
       names: ["Lilian", "Toni"],
       de: [
         "Toni[🔐]: Lilian, sind deine Umfragedaten verschlüsselt?",
@@ -1369,6 +1471,19 @@ const CARD_TEAM = {
       ],
     },
     {
+      names: ["Maged", "Philipp"],
+      de: [
+        "Philipp[📊]: Maged, wie zeige ich, wie viele Kekse noch da sind?",
+        "Maged[🍪]: Gar nicht – ich back einfach nach.",
+        "Philipp: Ein Dashboard mit Live-Nachschub. 😄",
+      ],
+      en: [
+        "Philipp[📊]: Maged, how do I show how many cookies are left?",
+        "Maged[🍪]: You don't – I just bake more.",
+        "Philipp: A dashboard with live restocking. 😄",
+      ],
+    },
+    {
       names: ["Maged", "Toni"],
       de: [
         "Toni[💻]: Maged, erkennt dein LLM auch Phishing-Mails?",
@@ -1408,6 +1523,19 @@ const CARD_TEAM = {
       ],
     },
     {
+      names: ["Marthe", "Philipp"],
+      de: [
+        "Philipp[📊]: Marthe, welche Farbe soll die KI-Markierung haben?",
+        "Marthe[🔭]: Auffällig – aber nicht so, dass man nur noch die Markierung sieht.",
+        "Philipp: Also Rot mit Gefühl. 🎨",
+      ],
+      en: [
+        "Philipp[📊]: Marthe, what colour should the AI highlight be?",
+        "Marthe[🔭]: Salient – but not so much that it's all you see.",
+        "Philipp: Red, but gently. 🎨",
+      ],
+    },
+    {
       names: ["Marthe", "Toni"],
       de: [
         "Toni[💻]: Marthe, mein Modell findet jetzt 95 % aller Personen im Wasser!",
@@ -1436,6 +1564,19 @@ const CARD_TEAM = {
       ],
     },
     {
+      names: ["Marvin", "Philipp"],
+      de: [
+        "Marvin[📰]: Philipp, irreführende Diagramme sind auch Desinformation.",
+        "Philipp[📊]: Deshalb fangen meine Achsen immer bei null an!",
+        "Marvin: Held. 🦸",
+      ],
+      en: [
+        "Marvin[📰]: Philipp, misleading charts are disinformation too.",
+        "Philipp[📊]: That's why my axes always start at zero!",
+        "Marvin: Hero. 🦸",
+      ],
+    },
+    {
       names: ["Marvin", "Toni"],
       de: [
         "Toni[🔐]: Marvin, Deepfakes sind auch ein Sicherheitsproblem.",
@@ -1459,6 +1600,19 @@ const CARD_TEAM = {
         "Toni[💻]: Philipp, is your VR headset actually patched?",
         "Philipp[⚽]: It's installing updates … for three days now.",
         "Toni: Then play analogue meanwhile – board game? 🎲",
+      ],
+    },
+    {
+      names: ["Philipp", "Toni"],
+      de: [
+        "Toni[💻]: Philipp, was hältst du von meinem neuen Interface?",
+        "Philipp[📊]: 14 Farben und drei Schriftarten?",
+        "Toni: Das war das Beispiel, wie man's NICHT macht! 🧑‍🏫",
+      ],
+      en: [
+        "Toni[💻]: Philipp, what do you think of my new interface?",
+        "Philipp[📊]: Fourteen colours and three fonts?",
+        "Toni: That was the example of how NOT to do it! 🧑‍🏫",
       ],
     },
     {
@@ -1602,6 +1756,19 @@ const CARD_TEAM = {
         "Philipp[⚽]: Soumya, can AI actually invent good games?",
         "Soumya[📦]: Together with people – yes! On its own it's usually boring.",
         "Philipp: Then I'll be a game developer with an AI assistant. 🎮",
+      ],
+    },
+    {
+      names: ["Philipp", "Soumya"],
+      de: [
+        "Philipp[📊]: Soumya, soll ich dir das Pfadmodell visualisieren?",
+        "Soumya[📦]: Ja! Mit Pfeilen in Weihnachtsfarben. 🎄",
+        "Philipp: Kommt aufs Dashboard! 📊",
+      ],
+      en: [
+        "Philipp[📊]: Soumya, shall I visualise your path model?",
+        "Soumya[📦]: Yes! With arrows in Christmas colours. 🎄",
+        "Philipp: Going on the dashboard! 📊",
       ],
     },
     {

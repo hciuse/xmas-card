@@ -89,7 +89,57 @@ window.FACE_CROPS = {
       434,
       363,
       433
-    ]
+    ],
+    "moods": {
+      "concerned": {
+        "file": "leonard/concerned.png",
+        "cx": 359,
+        "cy": 313,
+        "r": 145,
+        "mouth": [
+          238,
+          394,
+          484,
+          385
+        ]
+      },
+      "happy": {
+        "file": "leonard/happy.png",
+        "cx": 335,
+        "cy": 272,
+        "r": 145,
+        "mouth": [
+          207,
+          335,
+          463,
+          338
+        ]
+      },
+      "neutral": {
+        "file": "leonard/neutral.png",
+        "cx": 352,
+        "cy": 342,
+        "r": 145,
+        "mouth": [
+          223,
+          403,
+          482,
+          404
+        ]
+      },
+      "sad": {
+        "file": "leonard/sad.png",
+        "cx": 356,
+        "cy": 272,
+        "r": 145,
+        "mouth": [
+          232,
+          345,
+          475,
+          346
+        ]
+      }
+    }
   },
   "lilian": {
     "file": "lilian2.png",
@@ -184,7 +234,57 @@ window.FACE_CROPS = {
       105,
       123,
       106
-    ]
+    ],
+    "moods": {
+      "concerned": {
+        "file": "philipp/concerned.jpg",
+        "cx": 1140,
+        "cy": 744,
+        "r": 198,
+        "mouth": [
+          991,
+          868,
+          1307,
+          843
+        ]
+      },
+      "happy": {
+        "file": "philipp/happy.jpg",
+        "cx": 1113,
+        "cy": 626,
+        "r": 228,
+        "mouth": [
+          926,
+          736,
+          1315,
+          725
+        ]
+      },
+      "neutral": {
+        "file": "philipp/neutral.jpg",
+        "cx": 1112,
+        "cy": 664,
+        "r": 202,
+        "mouth": [
+          932,
+          760,
+          1280,
+          760
+        ]
+      },
+      "sad": {
+        "file": "philipp/sad.jpg",
+        "cx": 1175,
+        "cy": 807,
+        "r": 202,
+        "mouth": [
+          981,
+          908,
+          1365,
+          885
+        ]
+      }
+    }
   },
   "soumya": {
     "file": "soumya.jpg",

@@ -474,6 +474,8 @@ Check Network tab for failed file loads
 - ❌ Use deprecated HTML/CSS features
 - ❌ Make the project complex (it's meant to be simple)
 - ❌ Commit large media files without checking .gitignore
+- ❌ Remove or replace a team member's existing `tags`, `facts` or `lines` in team.js. When new answers (questionnaire, photos) arrive, add them next to what is there: append to the arrays, keep the roles and the scene lines they need, and add new pair dialogues beside the old ones (several per pair are fine)
+- ❌ Place face crops yourself: André sets the circles and mouth lines in the web editor (`tools/face-cropper.html`). For new photos, only put them into `assets/images/faces/<name>/`, add `moods` in team.js and point him to the cropper and `scripts/crop-faces.py`
 
 ### Task Approach
 
@@ -602,6 +604,10 @@ Before committing, verify:
 ---
 
 ## Changelog
+
+### Leonard and Philipp - 2026-12-01
+- Mood photos for Leonard and Philipp (`faces/leonard/`, `faces/philipp/`, `moods` in team.js); crops to be set in the face cropper
+- Philipp's earlier facts, lines and pair dialogues are back next to his new ones (nothing in team.js is replaced, only added)
 
 ### Advent calendar - 2026-12-01
 - A folded corner turns the card over: an Advent calendar with 24 shuffled doors, one HCI concept each (from `ideas/advent-calendar-hci-concepts.md`; German texts drafted)
