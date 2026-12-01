@@ -174,3 +174,4 @@ training/adapters/
 training/models/
 training/data/compare-*
 training/data/train-*.log
+.serve-tailnet.pid
