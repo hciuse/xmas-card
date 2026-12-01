@@ -601,6 +601,16 @@
       if (listen) this.world.hear(this, text);
     }
 
+    /** Like say(), but called out loud: a bold bubble for lines the visitor should notice (e.g. the quiz call). */
+    shout(text, secs = 2.2, name = "", listen = true) {
+      this.shouting = true;
+      try {
+        this.say(text, secs, name, listen);
+      } finally {
+        this.shouting = false;
+      }
+    }
+
     /** Says a generic line; a personal version from team.js wins now and then. */
     line(key, secs, ownChance = 0.2) {
       const own = chance(ownChance) ? this.own(key) : null;
@@ -1728,7 +1738,7 @@
       }
       const el = document.createElement("div");
       const extra = this.bubbleStyles.map((style) => style(elf, text)).filter(Boolean);
-      el.className = ["bubble", text.length > 70 && "bubble--long", elf.responding && "bubble--reply", ...extra].filter(Boolean).join(" ");
+      el.className = ["bubble", text.length > 70 && "bubble--long", elf.responding && "bubble--reply", elf.shouting && "bubble--shout", ...extra].filter(Boolean).join(" ");
       el.setAttribute("aria-hidden", "true");
       if (name) {
         const strong = document.createElement("strong");

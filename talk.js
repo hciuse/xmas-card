@@ -588,6 +588,7 @@
 
     // ---- AI elves (optional) ----------------------------------------------------------
     const ai = { kind: null, size: null, choices: [], ready: false, engine: null, sessions: new Map(), histories: new Map(), f16: false };
+    let noF16 = false; // the GPU can't run our own models (no WebGPU or no shader-f16); Toni says so once
     const langOptions = () => ({
       expectedInputs: [{ type: "text", languages: [lang] }],
       expectedOutputs: [{ type: "text", languages: [lang] }],
@@ -664,8 +665,10 @@
       }
       try {
         const saveData = navigator.connection && navigator.connection.saveData;
-        if (navigator.gpu && !saveData && world.width >= 600) {
+        if (!navigator.gpu) noF16 = true;
+        else if (!saveData && world.width >= 600) {
           const adapter = await navigator.gpu.requestAdapter();
+          noF16 = !adapter || !adapter.features.has("shader-f16");
           // WebLLM's runtime asks for 10 storage buffers per shader stage; Firefox offers 9
           if (adapter && adapter.limits.maxStorageBuffersPerShaderStage >= WEBLLM_MIN_BUFFERS) {
             ai.f16 = adapter.features.has("shader-f16");
@@ -1045,6 +1048,11 @@
       toggle.title = open ? ui.close : ui.open;
       root.classList.toggle("is-open", open);
       if (open) input.focus();
+      if (open && noF16) {
+        noF16 = false;
+        const toni = world.elves.find((e) => canSpeak(e) && e.own("noF16"));
+        if (toni) chimeIn(toni, toni.own("noF16"), "talk", 1.2);
+      }
     };
     toggle.addEventListener("click", () => setOpen(panel.hidden));
     root.addEventListener("keydown", (e) => {

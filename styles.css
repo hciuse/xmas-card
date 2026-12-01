@@ -1193,6 +1193,13 @@ body.is-open .card > :nth-child(7) { transition-delay: 1.1s; }
   color: var(--gold);
 }
 
+/* Called out loud (elf.shout(), e.g. André's quiz call): bold, a little larger, gold ring */
+.bubble--shout {
+  font-weight: 800;
+  font-size: 15px;
+  box-shadow: 0 0 0 2px var(--gold), 0 4px 14px rgba(11, 52, 66, 0.3);
+}
+
 /* Lines the AI wrote, marked only in admin mode: a light yellow tint (answers to the recipient
    keep their dark shade, with a yellow ring) */
 .is-admin .bubble--ai {

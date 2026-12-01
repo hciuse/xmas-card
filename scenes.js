@@ -120,6 +120,11 @@
     if (text && !lost(elf)) elf.say(text, secs, "", listen);
   };
 
+  /** Like speak(), in a bold bubble: a call the visitor should notice. */
+  const shout = (elf, text, secs = 2.6, listen = false) => {
+    if (text && !lost(elf)) elf.shout(text, secs, "", listen);
+  };
+
   const anim = (elf, name) => {
     if (!lost(elf)) elf.setAnim(name);
   };
@@ -1875,7 +1880,7 @@
     const right = () => patch.filter((m) => m.kind === target && !m.gone);
     try {
       host.face(patch.reduce((sum, m) => sum + m.x, 0) / patch.length);
-      speak(host, w.sharedLine("quizCall", vars), 3);
+      shout(host, w.sharedLine("quizCall", vars), 3);
       yield* wait(1.2);
       if (target.poisonous) speak(host, w.sharedLine("quizLookOnly"), 2.4);
       const wrongs = patch.filter((m) => m.kind !== target);

@@ -899,6 +899,7 @@ const CARD_TEAM = {
           usbAway: ["Der kommt in die IT-Sicherheit. 🔐"],
           boatCall: ["124 124 gewählt – die DGzRS schickt ein Seenotrettungsboot! 🚤", "Seenotleitung Bremen? Person im Hochwasser! … Das Boot ist unterwegs! 🚤"],
           heliCall: ["124 124 gewählt – die Seenotleitung fordert den NH90 vom MFG 5 an! 🚁", "Seenotleitung Bremen hat übernommen – der NH90 vom MFG 5 ist unterwegs! 🚁"],
+          noF16: ["Oha, kein 16-Bit-Shader – dann bleiben wir etwas dümmer! 🤓"], // talk.js: this device can't run our own models
         },
         en: {
           musing: [
@@ -933,6 +934,7 @@ const CARD_TEAM = {
           usbAway: ["This goes to IT security. 🔐"],
           boatCall: ["Called 124 124 – the DGzRS is sending a rescue boat! 🚤", "Rescue coordination Bremen? Person in the flood water! … The boat's on its way! 🚤"],
           heliCall: ["Called 124 124 – they're requesting the NH90 from MFG 5! 🚁", "Rescue coordination Bremen has it – the NH90 from MFG 5 is on its way! 🚁"],
+          noF16: ["Whoa, no 16-bit shaders – guess we'll stay a bit dumber! 🤓"],
         },
       },
     },
