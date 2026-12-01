@@ -251,6 +251,31 @@
   // Seconds before a face photo that failed to load is tried again (see the constructor)
   const PHOTO_RETRY_SECS = [2, 5, 15, 30];
 
+  // Face photos are fetched once and kept in memory (blob: URLs) for the whole visit, so a
+  // face swap never asks the server again – it may be busy, e.g. with the chat model. If the
+  // fetch fails (or the card runs from file://, where fetch can't read files), the plain
+  // address is used and the next request for it fetches again.
+  const PHOTOS = new Map(); // absolute address → Promise of the URL to show
+  const keepPhoto = (src, again = false) => {
+    const address = new URL(src, location.href).href;
+    if (location.protocol === "file:") return Promise.resolve(address);
+    if (again && PHOTOS.get(address)?.failed) PHOTOS.delete(address);
+    if (!PHOTOS.has(address)) {
+      const entry = fetch(address)
+        .then((res) => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.blob();
+        })
+        .then((blob) => URL.createObjectURL(blob))
+        .catch(() => {
+          entry.failed = true;
+          return address;
+        });
+      PHOTOS.set(address, entry);
+    }
+    return PHOTOS.get(address);
+  };
+
   /** Mouth line of a crop as fractions of the cropped square, left end first (or null). */
   const mouthOf = (crop) => {
     if (!crop || !Array.isArray(crop.mouth) || crop.mouth.length !== 4 || !crop.r) return null;
@@ -388,12 +413,17 @@
       if (face.file) {
         const folder = `./assets/images/faces/web/${face.file.replace(/\.[^.]+$/, "")}/`;
         const plainSrc = `./assets/images/faces/web/${face.file}`;
-        // Kept, so the browser keeps the decoded mood photos and doesn't fetch them again
-        this.moodImgs = (face.moods || []).map((mood) => {
-          const pre = new Image();
-          pre.onload = () => (this.moodSrc[mood] = pre.src);
-          pre.src = `${folder}${mood}.jpg`;
-          return pre;
+        // Mood photos are fetched once (keepPhoto) and decoded in advance; a mood counts as
+        // available once its photo has loaded. The images are kept, so they stay decoded.
+        this.moodImgs = [];
+        (face.moods || []).forEach((mood) => {
+          const src = `${folder}${mood}.jpg`;
+          keepPhoto(src).then((url) => {
+            const pre = new Image();
+            pre.onload = () => (this.moodSrc[mood] = src);
+            pre.src = url;
+            this.moodImgs.push(pre);
+          });
         });
         this.baseSrc = this.everyday ? `${folder}${this.everyday}.jpg` : plainSrc;
         this.photoRetries = 0;
@@ -564,7 +594,10 @@
      */
     showFace(src, again = false) {
       this.wantSrc = src;
-      if (again || this.img.src !== new URL(src, location.href).href) this.img.src = src;
+      keepPhoto(src, again).then((url) => {
+        if (this.wantSrc !== src) return; // another face was asked for meanwhile
+        if (again || this.img.src !== url) this.img.src = url;
+      });
     }
 
     /** Flaps the top of the head while a speech bubble of this elf is up. */

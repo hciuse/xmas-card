@@ -1,0 +1,8 @@
+# Browsers may keep the card's images (faces, backgrounds, mushrooms) for a day without
+# asking the server again. Without this the server sends no cache rules, and since every
+# deploy makes the files look new, browsers re-check them every few minutes.
+# A new photo reaches visitors who already have the old one within a day.
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresDefault "access plus 1 day"
+</IfModule>
