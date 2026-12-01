@@ -14,6 +14,10 @@
  *                teacher   gives a short lecture       abm       calibrates agent-based models
  *                epidemic  hands out masks when someone sneezes
  *                flood     runs the flood drill        vis       shows the live dashboard
+ *                ladybug   turns into a ladybug with another `ladybug` elf (the one with
+ *                          ladybugCall leads) and starts extreme Quidditch
+ *                bats      hands out the bats for Quidditch
+ *                dj        plays the spinning cat (OIIA OIIA) on every Quidditch point
  *                quotes    quotes something now and then (lines.quote, holding quoteProp):
  *                          memes (Maged), mushroom facts (André), game lines (Leonard)
  *   prop       Emoji the elf holds while musing.
@@ -364,7 +368,7 @@ const CARD_TEAM = {
     {
       name: "Lilian",
       file: "lilian.jpg",
-      tags: ["aachen", "epidemic", "gym"],
+      tags: ["aachen", "epidemic", "gym", "dj"],
       prop: "📋",
       facts: {
         de: {
@@ -436,6 +440,7 @@ const CARD_TEAM = {
           encourage: ["Du auch eine? Schützt dich und die anderen. 😷", "Machst du mit?"],
           compliance: ["{p} % machen mit – das kommt ins Paper! 📝", "Compliance: {p} %. Spannend!"],
           maskOff: ["Ansteckungsgefahr vorbei – Masken ab! 🎉"],
+          djDrop: ["DJ Lilian legt auf: OIIA OIIA! 🐱🎶"],
         },
         en: {
           musing: [
@@ -462,6 +467,7 @@ const CARD_TEAM = {
           encourage: ["One for you? Protects you and the others. 😷", "Are you in?"],
           compliance: ["{p} % comply – that's going in the paper! 📝", "Compliance: {p} %. Fascinating!"],
           maskOff: ["Risk's over – masks off! 🎉"],
+          djDrop: ["DJ Lilian on the decks: OIIA OIIA! 🐱🎶"],
         },
       },
     },
@@ -473,7 +479,7 @@ const CARD_TEAM = {
     {
       name: "Maged",
       file: "maged.jpg",
-      tags: ["aachen", "baker", "helper", "factcheck", "quotes"],
+      tags: ["aachen", "baker", "helper", "factcheck", "quotes", "bats"],
       prop: "🍪",
       quoteProp: "📱",
       facts: {
@@ -530,6 +536,7 @@ const CARD_TEAM = {
             "Habe fertig! ⚽",
           ],
           benchCheer: ["Danach gibt's Proteinkekse! 🍪", "Testesserin und Gewichtheberin – stark! 💪"],
+          batsHandout: ["Ich bin dabei! Hier, Baseballschläger für alle! 🏏"],
           wish: ["Mehr Zeit zum Backen! 🍪"],
         },
         en: {
@@ -569,6 +576,7 @@ const CARD_TEAM = {
           ],
           benchCheer: ["Protein cookies afterwards! 🍪", "Taste-tester and weightlifter – impressive! 💪"],
           wish: ["More time for baking! 🍪"],
+          batsHandout: ["I'm in! Here, baseball bats for everyone! 🏏"],
         },
       },
     },
@@ -657,7 +665,7 @@ const CARD_TEAM = {
     {
       name: "Marvin",
       file: "marvin.jpg",
-      tags: ["disinfo"],
+      tags: ["disinfo", "ladybug"],
       prop: "📰",
       facts: {
         de: {
@@ -690,6 +698,7 @@ const CARD_TEAM = {
           debunk: ["Moment! Das ist Desinformation. 🛑", "Quelle? Das ist ein klassischer Mythos!", "Stopp – das hat niemand geprüft!"],
           explain: ["Gerüchte breiten sich aus wie eine Infektion.", "Siehst du? Erst prüfen, dann teilen."],
           maskMyth: ["Masken sind sicher – alles andere ist ein Mythos."],
+          ladybugYes: ["Faktencheck: Marienkäfer können fliegen. Los! 🐞"],
         },
         en: {
           musing: [
@@ -707,62 +716,95 @@ const CARD_TEAM = {
           debunk: ["Hold on! That's disinformation. 🛑", "Source? That's a classic myth!", "Stop – nobody checked that!"],
           explain: ["Rumours spread like an infection.", "See? Check first, then share."],
           maskMyth: ["Masks are safe – anything else is a myth."],
+          ladybugYes: ["Fact check: ladybugs can fly. Let's go! 🐞"],
         },
       },
     },
     {
       name: "Philipp",
       file: "philipp.jpg",
-      tags: ["flood", "vis"],
-      prop: "📊",
+      tags: ["flood", "vis", "ladybug"],
+      prop: "⚽",
       facts: {
         de: {
-          topic: ["Visualisierung von Hochwasserlagen", "Lagebilder"],
-          method: ["Dashboards", "interaktiven Karten"],
-          pitch: ["Ich baue Visualisierungen, mit denen Einsatzteams im Lagezentrum ein Hochwasser auf einen Blick verstehen."],
-          problem: ["3D-Tortendiagramme! 🥧"],
+          topic: ["Technologie im Amateurfußball", "semantische Daten in der GLAM-Community", "virtuelle Realitäten"],
+          method: ["Game-Engines wie Unreal oder Unity", "Unreal und Unity"],
+          pitch: ["Ich erforsche, wie Technologie Fußballtrainer*innen im Training und im Spiel optimal unterstützen kann."],
+          problem: ["Zu viele generierte Paper und Reviews überall! 🤖📄"],
+          food: ["NicNacs"],
+          hobby: ["mit dem Hund spazieren gehen"],
+          funFact: ["Ich habe ein paar Jahre einen YouTube-Kanal betrieben – mit sehr guten Runden in Call of Duty."],
+          dreamJob: ["Spieleentwickler werden"],
+          xmasWish: ["Ich wünsche mir eine schöne Zeit mit Debbie, meiner Familie und ihrer Familie – mit vielen lustigen Gesellschaftsspielen."],
+          catchphrase: ["Abwarten, es ist schließlich immer noch mein HSV."],
         },
         en: {
-          topic: ["visualising flood situations", "situation maps"],
-          method: ["dashboards", "interactive maps"],
-          pitch: ["I build visualisations that help teams in the operations centre understand a flood at a glance."],
-          problem: ["3D pie charts! 🥧"],
+          topic: ["technology in amateur football", "semantic data in the GLAM community", "virtual reality"],
+          method: ["game engines like Unreal or Unity", "Unreal and Unity"],
+          pitch: ["I study how technology can best support football coaches in training and on match day."],
+          problem: ["Too many generated papers and reviews everywhere! 🤖📄"],
+          food: ["NicNacs"],
+          hobby: ["walking the dog"],
+          funFact: ["For a few years I ran a YouTube channel with really good rounds of Call of Duty."],
+          dreamJob: ["become a game developer"],
+          xmasWish: ["I wish for a lovely time with Debbie, my family and hers – with lots of fun board games."],
+          catchphrase: ["Let's wait and see – it's still my HSV, after all."],
         },
       },
       lines: {
         de: {
           musing: [
-            "Diese Karte braucht mehr Kontrast.",
-            "Eine gute Visualisierung spart dem Lagezentrum Minuten.",
-            "Pegelstände als Heatmap? Oder doch als Linie? 📈",
-            "Liest eigentlich jemand die Legende?",
+            "Abwarten – es ist schließlich immer noch mein HSV. ⚽",
+            "Erst nach dem Schlusspfiff feiern. Immer. ⏱️",
+            "Schon wieder ein generiertes Paper im Review-Stapel … 🤖📄",
+            "Trainer*innen brauchen Daten, die man in der Halbzeitpause versteht. 📊",
+            "In Unreal wäre dieser Schnee prozedural generiert. ❄️",
+            "Taktikbesprechung in VR – stellt euch das mal vor! 🥽",
+            "Eigentlich wär ich gern Spieleentwickler. 🎮",
+            "Wer hat Lust auf ein Gesellschaftsspiel? 🎲",
           ],
           tap: [
-            "Ich visualisiere Hochwasserlagen für Einsatzteams. 🗺️",
-            "Keine 3D-Tortendiagramme, versprochen!",
-            "Das Dashboard ist live! 📊",
+            "Ich erforsche, wie Technik Fußballtrainer*innen hilft. ⚽",
+            "Hast du NicNacs dabei? 🥜",
+            "Früher hab ich meine besten Call-of-Duty-Runden auf YouTube hochgeladen. 🎮",
+            "Semantische Daten für Museen und Archive – GLAM eben! 🏛️",
+            "Gleich geh ich mit dem Hund spazieren. 🐕",
           ],
+          wish: ["Eine schöne Zeit mit Debbie und der Familie – und viele Gesellschaftsspiele! 🎲", "Weniger generierte Paper! 🤞"],
           dashStart: ["Dashboard ist live! 📊 Der Pegel steigt."],
           dashboard: ["📊 {n}/{total} in Sicherheit"],
           dashDone: ["📊 Alle {total} in Sicherheit! ✅"],
-          drone: ["Live-Luftbild fürs Lagezentrum! 🗺️"],
+          drone: ["Live-Luftbild – das will ich auch fürs Training! 🎥"],
+          ladybugCall: ["{name}, Marienkäfer-Modus! Wir fliegen zu {to}! 🐞"],
+          quidditchWait: ["Abwarten, es ist schließlich immer noch mein HSV! Gefeiert wird erst nach dem Schlusspfiff. ⏱️"],
+          quidditchEnd: ["Schlusspfiff! {points} Punkte – JETZT wird gefeiert! 🏆"],
         },
         en: {
           musing: [
-            "This map needs more contrast.",
-            "A good visualisation saves the operations centre minutes.",
-            "Water levels as a heatmap? Or a line chart? 📈",
-            "Does anyone actually read the legend?",
+            "Let's wait and see – it's still my HSV, after all. ⚽",
+            "Only celebrate after the final whistle. Always. ⏱️",
+            "Another generated paper in my review pile … 🤖📄",
+            "Coaches need data you can read at half-time. 📊",
+            "In Unreal this snow would be procedurally generated. ❄️",
+            "Tactics talks in VR – imagine that! 🥽",
+            "Honestly, I'd love to be a game developer. 🎮",
+            "Anyone up for a board game? 🎲",
           ],
           tap: [
-            "I visualise flood situations for rescue teams. 🗺️",
-            "No 3D pie charts, I promise!",
-            "The dashboard is live! 📊",
+            "I study how technology can help football coaches. ⚽",
+            "Got any NicNacs? 🥜",
+            "I used to upload my best Call of Duty rounds to YouTube. 🎮",
+            "Semantic data for museums and archives – GLAM! 🏛️",
+            "I'm taking the dog for a walk soon. 🐕",
           ],
+          wish: ["A lovely time with Debbie and the family – and lots of board games! 🎲", "Fewer generated papers! 🤞"],
           dashStart: ["Dashboard's live! 📊 Water's rising."],
           dashboard: ["📊 {n}/{total} safe"],
           dashDone: ["📊 All {total} safe! ✅"],
-          drone: ["Live aerial view for the operations centre! 🗺️"],
+          drone: ["Live aerial view – I want that for training too! 🎥"],
+          ladybugCall: ["{name}, ladybug mode! We're flying to {to}! 🐞"],
+          quidditchWait: ["Wait – it's still my HSV, after all! We celebrate after the final whistle. ⏱️"],
+          quidditchEnd: ["Final whistle! {points} points – NOW we celebrate! 🏆"],
         },
       },
     },
@@ -1028,14 +1070,14 @@ const CARD_TEAM = {
     {
       names: ["André", "Philipp"],
       de: [
-        "Philipp[📊]: André, schau mal, mein neues Dashboard!",
-        "André: Kann man da auch die RWTH-Rankings anzeigen?",
-        "Philipp: … Ich bau einen Filter ein. 🙃",
+        "Philipp[⚽]: André, ich bau gerade ein Taktiktraining in Unreal.",
+        "André: Kann man da auch Pilze sammeln? 🍄",
+        "Philipp: … Kommt ins nächste Update. 🎮",
       ],
       en: [
-        "Philipp[📊]: André, look at my new dashboard!",
-        "André: Can it show the RWTH rankings too?",
-        "Philipp: … I'll add a filter. 🙃",
+        "Philipp[⚽]: André, I'm building a tactics training in Unreal.",
+        "André: Can you pick mushrooms in it too? 🍄",
+        "Philipp: … It's going in the next update. 🎮",
       ],
     },
     {
@@ -1119,14 +1161,14 @@ const CARD_TEAM = {
     {
       names: ["Antonia", "Philipp"],
       de: [
-        "Antonia[🌊]: Philipp, die Simulation ist fertig – der Pegel steigt in drei Stunden!",
-        "Philipp[📊]: Ich mach eine Karte draus, die man auch um 3 Uhr nachts versteht.",
-        "Antonia: Genau das braucht das Lagezentrum. 👍",
+        "Antonia[🌊]: Philipp, wie kommst du eigentlich zu den HSV-Spielen?",
+        "Philipp[⚽]: Mit der Bahn – und hoffentlich ohne Drama in der Nachspielzeit.",
+        "Antonia: Ich track die Fahrt für dich! 🚆",
       ],
       en: [
-        "Antonia[🌊]: Philipp, the simulation's done – the water rises in three hours!",
-        "Philipp[📊]: I'll make a map you can read at 3 a.m.",
-        "Antonia: Exactly what the operations centre needs. 👍",
+        "Antonia[🌊]: Philipp, how do you actually get to HSV matches?",
+        "Philipp[⚽]: By train – hopefully without stoppage-time drama.",
+        "Antonia: I'll track the ride for you! 🚆",
       ],
     },
     {
@@ -1197,14 +1239,14 @@ const CARD_TEAM = {
     {
       names: ["Leonard", "Philipp"],
       de: [
-        "Leonard[📈]: Philipp, kannst du 47 Parameter auf einmal visualisieren?",
-        "Philipp[📊]: Ja. Aber niemand wird es verstehen.",
-        "Leonard: Also genau wie mein Modell. 😅",
+        "Leonard[📈]: Philipp, Factorio oder Call of Duty?",
+        "Philipp[⚽]: Call of Duty – meine besten Runden sind auf YouTube!",
+        "Leonard: Meine Fabrik läuft seit 400 Stunden. Auch eine Leistung. 🏭",
       ],
       en: [
-        "Leonard[📈]: Philipp, can you visualise 47 parameters at once?",
-        "Philipp[📊]: Yes. But nobody will understand it.",
-        "Leonard: Just like my model, then. 😅",
+        "Leonard[📈]: Philipp, Factorio or Call of Duty?",
+        "Philipp[⚽]: Call of Duty – my best rounds are on YouTube!",
+        "Leonard: My factory's been running for 400 hours. Also an achievement. 🏭",
       ],
     },
     {
@@ -1264,14 +1306,14 @@ const CARD_TEAM = {
     {
       names: ["Lilian", "Philipp"],
       de: [
-        "Lilian[📋]: Philipp, wie zeige ich Unsicherheit, ohne Panik zu machen?",
-        "Philipp[📊]: Konfidenzbänder – aber freundlich eingefärbt.",
-        "Lilian: Pastell gegen Panik. Gefällt mir! 💚",
+        "Lilian[📋]: Philipp, kommst du mit ins Gym?",
+        "Philipp[⚽]: Nur wenn ich danach mit dem Hund raus kann. 🐕",
+        "Lilian: Deal – und abends Herr der Ringe! 💍",
       ],
       en: [
-        "Lilian[📋]: Philipp, how do I show uncertainty without causing panic?",
-        "Philipp[📊]: Confidence bands – in friendly colours.",
-        "Lilian: Pastels against panic. I like it! 💚",
+        "Lilian[📋]: Philipp, coming to the gym?",
+        "Philipp[⚽]: Only if I can walk the dog afterwards. 🐕",
+        "Lilian: Deal – and Lord of the Rings tonight! 💍",
       ],
     },
     {
@@ -1316,14 +1358,14 @@ const CARD_TEAM = {
     {
       names: ["Maged", "Philipp"],
       de: [
-        "Philipp[📊]: Maged, wie zeige ich, wie viele Kekse noch da sind?",
-        "Maged[🍪]: Gar nicht – ich back einfach nach.",
-        "Philipp: Ein Dashboard mit Live-Nachschub. 😄",
+        "Maged[🍪]: Philipp, kennst du schon die drehende Katze? OIIA OIIA! 🐱",
+        "Philipp[⚽]: Kennen? Die läuft bei jedem Tor in meinem Kopf.",
+        "Maged: Ein Mann mit Kultur. 🫡",
       ],
       en: [
-        "Philipp[📊]: Maged, how do I show how many cookies are left?",
-        "Maged[🍪]: You don't – I just bake more.",
-        "Philipp: A dashboard with live restocking. 😄",
+        "Maged[🍪]: Philipp, do you know the spinning cat? OIIA OIIA! 🐱",
+        "Philipp[⚽]: Know it? It plays in my head after every goal.",
+        "Maged: A man of culture. 🫡",
       ],
     },
     {
@@ -1355,14 +1397,14 @@ const CARD_TEAM = {
     {
       names: ["Marthe", "Philipp"],
       de: [
-        "Philipp[📊]: Marthe, welche Farbe soll die KI-Markierung haben?",
-        "Marthe[🔭]: Auffällig – aber nicht so, dass man nur noch die Markierung sieht.",
-        "Philipp: Also Rot mit Gefühl. 🎨",
+        "Philipp[⚽]: Marthe, sollen Trainer*innen der KI-Taktikanalyse einfach vertrauen?",
+        "Marthe[🔭]: Nur so weit, wie sie nachvollziehen können, warum sie das sagt.",
+        "Philipp: Also Videobeweis für die KI. 📺",
       ],
       en: [
-        "Philipp[📊]: Marthe, what colour should the AI highlight be?",
-        "Marthe[🔭]: Salient – but not so much that it's all you see.",
-        "Philipp: Red, but gently. 🎨",
+        "Philipp[⚽]: Marthe, should coaches just trust the AI's tactics analysis?",
+        "Marthe[🔭]: Only as far as they can see why it says what it says.",
+        "Philipp: So, a video review for the AI. 📺",
       ],
     },
     {
@@ -1383,14 +1425,14 @@ const CARD_TEAM = {
     {
       names: ["Marvin", "Philipp"],
       de: [
-        "Marvin[📰]: Philipp, irreführende Diagramme sind auch Desinformation.",
-        "Philipp[📊]: Deshalb fangen meine Achsen immer bei null an!",
-        "Marvin: Held. 🦸",
+        "Marvin[📰]: Philipp, überall generierte Paper – wie erkennt man die noch?",
+        "Philipp[⚽]: Abwarten, lesen, Quellen prüfen. Gefeiert wird erst nach dem Schlusspfiff.",
+        "Marvin: Faktencheck mit Nachspielzeit. 🧐",
       ],
       en: [
-        "Marvin[📰]: Philipp, misleading charts are disinformation too.",
-        "Philipp[📊]: That's why my axes always start at zero!",
-        "Marvin: Hero. 🦸",
+        "Marvin[📰]: Philipp, generated papers everywhere – how do you even spot them?",
+        "Philipp[⚽]: Wait, read, check the sources. No celebrating before the final whistle.",
+        "Marvin: Fact-checking with stoppage time. 🧐",
       ],
     },
     {
@@ -1409,14 +1451,14 @@ const CARD_TEAM = {
     {
       names: ["Philipp", "Toni"],
       de: [
-        "Toni[💻]: Philipp, was hältst du von meinem neuen Interface?",
-        "Philipp[📊]: 14 Farben und drei Schriftarten?",
-        "Toni: Das war das Beispiel, wie man's NICHT macht! 🧑‍🏫",
+        "Toni[💻]: Philipp, ist deine VR-Brille eigentlich gepatcht?",
+        "Philipp[⚽]: Sie installiert gerade Updates … seit drei Tagen.",
+        "Toni: Dann spielt ihr solange analog – Gesellschaftsspiel? 🎲",
       ],
       en: [
-        "Toni[💻]: Philipp, what do you think of my new interface?",
-        "Philipp[📊]: Fourteen colours and three fonts?",
-        "Toni: That was the example of how NOT to do it! 🧑‍🏫",
+        "Toni[💻]: Philipp, is your VR headset actually patched?",
+        "Philipp[⚽]: It's installing updates … for three days now.",
+        "Toni: Then play analogue meanwhile – board game? 🎲",
       ],
     },
     {
@@ -1552,14 +1594,14 @@ const CARD_TEAM = {
     {
       names: ["Philipp", "Soumya"],
       de: [
-        "Philipp[📊]: Soumya, soll ich dir das Pfadmodell visualisieren?",
-        "Soumya[📦]: Ja! Mit Pfeilen in Weihnachtsfarben. 🎄",
-        "Philipp: Kommt aufs Dashboard! 📊",
+        "Philipp[⚽]: Soumya, kann KI eigentlich gute Spiele erfinden?",
+        "Soumya[📦]: Zusammen mit Menschen – ja! Allein wird's meist langweilig.",
+        "Philipp: Dann werd ich Spieleentwickler mit KI-Assistenz. 🎮",
       ],
       en: [
-        "Philipp[📊]: Soumya, shall I visualise your path model?",
-        "Soumya[📦]: Yes! With arrows in Christmas colours. 🎄",
-        "Philipp: Going on the dashboard! 📊",
+        "Philipp[⚽]: Soumya, can AI actually invent good games?",
+        "Soumya[📦]: Together with people – yes! On its own it's usually boring.",
+        "Philipp: Then I'll be a game developer with an AI assistant. 🎮",
       ],
     },
     {
@@ -1624,6 +1666,20 @@ const CARD_TEAM = {
       quizWrong: ["Nein, {who}, das ist {ein} {name}!", "Knapp daneben, {who} – das ist {ein} {name}."],
       quizNobody: ["Keiner? Hier steht doch {ein} {name}!"],
       quizLookOnly: ["Aber nur anschauen! 🍄", "Nur zeigen, nicht anfassen!"],
+      // Ladybug and extreme Quidditch (scenes.js, Philipp's wish)
+      ladybugCall: ["{name}, Marienkäfer-Modus? 🐞"],
+      ladybugYes: ["Flügel raus! 🐞"],
+      ladybugFly: ["Summ, summ! 🐞"],
+      batsHandout: ["Ihr wollt spielen? Dann braucht ihr Schläger! 🏏", "Ich bin dabei – hier, für jeden einen Schläger! 🏏"],
+      quidditchStart: ["Extrem-Quidditch! Wer den Ball durch den Ring haut, kriegt zehn Punkte! ⚾"],
+      quidditchHit: ["Zack! ⚾", "Und … ab!", "Volltreffer!"],
+      quidditchScore: ["Zehn Punkte! 🎉", "Durch den Ring! 🎉"],
+      quidditchMiss: ["Daneben! 😅", "Knapp vorbei!", "Fast!"],
+      djDrop: ["Musik ab: OIIA OIIA! 🐱🎶"],
+      tribuneCheer: ["Jaaa! 🙌", "Zugabe!", "OIIA OIIA! 🐱", "Wahnsinn! 📣", "Tooor! … äh, Punkte!"],
+      tribuneCongrats: ["Glückwunsch zum Sieg! 🏆", "Das habt ihr doch gewonnen!"],
+      quidditchWait: ["Abwarten! Gefeiert wird erst nach dem Schlusspfiff. ⏱️"],
+      quidditchEnd: ["Abpfiff! {points} Punkte – jetzt wird gefeiert! 🏆"],
       quizTop: ["Bestenliste: {list}", "Pilz-Rangliste: {list} 🏆"],
       quizVisitor: ["Wow, {who} war schneller als alle Elfen! 🏆", "{who} hat es zuerst gefunden! 🎉"],
       quizVisitorYou: ["Wow, du warst schneller als alle Elfen! 🏆", "Du hast es zuerst gefunden! 🎉"],
@@ -1693,6 +1749,20 @@ const CARD_TEAM = {
       quizWrong: ["No, {who}, that's {ein} {name}!", "Close, {who} – that's {ein} {name}."],
       quizNobody: ["Nobody? There's {ein} {name} right here!"],
       quizLookOnly: ["Look, don't touch! 🍄", "Just point, don't pick!"],
+      // Ladybug and extreme Quidditch (scenes.js, Philipp's wish)
+      ladybugCall: ["{name}, ladybug mode? 🐞"],
+      ladybugYes: ["Wings out! 🐞"],
+      ladybugFly: ["Bzzz! 🐞"],
+      batsHandout: ["Want to play? Then you need bats! 🏏", "I'm in – here, a bat for everyone! 🏏"],
+      quidditchStart: ["Extreme Quidditch! Hit the ball through the ring for ten points! ⚾"],
+      quidditchHit: ["Whack! ⚾", "And … off it goes!", "Bullseye!"],
+      quidditchScore: ["Ten points! 🎉", "Through the ring! 🎉"],
+      quidditchMiss: ["Missed! 😅", "Just wide!", "So close!"],
+      djDrop: ["Music on: OIIA OIIA! 🐱🎶"],
+      tribuneCheer: ["Yesss! 🙌", "Encore!", "OIIA OIIA! 🐱", "Amazing! 📣", "Gooal! … er, points!"],
+      tribuneCongrats: ["Congrats on the win! 🏆", "You've won this one!"],
+      quidditchWait: ["Wait! We only celebrate after the final whistle. ⏱️"],
+      quidditchEnd: ["Final whistle! {points} points – now we celebrate! 🏆"],
       quizTop: ["Leaderboard: {list}", "Mushroom ranking: {list} 🏆"],
       quizVisitor: ["Wow, {who} beat all the elves! 🏆", "{who} found it first! 🎉"],
       quizVisitorYou: ["Wow, you beat all the elves! 🏆", "You found it first! 🎉"],

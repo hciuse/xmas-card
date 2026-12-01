@@ -45,6 +45,13 @@
  *   usb         an elf finds a USB stick and wants to see what's on it; the `security`
  *               elf stops it (shared usbFind, usbLabel, usbSorry, usbOops; usbStop,
  *               usbExplain, usbAway)
+ *   quidditch   the `ladybug` elf with ladybugCall and another `ladybug` elf turn into a
+ *               ladybug and fly to the `bats` elf, who hands out bats; extreme Quidditch
+ *               (ball through a ring, 10 points); on each point the `dj` elf plays the
+ *               spinning cat and the others cheer on a stand (ladybugCall {name},
+ *               ladybugYes, ladybugFly, batsHandout, quidditchStart, quidditchHit,
+ *               quidditchScore, quidditchMiss, djDrop, tribuneCheer, tribuneCongrats,
+ *               quidditchWait, quidditchEnd {points}); wide screens only
  *   mushroom    an elf with `mushroom` lines finds a mushroom in the snow (one of
  *               MUSHROOMS) and photographs it (mushroom, mushroomPhoto with {name}
  *               and {latin}; shared mushroomWarn for the fly agaric, mushroomSafe)
@@ -2082,6 +2089,245 @@
     }
   }
 
+  // ---- Ladybug, bats and extreme Quidditch (Philipp's wish) --------------------------
+  // The `ladybug` elf with ladybugCall and a second `ladybug` elf turn into one ladybug and
+  // fly to the `bats` elf, who hands out bats. Then extreme Quidditch: one pitches, one hits
+  // the ball through a ring for ten points. On every point the `dj` elf plays the spinning
+  // cat and the rest of the team goes wild on a stand. Needs a wide screen (stand and ring
+  // sit left and right of the card).
+
+  /** A positioned element the scene moves with place(x, y). */
+  const sprite = (w, className, html, size) => {
+    const el = document.createElement("div");
+    el.className = className;
+    el.setAttribute("aria-hidden", "true");
+    el.innerHTML = html;
+    if (size) el.style.fontSize = `${size.toFixed(1)}px`;
+    w.container.appendChild(el);
+    return {
+      el,
+      place(x, y, extra = "") {
+        el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)${extra}`;
+      },
+      remove: () => el.remove(),
+    };
+  };
+
+  /** Moves a sprite from a to b in `secs`, bowed `lift` px upwards; onStep(x, y, k) each frame. */
+  function* arc(sp, a, b, secs, lift, onStep = null, extra = () => "") {
+    for (let t = 0; t < secs; ) {
+      t += yield;
+      const k = Math.min(1, t / secs);
+      const x = a.x + (b.x - a.x) * k;
+      const y = a.y + (b.y - a.y) * k - 4 * lift * k * (1 - k);
+      sp.place(x, y, extra(k));
+      if (onStep) onStep(x, y, k);
+    }
+  }
+
+  /** Climbs onto a step of the stand: walk there, then hop up to `top` (a viewport y). */
+  function* climb(elf, x, top) {
+    yield* walkTo(elf, x, 120);
+    const y1 = Math.max(0, elf.groundY - top);
+    for (let t = 0; t < 0.35; ) {
+      t += yield;
+      const k = Math.min(1, t / 0.35);
+      elf.y = y1 * k + Math.sin(k * Math.PI) * 18 * elf.scale;
+    }
+    elf.y = y1;
+    elf.face(elf.world.width / 2);
+  }
+
+  function* quidditchStory(w, lead, partner, batter, dj, crowd) {
+    const s = w.baseScale;
+    const players = [lead, partner, batter].filter(Boolean);
+    const cast = [...players, dj, ...crowd].filter(Boolean);
+    enlist(cast);
+    const standLeft = chance(0.5);
+    const ground = w.groundY(0.5);
+    const standX = standLeft ? w.width * 0.09 : w.width * 0.91;
+    // low enough to stay clear of the chat panel on the right
+    const ringX = standLeft ? w.width * 0.8 : w.width * 0.2;
+    const ringY = ground - 190 * s;
+    const toRing = standLeft ? 1 : -1;
+    const tiers = [0, 1, 2].map((k) => `<span class="stand__tier" style="--k: ${k}"></span>`).join("");
+    const stand = sprite(w, "stand", tiers, null);
+    stand.el.style.setProperty("--w", `${(250 * s).toFixed(1)}px`);
+    stand.el.style.setProperty("--h", `${(78 * s).toFixed(1)}px`);
+    stand.place(standX, ground - 39 * s);
+    const ring = sprite(w, "hoop", '<span class="hoop__ring"></span><span class="hoop__pole"></span>', null);
+    ring.el.style.setProperty("--r", `${(74 * s).toFixed(1)}px`);
+    ring.el.style.setProperty("--pole", `${(ground - ringY - 37 * s).toFixed(1)}px`);
+    ring.place(ringX, ringY);
+    const bits = [stand, ring];
+    const morphed = [];
+    let points = 0;
+    try {
+      // 1. Two elves become one ladybug …
+      cast.forEach((e) => e !== lead && !lost(e) && e.face(lead.x));
+      go(lead, walkTo(lead, partner.x + (lead.x < partner.x ? -46 : 46) * s, 110));
+      yield* sync([lead]);
+      lead.face(partner.x);
+      partner.face(lead.x);
+      // a personal call may name where they fly ({to}); without a `bats` elf, the shared one
+      const call = batter ? L(lead, "ladybugCall", { name: partner.name, to: batter.name }) : w.sharedLine("ladybugCall", { name: partner.name });
+      speak(lead, call, 2.4);
+      yield* wait(1.6);
+      speak(partner, L(partner, "ladybugYes"), 2.2);
+      yield* wait(1.4);
+      if (lost(lead) || lost(partner)) return;
+      const from = { x: (lead.x + partner.x) / 2, y: lead.headPoint().y };
+      for (const e of [lead, partner]) {
+        emojiAbove(e, "✨");
+        e.el.classList.add("is-morphed");
+        e.dragging = true; // no gravity, no clicks while they are a ladybug
+        morphed.push(e);
+      }
+      const bug = sprite(w, "ladybug", '<span class="ladybug__body">🐞</span>', 64 * s);
+      bits.push(bug);
+      // … and fly to whoever has the bats (or to the middle)
+      const landX = batter && !lost(batter) ? batter.x + (batter.x < w.width / 2 ? 70 : -70) * s : w.width / 2;
+      const to = { x: landX, y: ground - 60 * s };
+      const dir = Math.sign(to.x - from.x) || 1;
+      const secs = clamp(Math.abs(to.x - from.x) / (240 * s), 2.2, 4.5);
+      speak(lead, L(lead, "ladybugFly"), 2);
+      yield* arc(
+        bug,
+        from,
+        to,
+        secs,
+        w.height * 0.3,
+        (x, y) => morphed.forEach((e, i) => {
+          e.x = x + (i ? 14 : -14) * s;
+          e.y = Math.max(0, e.groundY - y - 30 * s);
+        }),
+        (k) => `${dir > 0 ? " scaleX(-1)" : ""} rotate(${(Math.sin(k * 18) * 8).toFixed(1)}deg)`
+      );
+      bug.remove();
+      for (const [i, e] of morphed.entries()) {
+        e.x = w.clampX(to.x + (i ? 34 : -34) * s, e);
+        e.y = 0;
+        e.dragging = false;
+        e.el.classList.remove("is-morphed");
+        emojiAbove(e, "✨");
+      }
+      morphed.length = 0;
+
+      // 2. The bats, and everyone else onto the stand
+      const hitters = players.filter((e) => !lost(e));
+      if (hitters.length < 2) return;
+      const giver = batter && !lost(batter) ? batter : lead;
+      giver.face(lead.x);
+      speak(giver, L(giver, "batsHandout"), 2.8);
+      yield* wait(1.4);
+      hitters.forEach((e) => !lost(e) && e.hold("🏏"));
+      yield* wait(1);
+      shout(lead, L(lead, "quidditchStart"), 3.4);
+      const fans = crowd.filter((e) => !lost(e));
+      fans.forEach((e, i) => {
+        const step = i % 3; // bottom, middle, top tier (each narrower)
+        const half = 125 * s * (1 - 0.3 * step) - 24 * s;
+        const x = standX + (((i * 0.37) % 1) - 0.5) * 2 * half;
+        go(e, climb(e, x, ground - (step + 1) * 26 * s));
+      });
+      if (dj && !lost(dj)) {
+        go(dj, walkTo(dj, standX + toRing * 150 * s, 120));
+        dj.hold("🎧");
+      }
+      // players spread out between the stand and the ring
+      const spot = (i) => ringX - toRing * (230 + i * 120) * s;
+      hitters.forEach((e, i) => go(e, walkTo(e, spot(i), 120)));
+      yield* sync([...hitters, ...fans, dj].filter(Boolean), 10);
+      hitters.forEach((e) => !lost(e) && e.face(ringX));
+
+      // 3. Play: pitch, hit, through the ring (or not)
+      for (let n = 0, turn = 0; n < 6 && points < 30; n++, turn++) {
+        const live = hitters.filter((e) => !lost(e));
+        if (live.length < 2) break;
+        const hitter = live[turn % live.length];
+        const pitcher = live[(turn + 1) % live.length];
+        pitcher.face(hitter.x);
+        hitter.face(pitcher.x);
+        anim(pitcher, "throw");
+        const ball = sprite(w, "qball", "⚾", 26 * s);
+        bits.push(ball);
+        const hand = pitcher.handPoint();
+        const strike = { x: hitter.x + Math.sign(pitcher.x - hitter.x) * 26 * s, y: hitter.headPoint().y - 10 * s };
+        yield* arc(ball, hand, strike, 0.8, 50 * s, null, (k) => ` rotate(${(k * 540).toFixed(0)}deg)`);
+        anim(pitcher, "idle");
+        hitter.face(ringX);
+        anim(hitter, "throw");
+        speak(hitter, L(hitter, "quidditchHit"), 1.4);
+        hitter.jump(360); // extreme
+        const scored = chance(0.6);
+        const miss = scored ? 0 : (chance(0.5) ? -1 : 1) * rand(55, 80) * s;
+        const at = { x: ringX, y: ringY + miss };
+        yield* arc(ball, strike, at, 0.9, 90 * s, null, (k) => ` rotate(${(k * 720).toFixed(0)}deg)`);
+        // on through (or past) the ring and down behind it
+        const out = { x: ringX + toRing * 200 * s, y: ground + 40 * s };
+        w.story(
+          (function* rollOut() {
+            yield* arc(ball, at, out, 0.8, 30 * s);
+            ball.remove();
+          })(),
+          ""
+        );
+        anim(hitter, "idle");
+        if (scored) {
+          points += 10;
+          w.floater(ringX, ringY - 40 * s, "+10", "floater--big");
+          speak(hitter, L(hitter, "quidditchScore"), 2);
+          if (dj && !lost(dj)) {
+            speak(dj, L(dj, "djDrop"), 2.6);
+            const head = dj.headPoint();
+            const cat = sprite(w, "spincat", '<span class="spincat__cat">🐱</span><span class="spincat__text">OIIA OIIA</span>', 44 * s);
+            cat.place(head.x + toRing * 80 * s, head.y - 20 * s); // beside the DJ, clear of the bubble
+            bits.push(cat);
+            w.later(3, () => cat.remove());
+          }
+          const loud = shuffle(fans.filter((e) => !lost(e)));
+          loud.forEach((e) => {
+            anim(e, "cheer");
+            if (chance(0.5)) emojiAbove(e, pick(["🎉", "📣", "🙌", "🐱"]));
+          });
+          loud.slice(0, 2).forEach((e, i) => w.later(0.4 + i * 0.9, () => speak(e, L(e, "tribuneCheer"), 2)));
+          w.later(2.4, () => loud.forEach((e) => anim(e, "idle")));
+          // Someone congratulates too early – it's still his HSV
+          if (points === 20 && loud.length) {
+            yield* wait(2.6);
+            speak(loud[0], L(loud[0], "tribuneCongrats"), 2.4);
+            yield* wait(1.6);
+            lead.face(standX);
+            speak(lead, L(lead, "quidditchWait"), 3.4);
+            yield* wait(1.4);
+          }
+        } else {
+          speak(hitter, L(hitter, "quidditchMiss"), 1.8);
+        }
+        yield* wait(2.4);
+      }
+
+      // 4. Final whistle – now they may celebrate
+      speak(lead, L(lead, "quidditchEnd", { points }), 3.4);
+      [...hitters, ...fans].forEach((e) => anim(e, "cheer"));
+      yield* wait(3);
+    } finally {
+      for (const e of morphed) {
+        e.el.classList.remove("is-morphed");
+        e.dragging = false;
+      }
+      for (const e of cast) {
+        if (lost(e)) continue;
+        if (e.y > 0) {
+          e.airborne = true; // off the stand
+          e.vy = 0;
+        }
+      }
+      bits.forEach((b) => b.remove());
+      wrap(cast);
+    }
+  }
+
   // ---- Registration ----------------------------------------------------------------
   const story = (fn, name) => (elf, w, ...args) => {
     w.story(fn(w, elf, ...args), name);
@@ -2128,6 +2374,21 @@
         warmup: 40,
         weight: (elf, w) => (elf.persona.mushroom && !w.water ? 0.9 : 0),
         start: (elf) => elf.run(findMushroom(elf), "mushroom"),
+      },
+      {
+        name: "quidditch",
+        cooldown: 420,
+        warmup: 150,
+        weight: (elf, w) =>
+          elf.persona.ladybugCall && elf.has("ladybug") && withTag(w, "ladybug", [elf]) && !w.water && w.width >= 900 ? 0.6 : 0,
+        start(elf, w) {
+          const partner = withTag(w, "ladybug", [elf]);
+          if (!partner) return false;
+          const batter = withTag(w, "bats", [elf, partner]);
+          const dj = withTag(w, "dj", [elf, partner, batter].filter(Boolean));
+          const crowd = shuffle(othersAvailable(w, [elf, partner, batter, dj].filter(Boolean))).slice(0, 7);
+          w.story(quidditchStory(w, elf, partner, batter, dj, crowd), "quidditch");
+        },
       },
       {
         name: "mushroomQuiz",
