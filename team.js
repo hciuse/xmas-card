@@ -387,6 +387,7 @@ const CARD_TEAM = {
     {
       name: "Lilian",
       file: "lilian.jpg",
+      moods: ["neutral", "happy", "sad", "concerned"],
       tags: ["aachen", "epidemic", "gym", "dj"],
       prop: "📋",
       facts: {

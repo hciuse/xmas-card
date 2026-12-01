@@ -155,7 +155,57 @@ window.FACE_CROPS = {
       456,
       498,
       447
-    ]
+    ],
+    "moods": {
+      "concerned": {
+        "file": "lilian/concerned.jpg",
+        "cx": 390,
+        "cy": 210,
+        "r": 75,
+        "mouth": [
+          337,
+          258,
+          446,
+          259
+        ]
+      },
+      "happy": {
+        "file": "lilian/happy.jpg",
+        "cx": 385,
+        "cy": 198,
+        "r": 77,
+        "mouth": [
+          330,
+          244,
+          445,
+          253
+        ]
+      },
+      "neutral": {
+        "file": "lilian/neutral.jpg",
+        "cx": 381,
+        "cy": 210,
+        "r": 75,
+        "mouth": [
+          329,
+          264,
+          439,
+          261
+        ]
+      },
+      "sad": {
+        "file": "lilian/sad.jpg",
+        "cx": 378,
+        "cy": 203,
+        "r": 69,
+        "mouth": [
+          328,
+          250,
+          431,
+          245
+        ]
+      }
+    }
   },
   "lukas": {
     "file": "lukas2.png",
