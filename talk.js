@@ -19,12 +19,16 @@
   const WEBLLM_URL = "https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.88/+esm";
   /**
    * Model sizes the visitor can pick (WebLLM 0.2.88 prebuilt models). `big` ones need
-   * storage buffers of at least 1 GB, which weaker GPUs don't offer.
+   * storage buffers of at least 1 GB, which weaker GPUs don't offer. `own` models were
+   * fine-tuned for the elves (training/): their weights lie next to the card in `path`
+   * (uploaded with `scripts/deploy.sh --models`), they reuse the compiled library of the
+   * prebuilt model `lib` and come in q4f16_1 only. `admin` ones are offered in admin mode only.
    */
   const WEBLLM_SIZES = [
     { key: "small", model: "Qwen2.5-1.5B-Instruct" },
     { key: "medium", model: "Qwen2.5-3B-Instruct" },
     { key: "large", model: "Qwen2.5-7B-Instruct", big: true },
+    { key: "elf", model: "Qwen2.5-1.5B-Elf", own: { lib: "Qwen2.5-1.5B-Instruct", path: "models/" }, admin: true },
   ];
   /** Storage buffers per shader stage that WebLLM's runtime requests (fails below, e.g. Firefox: 9). */
   const WEBLLM_MIN_BUFFERS = 10;
@@ -667,7 +671,7 @@
             ai.f16 = adapter.features.has("shader-f16");
             const roomy = adapter.limits.maxStorageBufferBindingSize >= 2 ** 30;
             // the large model only with half-precision shaders (without them it needs even more memory)
-            WEBLLM_SIZES.filter((size) => (roomy && ai.f16) || !size.big).forEach((size) => choices.push({ key: size.key, kind: "webllm", size }));
+            WEBLLM_SIZES.filter((size) => (size.own ? ai.f16 : (roomy && ai.f16) || !size.big)).forEach((size) => choices.push({ key: size.key, kind: "webllm", size }));
           }
         }
       } catch {
@@ -690,6 +694,13 @@
       const webllm = await import(WEBLLM_URL);
       const options = { initProgressCallback: (r) => onProgress(r.progress) };
       const model = webllmModel(ai.size, ai.f16);
+      if (ai.size.own) {
+        // same tensors as the prebuilt model, so its compiled library fits
+        const list = webllm.prebuiltAppConfig.model_list;
+        const lib = list.find((r) => r.model_id === webllmModel({ model: ai.size.own.lib }, true));
+        const own = { ...lib, model_id: model, model: new URL(`${ai.size.own.path}${model}/`, location.href).href };
+        options.appConfig = { ...webllm.prebuiltAppConfig, model_list: [...list, own] };
+      }
       try {
         // In a worker, so the animations keep running smoothly while it thinks
         const src = `import { WebWorkerMLCEngineHandler } from "${WEBLLM_URL}";
@@ -1192,7 +1203,9 @@
     };
     const showChoices = () => {
       aiSizes.textContent = "";
-      (loaded ? [...ai.choices, OFF] : ai.choices).forEach((choice) => {
+      // test models only in admin mode (?admin or iddqd)
+      const offered = ai.choices.filter((c) => !(c.size && c.size.admin) || document.body.classList.contains("is-admin") || c === loaded);
+      (loaded ? [...offered, OFF] : offered).forEach((choice) => {
         const b = document.createElement("button");
         b.type = "button";
         b.className = "talk__ai-size";
@@ -1201,8 +1214,8 @@
         b.addEventListener("click", () => choose(choice));
         aiSizes.appendChild(b);
       });
-      aiSizes.hidden = ai.choices.length < 2 && !loaded; // nothing to pick with a single option
-      choose(loaded || chosen || ai.choices[0]);
+      aiSizes.hidden = offered.length < 2 && !loaded; // nothing to pick with a single option
+      choose(loaded || (offered.includes(chosen) && chosen) || offered[0]);
     };
     /** After loading, the AI button names the model and opens the picker again. */
     const labelButton = () => {

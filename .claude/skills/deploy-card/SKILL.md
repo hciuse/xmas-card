@@ -74,6 +74,10 @@ otherwise. Uploading publishes the card: everyone with the address sees it.
 - On the first SFTP connection the server's host key is stored in
   `~/.ssh/known_hosts` (`StrictHostKeyChecking=accept-new`); later changes are
   refused.
+- Fine-tuned models (`training/models/web/`, ~0.8 GB each) are not part of a normal
+  deploy. `bash scripts/deploy.sh --models --yes` uploads them to `models/` on the
+  server and checks each `mlc-chat-config.json` URL; only needed after a new
+  conversion (`training/convert.sh`). Same rule as the card: only when the user asks.
 - New files the card loads (scripts, images) must be added to `FILES` in
   `scripts/deploy.sh`; the script refuses to upload if `index.html` refers to
   a local file that isn't in the list.

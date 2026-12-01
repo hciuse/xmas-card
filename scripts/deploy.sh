@@ -6,6 +6,8 @@
 #   bash scripts/deploy.sh --dry-run   build the upload folder and list what would be uploaded
 #   bash scripts/deploy.sh             build and upload (asks for confirmation)
 #   bash scripts/deploy.sh --yes       build and upload without asking
+#   bash scripts/deploy.sh --models    upload the fine-tuned models in training/models/web/ to
+#                                      models/ (~0.8 GB each, separate from the card; add --yes)
 #
 # .env.deploy (never committed) has key=value lines:
 #   ftp_host      server name, without ftp:// or sftp://
@@ -29,9 +31,10 @@ for arg in "$@"; do
   case "$arg" in
     --check) MODE=check ;;
     --dry-run) MODE=dry ;;
+    --models) MODE=models ;;
     --yes | -y) YES=1 ;;
     -h | --help)
-      sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *)
@@ -235,7 +238,18 @@ case "$MODE" in
     ;;
 esac
 
-build
+# Fine-tuned models: uploaded on their own, they are large and rarely change
+models() {
+  [[ -d "$ROOT/training/models/web" ]] || { echo "No converted models in training/models/web (see training/README.md)" >&2; exit 1; }
+  mkdir -p "$BUILD"
+  ln -s "$ROOT/training/models/web" "$BUILD/models"
+  FILES=()
+  while IFS= read -r f; do FILES+=("$f"); done < <(cd "$BUILD" && find -L models -type f ! -name ".*" | sort)
+  SIZE="$(du -shL "$BUILD/models" | cut -f1 | tr -d ' ')"
+  echo "Models: $(cd "$BUILD/models" && ls -d */ | tr -d / | tr '\n' ' ')"
+}
+
+if [[ "$MODE" == models ]]; then models; else build; fi
 summary
 if ((!YES)); then
   if [[ -t 0 ]]; then
@@ -277,6 +291,17 @@ else
   curl --silent --show-error --fail --netrc-file "$NETRC" ${TLS[@]+"${TLS[@]}"} --ftp-create-dirs --config "$CFG"
 fi
 echo "Uploaded ${#FILES[@]} files."
+
+if [[ "$MODE" == models ]]; then
+  bad=0
+  for d in "$BUILD"/models/*/; do
+    u="${SITE_URL}models/$(basename "$d")/resolve/main/mlc-chat-config.json"
+    status="$(curl --silent --max-time 30 -o /dev/null -w '%{http_code}' "$u")"
+    echo "$status $u"
+    [[ "$status" == 200 ]] || bad=1
+  done
+  exit "$bad"
+fi
 
 # ---- Is the card online? -----------------------------------------------------------
 sleep 1
