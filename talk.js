@@ -28,7 +28,7 @@
   const WEBLLM_SIZES = [
     { key: "small", model: "Qwen2.5-1.5B-Instruct", own: { model: "Qwen2.5-1.5B-Elf", path: "models/" } },
     { key: "medium", model: "Qwen2.5-3B-Instruct", own: { model: "Qwen2.5-3B-Elf", path: "models/" } },
-    { key: "large", model: "Qwen2.5-7B-Instruct", big: true },
+    { key: "large", model: "Qwen2.5-7B-Instruct", big: true, admin: true }, // hardly anyone has the GPU for it: admin mode only
   ];
   /** Storage buffers per shader stage that WebLLM's runtime requests (fails below, e.g. Firefox: 9). */
   const WEBLLM_MIN_BUFFERS = 10;
