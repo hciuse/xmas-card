@@ -808,6 +808,11 @@
       pane.removeAttribute("href");
       seated.delete(v);
     };
+    /** Tints the elf's window green (airsick) or back. */
+    heli.sick = (v, on = true) => {
+      const pane = seated.get(v);
+      if (pane) pane.classList.toggle("is-sick", on);
+    };
     /** Where the winch cable leaves the door. */
     heli.hook = () => ({ x: heli.x + heli.dir * (124 - 90) * s, y: heli.y + (24 - 35) * s });
     w.every(() => {
@@ -817,8 +822,14 @@
         return false;
       }
       const flip = heli.dir < 0 ? " scaleX(-1)" : "";
-      const tilt = heli.moving ? ` rotate(${heli.dir * 4}deg)` : "";
-      el.style.transform = `translate3d(${(heli.x - 90).toFixed(1)}px, ${(heli.y - 35).toFixed(1)}px, 0) scale(${s.toFixed(3)})${flip}${tilt}`;
+      // heli.shake (0–1): turbulence, the helicopter jolts and rocks (not with reduced motion)
+      const t = w.time;
+      const jolt = heli.shake && !w.reducedMotion ? heli.shake : 0;
+      const jx = jolt * (Math.sin(t * 23) + Math.sin(t * 37)) * 3 * s;
+      const jy = jolt * (Math.sin(t * 19) + Math.sin(t * 31)) * 4 * s;
+      const rock = jolt * Math.sin(t * 13) * 5;
+      const tilt = heli.moving || jolt ? ` rotate(${((heli.moving ? heli.dir * 4 : 0) + rock).toFixed(1)}deg)` : "";
+      el.style.transform = `translate3d(${(heli.x - 90 + jx).toFixed(1)}px, ${(heli.y - 35 + jy).toFixed(1)}px, 0) scale(${s.toFixed(3)})${flip}${tilt}`;
       const hook = heli.hook();
       cable.style.transform = `translate3d(${hook.x.toFixed(1)}px, ${hook.y.toFixed(1)}px, 0)`;
       cable.style.height = `${Math.max(0, heli.cable).toFixed(1)}px`;
@@ -1317,6 +1328,27 @@
       return true;
     });
     return el;
+  };
+
+  /** Greetings from the rest of the institute: one free elf calls them out, the nearest two cheer (once per visit, early; admin "greeting"). */
+  function* greetCall(elf) {
+    elf.setAnim("cheer");
+    elf.say(L(elf, "greeting"), 5.5, "", false);
+    yield* hop(elf, 380);
+    yield* wait(3.2);
+    elf.setAnim("idle");
+  }
+
+  const greeting = (w) => {
+    const free = w.elves.filter((e) => e.available && e.visible && !e.dragging && !e.airborne);
+    if (!free.length) return false;
+    const caller = pick(free);
+    caller.stop();
+    caller.run(greetCall(caller), "greet");
+    nearestTo(free.filter((e) => e !== caller), caller.x)
+      .slice(0, 2)
+      .forEach((e, i) => w.later(2.4 + i * 0.7, () => respond(e, caller, L(e, "greetCheer"), "cheer")));
+    return true;
   };
 
   const BIRD_SVG = '<svg viewBox="0 0 24 10"><path d="M1 8 Q6 1 12 7 Q18 1 23 8" /></svg>';
@@ -2429,6 +2461,10 @@
   // Also Marthe's SAREX (mode "sarex"): the helicopter turns up unasked, the `ride` elf with
   // a `sarex` line spots it (sarex, sarexYes), and it flies once around the card (narrow
   // screens: the lap over the village); rideSky and rideThanks as in the joyride.
+  // And Toni's SAR exercise (mode "exercise"): the `exercise` elf takes any other elf along
+  // (exerciseCall {name}, shared exerciseYes); the flight is bumpy (heli.shake), it watches
+  // the monitors and notes things down (exerciseMonitor, exerciseNote, exerciseCalm), the
+  // other one gets airsick (airsick, a green window) and wobbles off (airsickDown, exerciseDone).
   function* rideStory(w, lead, partner, mode = "ride") {
     const pair = [lead, partner];
     enlist(pair);
@@ -2459,6 +2495,20 @@
         while (!arrive.next(yield).done);
         anim(lead, "idle");
         anim(partner, "idle");
+      } else if (mode === "exercise") {
+        lead.face(partner.x);
+        partner.face(lead.x);
+        lead.hold("📋");
+        speak(lead, L(lead, "exerciseCall", { name: partner.name }), 2.8);
+        yield* wait(2.2);
+        if (lost(partner)) return;
+        anim(partner, "talk");
+        speak(partner, L(partner, "exerciseYes"), 2.6);
+        yield* wait(2.2);
+        anim(partner, "idle");
+        lead.hold(null);
+        if (lost(lead) || lost(partner)) return;
+        heli = makeHeli(w, lead.x > w.width / 2);
       } else {
         lead.face(partner.x);
         partner.face(lead.x);
@@ -2509,10 +2559,60 @@
         fly.next();
         while (!fly.next(yield).done) follow();
       };
-      const card = mode === "sarex" ? document.getElementById("card") : null;
+      const card = mode === "sarex" || mode === "exercise" ? document.getElementById("card") : null;
       const r = card ? card.getBoundingClientRect() : null;
       const m = 105 * heli.s; // the helicopter is ~180 px wide: keep its nose off the card
-      if (r && r.left > 2.2 * m && r.right < w.width - 2.2 * m) {
+      if (mode === "exercise") {
+        // The exercise: a bumpy search pattern over the village; one works, one is sick
+        const home = heli.x;
+        const side = heli.x > w.width / 2 ? -1 : 1; // towards the middle first
+        const windowAt = () => ({ x: heli.x, y: heli.y - 30 * heli.s });
+        const note = () => {
+          speak(lead, L(lead, "exerciseNote"), 2.6);
+          const at = windowAt();
+          w.floater(at.x + heli.dir * 20 * heli.s, at.y, "📝");
+        };
+        const queasy = () => {
+          speak(partner, L(partner, "airsick"), 2.6);
+          heli.sick(partner, true);
+          const at = windowAt();
+          w.floater(at.x - heli.dir * 20 * heli.s, at.y, "🤢");
+        };
+        // A zigzag search pattern in the free strip beside the card (the side it starts on if
+        // there is room); narrow screens: over the village, partly behind the card
+        const roomLeft = r ? r.left >= 2.4 * m : false;
+        const roomRight = r ? w.width - r.right >= 2.4 * m : false;
+        const left = home < w.width / 2 ? roomLeft || !roomRight : !roomRight && roomLeft;
+        let legs;
+        if (roomLeft || roomRight) {
+          const [x1, x2] = left ? [m, r.left - m] : [w.width - m, r.right + m]; // outer edge first
+          legs = [0.2, 0.3, 0.4, 0.5].map((f, i) => ({ x: i % 2 ? x2 : x1, y: w.height * f }));
+        } else {
+          legs = [
+            { x: w.width * (0.5 - side * 0.22), y: w.height * 0.22 },
+            { x: w.width * (0.5 + side * 0.05), y: w.height * 0.3 },
+            { x: w.width * (0.5 + side * 0.25), y: w.height * 0.18 },
+            { x: w.width * (0.5 - side * 0.1), y: w.height * 0.26 },
+          ];
+        }
+        heli.shake = 0.6;
+        speak(lead, L(lead, "exerciseMonitor"), 2.8);
+        yield* lap(legs[0].x, legs[0].y, 200);
+        heli.shake = 1;
+        queasy();
+        yield* lap(legs[1].x, legs[1].y, 170);
+        note();
+        yield* lap(legs[2].x, legs[2].y, 170);
+        queasy();
+        yield* wait(1.2);
+        follow();
+        speak(lead, L(lead, "exerciseCalm"), 2.8);
+        yield* lap(legs[3].x, legs[3].y, 170);
+        note();
+        heli.shake = 0.5;
+        yield* lap(home, hoverY(lead), 230);
+        heli.shake = 0;
+      } else if (r && r.left > 2.2 * m && r.right < w.width - 2.2 * m) {
         // SAREX: once around the card (starting on the side the helicopter is on)
         const home = { x: heli.x, y: hoverY(lead) };
         const top = Math.max(48 * heli.s, r.top - 50 * heli.s);
@@ -2561,7 +2661,11 @@
         v.y = 0;
         v.dragging = false;
         aboard.splice(aboard.indexOf(v), 1);
-        anim(v, "cheer");
+        if (mode === "exercise" && v === partner) {
+          anim(v, "dizzy");
+          v.feel("concerned", 5);
+          speak(v, L(v, "airsickDown"), 2.8);
+        } else anim(v, "cheer");
         while (heli.cable > 0) heli.cable -= (yield) * 180;
         heli.cable = 0;
         if (aboard.length) {
@@ -2569,7 +2673,7 @@
           follow();
         }
       }
-      speak(lead, L(lead, "rideThanks"), 3);
+      speak(lead, L(lead, mode === "exercise" ? "exerciseDone" : "rideThanks"), 3);
       yield* heli.flyTo(heli.dir > 0 ? w.width + 200 : -200, w.height * 0.1, 320);
       yield* wait(1);
     } finally {
@@ -2580,7 +2684,10 @@
           v.y = 0;
         }
       }
-      if (heli) heli.gone = true;
+      if (heli) {
+        heli.shake = 0;
+        heli.gone = true;
+      }
       wrap(pair);
     }
   }
@@ -2750,6 +2857,17 @@
           const partner = withTag(w, "ride", [elf]);
           if (!partner) return false;
           w.story(rideStory(w, elf, partner, "sarex"), "sarex");
+        },
+      },
+      {
+        name: "heliExercise",
+        cooldown: 360,
+        warmup: 140,
+        weight: (elf, w) => (elf.persona.exerciseCall && elf.has("exercise") && !w.water && othersAvailable(w, [elf]).length ? 0.5 : 0),
+        start(elf, w) {
+          const partner = pick(othersAvailable(w, [elf]));
+          if (!partner) return false;
+          w.story(rideStory(w, elf, partner, "exercise"), "heliExercise");
         },
       },
       {
@@ -2935,7 +3053,7 @@
     ],
 
     /** Things the admin panel (?admin) can start directly. */
-    actions: { birds, drone, star },
+    actions: { birds, drone, star, greeting },
 
     hooks: {
       /** Clicking the snowy floor plants a mushroom there (during a quiz round a click on a mushroom answers). */
@@ -2970,6 +3088,15 @@
         if (w.quiz.scores.size && quizBoard(w)) w.quiz.boardDue = true;
         // Group scenes have no warm-up of their own: the first quiz comes after 90 s at the earliest
         if (w.sceneAt.mushroomQuiz === undefined) w.sceneAt.mushroomQuiz = w.time + 90 - 240;
+        // Greetings from the rest of IMIS, within the first half minute (tried again until an elf is free)
+        let greetIn = rand(12, 22);
+        w.every((dt) => {
+          greetIn -= dt;
+          if (greetIn > 0) return true;
+          if (greeting(w)) return false;
+          greetIn = 1.5;
+          return true;
+        });
         let next = rand(14, 24);
         w.every((dt) => {
           next -= dt;

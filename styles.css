@@ -2823,6 +2823,11 @@ body.is-open .card > .card__back {
   display: inline;
 }
 
+/* Airsick passenger (Toni's SAR exercise): the face turns a little green */
+.heli__face.is-sick {
+  filter: hue-rotate(55deg) saturate(1.5);
+}
+
 .heli__door {
   fill: #2b363d;
 }

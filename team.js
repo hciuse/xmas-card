@@ -22,6 +22,10 @@
  *                          rideCall asks)
  *                          A SAREX: the one with a `sarex` line spots the NH90, which flies
  *                          both once around the card
+ *                exercise  flies a SAR exercise in the NH90 with any other elf: the flight
+ *                          shakes, it watches the monitors and takes notes (exerciseCall,
+ *                          exerciseMonitor, exerciseNote, exerciseCalm, exerciseDone), the
+ *                          other one gets airsick (shared exerciseYes, airsick, airsickDown)
  *                dj        plays the spinning cat (OIIA OIIA) on every Quidditch point
  *                quotes    quotes something now and then (lines.quote, holding quoteProp):
  *                          memes (Maged), mushroom facts (André), game lines (Leonard)
@@ -1018,20 +1022,38 @@ const CARD_TEAM = {
     {
       name: "Toni",
       file: "toni.jpg",
-      tags: ["sar", "ai", "security", "teacher", "ride"],
+      tags: ["sar", "ai", "security", "teacher", "ride", "exercise"],
       prop: "💻",
       facts: {
         de: {
-          topic: ["KI für die Seenotrettung", "IT-Sicherheit", "interaktive Systeme"],
-          method: ["neuronalen Netzen", "Bilderkennung"],
-          pitch: ["Ich trainiere KI-Modelle, die Menschen im Wasser finden – und bringe Studierenden bei, sichere interaktive Systeme zu bauen."],
-          problem: ["Ungepatchte Systeme! 🔐", "Passwörter wie „123456“! 🔐"],
+          topic: ["KI für die Seenotrettung", "IT-Sicherheit", "interaktive Systeme", "kognitive Lastverteilung in luftgestützten Rettungseinsätzen", "Visualisierung von KI-Empfehlungen unter Zeitdruck", "Vertrauen in KI-gestützte Zielerkennung auf See"],
+          method: ["neuronalen Netzen", "Bilderkennung", "KI-gestützten Entscheidungssystemen", "Visualisierungen von Empfehlungen", "Nutzungsstudien im SAR-Kontext"],
+          pitch: [
+            "Ich trainiere KI-Modelle, die Menschen im Wasser finden – und bringe Studierenden bei, sichere interaktive Systeme zu bauen.",
+            "Ich entwickle Programme, die Seenotrettern helfen, Menschen in Not auf dem Meer schneller zu finden – indem die Retter nicht zu viele schwierige Aufgaben gleichzeitig bewältigen müssen.",
+          ],
+          problem: ["Ungepatchte Systeme! 🔐", "Passwörter wie „123456“! 🔐", "SecOps nimmt überhand! 🔐"],
+          food: ["Schoki"],
+          hobby: ["in der Weihnachtsbäckerei arbeiten"],
+          funFact: ["Ich habe in meinem Leben bisher nur vier Bücher mit mehr als 300 Seiten gelesen."],
+          dreamJob: ["Streamer werden"],
+          xmasWish: ["Ich habe drei Zusatzaufgaben und keine Zeit. Warum kann ich nicht keine Zusatzaufgaben haben und drei Zeit haben?"],
+          catchphrase: ["Jemand muss sich um Software XY kümmern."],
         },
         en: {
-          topic: ["AI for maritime rescue", "IT security", "interactive systems"],
-          method: ["neural networks", "image recognition"],
-          pitch: ["I train AI models that find people in the water – and teach students to build secure interactive systems."],
-          problem: ["Unpatched systems! 🔐", "Passwords like “123456”! 🔐"],
+          topic: ["AI for maritime rescue", "IT security", "interactive systems", "cognitive load distribution in airborne rescue missions", "visualising AI recommendations under time pressure", "trust in AI-assisted target detection at sea"],
+          method: ["neural networks", "image recognition", "AI-assisted decision systems", "visualisations of recommendations", "user studies in search and rescue"],
+          pitch: [
+            "I train AI models that find people in the water – and teach students to build secure interactive systems.",
+            "I build software that helps sea rescuers find people in distress faster – by making sure the crew doesn't have to juggle too many hard tasks at once.",
+          ],
+          problem: ["Unpatched systems! 🔐", "Passwords like “123456”! 🔐", "SecOps is taking over! 🔐"],
+          food: ["chocolate"],
+          hobby: ["working in the Christmas bakery"],
+          funFact: ["So far in my life I've read only four books with more than 300 pages."],
+          dreamJob: ["become a streamer"],
+          xmasWish: ["I have three extra tasks and no time. Why can't I have no extra tasks and three time?"],
+          catchphrase: ["Someone has to take care of software XY."],
         },
       },
       lines: {
@@ -1042,16 +1064,22 @@ const CARD_TEAM = {
             "Bitte nicht auf Links in Weihnachtsmails klicken! 🎣",
             "Mein Modell findet Personen im Wasser – und Kekse auf dem Tisch.",
             "Zwei-Faktor-Authentifizierung auch für den Wunschzettel!",
+            "SecOps nimmt überhand! 🔐",
+            "Jemand muss sich um Software XY kümmern.",
+            "Drei Zusatzaufgaben, keine Zeit. Warum nicht keine Zusatzaufgaben und drei Zeit? 🤔",
+            "Erst Schoki, dann Forschung. 🍫",
+            "Wenn das mit der Promotion nichts wird: Streamer. 🎮",
           ],
           tap: [
             "Willkommen zur Vorlesung Interaktive Systeme! 🧑‍🏫",
             "Schon die Passwörter geändert? 🔐",
             "Fitts' Law: Große Ziele klickt man leichter – so wie mich!",
+            "Jemand muss sich um Software XY kümmern! 🙋",
           ],
           santa: ["Ist der Schlitten eigentlich authentifiziert? 🔐", "Fliegt da ein ungepatchtes Gerät?"],
           objectDetect: ["Objekt erkannt: {label} – {c} %", "Mein Modell sagt: {label}, {c} %"],
           drone: ["Ist die Drohne registriert? 🔐", "Unverschlüsselter Videostream? Bitte nicht! 🔐"],
-          wish: ["Keine Sicherheitslücken im neuen Jahr. 🤞"],
+          wish: ["Keine Sicherheitslücken im neuen Jahr. 🤞", "Keine Zusatzaufgaben und drei Zeit! 🎁"],
           throwHit: ["Präzise wie ein gut trainiertes Modell."],
           search: ["Modell läuft … 💻", "Inferenz gestartet …"],
           detect: ["Treffer! Konfidenz {c} %", "KI-Markierung gesetzt: {c} %"],
@@ -1072,6 +1100,12 @@ const CARD_TEAM = {
           rideYes: ["Ich ruf die MFG 5 an! 📱", "Bin dabei – Heli oder Boot, egal! 🚁"],
           sarexYes: ["Let's go! 🚁", "Meine erste SAREX – bin dabei! 🚁"],
           rideSky: ["Funk ist verschlüsselt, alles sicher! 🔐", "Da unten: alle Elfen gefunden. 🛟"],
+          // From his answers (2026-12-02); his wish: the SAR exercise flight (tag exercise)
+          exerciseCall: ["{name}, SAR-Übung! Du fliegst mit! 🚁", "{name}, kommst du mit? Der NH90 holt uns zur Übung ab! 🚁"],
+          exerciseMonitor: ["Ich übernehme die Monitore! 🖥️", "Wärmebild an, Radar an – ich hab das im Blick. 🖥️"],
+          exerciseNote: ["Kontakt auf drei Uhr – notiert! 📝", "Position, Wind 25 Knoten, Sicht 3 km – alles notiert. 📝", "Suchmuster Sektor 2 abgeflogen – notiert! 📝", "KI-Markierung bei 87 % – bestätigt und notiert. 📝"],
+          exerciseCalm: ["Atmen, Blick auf den Horizont! Ich mach das hier. 🖥️", "Keine Sorge – ich hab die Aufgaben! 📝"],
+          exerciseDone: ["Übung beendet – Protokoll ist fertig! 📋", "Alles notiert. Nächstes Mal fliegst du wieder mit! 📋"],
         },
         en: {
           musing: [
@@ -1080,16 +1114,22 @@ const CARD_TEAM = {
             "Please don't click links in Christmas e-mails! 🎣",
             "My model finds people in the water – and cookies on the table.",
             "Two-factor authentication for the wish list, too!",
+            "SecOps is taking over! 🔐",
+            "Someone has to take care of software XY.",
+            "Three extra tasks, no time. Why not no extra tasks and three time? 🤔",
+            "Chocolate first, then research. 🍫",
+            "If the PhD doesn't work out: streamer. 🎮",
           ],
           tap: [
             "Welcome to Interactive Systems! 🧑‍🏫",
             "Changed your passwords yet? 🔐",
             "Fitts' law: big targets are easier to click – like me!",
+            "Someone has to take care of software XY! 🙋",
           ],
           santa: ["Is that sleigh even authenticated? 🔐", "Is that an unpatched device flying by?"],
           objectDetect: ["Object detected: {label} – {c} %", "My model says: {label}, {c} %"],
           drone: ["Is that drone registered? 🔐", "Unencrypted video stream? Please no! 🔐"],
-          wish: ["No security holes in the new year. 🤞"],
+          wish: ["No security holes in the new year. 🤞", "No extra tasks and three time! 🎁"],
           throwHit: ["Precise as a well-trained model."],
           search: ["Running the model … 💻", "Inference started …"],
           detect: ["Detection! Confidence {c} %", "AI highlight set: {c} %"],
@@ -1110,6 +1150,11 @@ const CARD_TEAM = {
           rideYes: ["I'm calling MFG 5! 📱", "I'm in – heli or boat, either way! 🚁"],
           sarexYes: ["Let's go! 🚁", "My first SAREX – I'm in! 🚁"],
           rideSky: ["Radio's encrypted, all secure! 🔐", "Down there: every elf found. 🛟"],
+          exerciseCall: ["{name}, SAR exercise! You're flying with me! 🚁", "{name}, coming along? The NH90 is picking us up for an exercise! 🚁"],
+          exerciseMonitor: ["I've got the monitors! 🖥️", "Thermal on, radar on – I'm watching it all. 🖥️"],
+          exerciseNote: ["Contact at three o'clock – noted! 📝", "Position, wind 25 knots, visibility 3 km – all noted. 📝", "Search pattern sector 2 done – noted! 📝", "AI highlight at 87 % – confirmed and noted. 📝"],
+          exerciseCalm: ["Breathe, eyes on the horizon! I've got this. 🖥️", "Don't worry – I've got the tasks! 📝"],
+          exerciseDone: ["Exercise over – the log is done! 📋", "All noted. Next time you're flying again! 📋"],
         },
       },
     },
@@ -1921,6 +1966,32 @@ const CARD_TEAM = {
         "Toni: Passwords. Again. 🔐",
       ],
     },
+    {
+      names: ["Maged", "Toni"],
+      de: [
+        "Toni[🍫]: Maged, ich arbeite über die Feiertage in der Weihnachtsbäckerei.",
+        "Maged: Dann backen wir zusammen Cookies!",
+        "Toni[🍫]: Abgemacht. Die Schoki bring ich mit – falls noch welche übrig ist.",
+      ],
+      en: [
+        "Toni[🍫]: Maged, I'm working in the Christmas bakery over the holidays.",
+        "Maged: Then let's bake cookies together!",
+        "Toni[🍫]: Deal. I'll bring the chocolate – if there's any left.",
+      ],
+    },
+    {
+      names: ["André", "Toni"],
+      de: [
+        "Toni[💻]: Jemand muss sich um Software XY kümmern.",
+        "André: Gute Idee! Wer denn?",
+        "Toni: … Ich hab schon drei Zusatzaufgaben. 😩",
+      ],
+      en: [
+        "Toni[💻]: Someone has to take care of software XY.",
+        "André: Good idea! Who?",
+        "Toni: … I already have three extra tasks. 😩",
+      ],
+    },
   ],
 
   /** Lines anyone can say in the scenes (used when a person has no own version). */
@@ -2025,6 +2096,16 @@ const CARD_TEAM = {
       aboard: ["Ahoi! ⚓", "Danke fürs Abholen!"],
       savedBoat: ["Danke, Seenotretter! 🚤❤️", "Puh – trockene Füße! 😅"],
       headphones: ["Sorry, ich hatte Kopfhörer auf! 🎧", "Evakuierung? Hab ich nicht gehört – Kopfhörer! 🎧"],
+      greeting: ["Auch schöne Weihnachtsgrüße vom Rest des IMIS und von Anja und Carola! 🎄"],
+      greetCheer: ["Genau! 🎄", "Frohe Weihnachten! 🎅", "Liebe Grüße! 👋"],
+      exerciseYes: ["Klar! … Wie wackelig wird's denn? 😅", "Bin dabei! Ich hab extra nicht gefrühstückt. 😅"],
+      airsick: ["Mir ist schlecht … 🤢", "Kann man hier irgendwo anhalten? 🤢", "Warum wackelt der so?! 🤢", "Ich … guck einfach nach draußen. 🤢"],
+      airsickDown: ["Boden! Endlich Boden! 🤢", "Nie wieder Übung … 🤢", "Ich setz mich mal kurz hin. 🤢"],
+      exerciseCall: ["{name}, SAR-Übung! Du fliegst mit! 🚁"],
+      exerciseMonitor: ["Ich übernehme die Monitore! 🖥️"],
+      exerciseNote: ["Kontakt auf drei Uhr – notiert! 📝"],
+      exerciseCalm: ["Atmen, Blick auf den Horizont! 🖥️"],
+      exerciseDone: ["Übung beendet – Protokoll ist fertig! 📋"],
     },
     en: {
       agreeRwth: ["Exactly! RWTH! 👍"],
@@ -2126,6 +2207,16 @@ const CARD_TEAM = {
       aboard: ["Ahoy! ⚓", "Thanks for the lift!"],
       savedBoat: ["Thank you, sea rescuers! 🚤❤️", "Phew – dry feet! 😅"],
       headphones: ["Sorry, I had my headphones on! 🎧", "Evacuation? Didn't hear a thing – headphones! 🎧"],
+      greeting: ["Merry Christmas from the rest of IMIS, and from Anja and Carola too! 🎄"],
+      greetCheer: ["Exactly! 🎄", "Merry Christmas! 🎅", "Warm wishes! 👋"],
+      exerciseYes: ["Sure! … How bumpy does it get? 😅", "I'm in! I skipped breakfast on purpose. 😅"],
+      airsick: ["I feel sick … 🤢", "Can we pull over somewhere? 🤢", "Why is it shaking so much?! 🤢", "I'll … just look outside. 🤢"],
+      airsickDown: ["Ground! Finally, ground! 🤢", "Never again an exercise … 🤢", "I'll just sit down for a moment. 🤢"],
+      exerciseCall: ["{name}, SAR exercise! You're flying with me! 🚁"],
+      exerciseMonitor: ["I've got the monitors! 🖥️"],
+      exerciseNote: ["Contact at three o'clock – noted! 📝"],
+      exerciseCalm: ["Breathe, eyes on the horizon! 🖥️"],
+      exerciseDone: ["Exercise over – the log is done! 📋"],
     },
   },
 };
