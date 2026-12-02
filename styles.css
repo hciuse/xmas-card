@@ -2814,6 +2814,15 @@ body.is-open .card > .card__back {
   fill: #bfe3f2;
 }
 
+/* A passenger's face in a cabin window (only while someone sits there) */
+.heli__face {
+  display: none;
+}
+
+.heli__face.is-seated {
+  display: inline;
+}
+
 .heli__door {
   fill: #2b363d;
 }
@@ -2926,7 +2935,7 @@ body.is-open .card > .card__back {
   position: absolute;
   left: 0;
   top: 0;
-  width: 170px;
+  width: 250px;
   height: 272px;
   transform-origin: 0 0;
   z-index: 8;
@@ -3033,7 +3042,7 @@ body.is-open .card > .card__back {
 /* An oyster mushroom grows out of the frame's right side a while after the board appears */
 .chalkboard__oyster {
   position: absolute;
-  left: 167px;
+  left: 247px;
   top: 46px;
   z-index: 2;
   display: none;

@@ -1970,6 +1970,8 @@ const CARD_TEAM = {
       quizWrong: ["Nein, {who}, das ist {ein} {name}!", "Knapp daneben, {who} – das ist {ein} {name}."],
       quizNobody: ["Keiner? Hier steht doch {ein} {name}!"],
       quizLookOnly: ["Aber nur anschauen! 🍄", "Nur zeigen, nicht anfassen!"],
+      quizNext: ["Runde {n} von 3! 🍄", "Weiter geht's – Runde {n}!"],
+      quizLast: ["Letzte Runde! 🍄", "Runde 3 – jetzt gilt's!"],
       // NH90 joyride (scenes.js, Marthe's wish)
       rideCall: ["{name}, Lust auf einen Rundflug? 🚁"],
       rideYes: ["Bin dabei! 🚁"],
@@ -2069,6 +2071,8 @@ const CARD_TEAM = {
       quizWrong: ["No, {who}, that's {ein} {name}!", "Close, {who} – that's {ein} {name}."],
       quizNobody: ["Nobody? There's {ein} {name} right here!"],
       quizLookOnly: ["Look, don't touch! 🍄", "Just point, don't pick!"],
+      quizNext: ["Round {n} of 3! 🍄", "On we go – round {n}!"],
+      quizLast: ["Last round! 🍄", "Round 3 – this is it!"],
       // NH90 joyride (scenes.js, Marthe's wish)
       rideCall: ["{name}, fancy a flight? 🚁"],
       rideYes: ["I'm in! 🚁"],

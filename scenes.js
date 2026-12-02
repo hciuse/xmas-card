@@ -766,6 +766,8 @@
       <path class="heli__glass" d="M130 22 Q148 22 154 34 L130 34 Z" />
       <rect class="heli__glass" x="70" y="24" width="12" height="9" rx="2" />
       <rect class="heli__glass" x="88" y="24" width="12" height="9" rx="2" />
+      <image class="heli__face" x="71.5" y="24" width="9" height="9" preserveAspectRatio="xMidYMid slice" />
+      <image class="heli__face" x="89.5" y="24" width="9" height="9" preserveAspectRatio="xMidYMid slice" />
       <rect class="heli__door" x="104" y="22" width="18" height="26" rx="2" />
       <rect class="heli__band" x="46" y="38" width="52" height="7" />
       <text class="heli__text" x="52" y="44.5">SAR</text>
@@ -787,6 +789,25 @@
     cable.className = "winch-cable";
     w.container.append(cable, el);
     const heli = { s, x: fromLeft ? -120 * s : w.width + 120 * s, y: w.height * 0.42, dir: fromLeft ? 1 : -1, cable: 0, gone: false };
+    // Passengers look out of the two cabin windows: the face photo as a square
+    const windows = [...el.querySelectorAll(".heli__face")];
+    const seated = new Map();
+    /** Puts the elf's face in a free window (no photo: the window stays empty). */
+    heli.board = (v) => {
+      const pane = windows.find((p) => ![...seated.values()].includes(p));
+      if (!pane || !v.img?.src || v.el.classList.contains("elf--no-photo")) return;
+      pane.setAttribute("href", v.img.src);
+      pane.classList.add("is-seated");
+      seated.set(v, pane);
+    };
+    /** Empties the elf's window again. */
+    heli.leave = (v) => {
+      const pane = seated.get(v);
+      if (!pane) return;
+      pane.classList.remove("is-seated");
+      pane.removeAttribute("href");
+      seated.delete(v);
+    };
     /** Where the winch cable leaves the door. */
     heli.hook = () => ({ x: heli.x + heli.dir * (124 - 90) * s, y: heli.y + (24 - 35) * s });
     w.every(() => {
@@ -1587,8 +1608,33 @@
     ...(w.lang === "en" ? { den: "the", ein: "a" } : kind.fem ? { den: "die", ein: "eine" } : { den: "den", ein: "ein" }),
   });
 
+  // The scores stay on this machine (localStorage) from visit to visit
+  const SCORES_KEY = "xmas-quiz-scores";
+
+  /** The scores saved on this machine (none if storage is blocked or empty). */
+  const loadScores = (w) => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(SCORES_KEY));
+      if (!Array.isArray(saved)) return;
+      for (const [name, points] of saved) {
+        if (typeof name === "string" && Number.isFinite(points) && points > 0) w.quiz.scores.set(name, points);
+      }
+    } catch {
+      // private window or blocked storage: scores for this visit only
+    }
+  };
+
+  const saveScores = (w) => {
+    try {
+      localStorage.setItem(SCORES_KEY, JSON.stringify([...w.quiz.scores]));
+    } catch {
+      // as above
+    }
+  };
+
   const addPoint = (w, name) => {
     w.quiz.scores.set(name, (w.quiz.scores.get(name) || 0) + 1);
+    saveScores(w);
   };
 
   /** "1. Maged 3 · 2. Du 2 · 3. Lilian 1" – most points first, ties by who scored first. */
@@ -1607,12 +1653,12 @@
 
   // ---- The quiz chalkboard (wide screens) ----------------------------------------------
   // After the first round a board stands at the far left of the snow, behind the back
-  // row; André walks over after each round and writes the top three. It stays during a
-  // flood; he waits until he is free and the water is gone (the loop in the start hook).
+  // row; after each quiz the free elf closest to it walks over and writes the top three.
+  // It stays during a flood; the update waits until the water is gone (the loop in the start hook).
   // A while after the board appears an oyster mushroom grows out of its frame, and André
   // walks over to name it (once, same waiting rules).
   const BOARD_MIN_WIDTH = 900;
-  const BOARD_W = 170; // px before scaling; slate + legs are BOARD_H tall (slate above the elves' hats)
+  const BOARD_W = 250; // px before scaling; slate + legs are BOARD_H tall (slate above the elves' hats)
   const BOARD_H = 272;
   const OYSTER_AFTER = [35, 70]; // seconds after the board appears
 
@@ -1687,7 +1733,7 @@
     return !called() && Math.abs(host.x - spot) <= 10;
   }
 
-  /** André walks to the board, wipes it and writes the current top three. */
+  /** An elf (whoever stands closest) walks to the board, wipes it and writes the current top three. */
   function* boardTrip(host) {
     const w = host.world;
     const board = w.quiz.board;
@@ -1706,7 +1752,7 @@
     const extra = els.slice(rows.length);
     if (jobs.length || extra.length) {
       host.hold("🧽");
-      board.writing = true; // watchBoard restores the old list if he is pulled away from here on
+      board.writing = true; // watchBoard restores the old list if the writer is pulled away from here on
       const wiped = [...extra, ...jobs.map((j) => els[j.i] && (j.whole ? els[j.i] : els[j.i].lastChild)).filter(Boolean)];
       wiped.forEach((el) => el.classList.add("is-wiping"));
       yield* wait(0.9);
@@ -1755,7 +1801,10 @@
     yield* walkTo(host, w.clampX(host.x + 50 * w.baseScale, host), 70);
   }
 
-  /** Every frame: send André to the board once it is due and he is free. */
+  /**
+   * Every frame: once the board is due, the free elf standing closest to it updates it;
+   * the oyster mushroom is André's (his line), once he is free.
+   */
   const watchBoard = (w) => {
     w.every(() => {
       const q = w.quiz;
@@ -1763,24 +1812,33 @@
       if (q.board.at !== `${w.width}x${w.height}`) placeBoard(w, q.board);
       const host = w.elves.find((e) => e.persona.mushroom);
       // Pulled away mid-wipe or mid-write (dragged, a scene): the last complete list comes back
-      if (q.board.writing && (!host || host.task !== "board")) restoreBoard(q.board);
+      const writer = q.board.writer;
+      if (q.board.writing && (!writer || writer.task !== "board")) restoreBoard(q.board);
       if (!q.board.oyster && w.time >= q.board.oysterAt && w.width >= BOARD_MIN_WIDTH) {
         q.board.oyster = true;
         q.board.el.classList.add("has-oyster");
         q.oysterDue = Boolean(host && host.own("oyster"));
       }
       if (!(q.boardDue || q.oysterDue) || w.width < BOARD_MIN_WIDTH || w.water || w.stories > 0) return true;
+      if (q.boardDue) {
+        if (writer && writer.task === "board") return true; // someone is on the way already
+        const near = w.elves.filter((e) => e.available).sort((a, b) => Math.abs(a.x - q.board.x) - Math.abs(b.x - q.board.x))[0];
+        if (!near) return true;
+        near.stop();
+        q.board.writer = near;
+        near.run(boardTrip(near), "board");
+        return true;
+      }
       if (!host || !host.available) return true;
       host.stop();
-      if (q.boardDue) host.run(boardTrip(host), "board");
-      else host.run(oysterTrip(host), "oyster");
+      host.run(oysterTrip(host), "oyster");
       return true;
     });
   };
 
-  /** 3–4 different species spread over the snow, out of the water. */
+  /** 4–5 different species spread over the snow, out of the water (three rounds need a few). */
   const mushroomPatch = (w) => {
-    const n = chance(0.5) ? 3 : 4;
+    const n = chance(0.5) ? 4 : 5;
     const kinds = shuffle(MUSHROOMS.slice()).slice(0, n);
     const forced = w.quiz.force && MUSHROOMS.find((k) => k.file === w.quiz.force);
     if (forced && !kinds.includes(forced)) kinds[0] = forced;
@@ -1794,8 +1852,12 @@
     return xs.map((x, i) => sprout(w, x, pick([0, 1 / 3, 2 / 3]), kinds[i]));
   };
 
+  const QUIZ_ROUNDS = 3; // a quiz is three rounds in a row, each naming another species
+  const QUIZ_PLANTED = 5; // planted mushrooms on the snow that start a quiz
+  const MAX_PLANTED = 12; // more on the snow and planting tidies away the oldest
+
   /**
-   * Starts a round with the given mushrooms (planted by the visitor) or a fresh patch.
+   * Starts a quiz (three rounds) with the given mushrooms (planted by the visitor) or a fresh patch.
    * @returns {boolean} false if André, two racers or two species are missing
    */
   const startQuiz = (w, field = null) => {
@@ -1888,53 +1950,75 @@
     }
   }
 
+  /** One round: André calls a species, the racers (and the visitor) try to be first. */
+  function* quizRound(w, host, racers, patch, target) {
+    const round = { target, patch, host, over: false, winner: null, wrong: [] };
+    w.quiz.active = round; // stays set (over) until the next round, so clicks in between plant nothing
+    const vars = quizVars(w, target);
+    const right = () => patch.filter((m) => m.kind === target && !m.gone);
+    host.face(patch.reduce((sum, m) => sum + m.x, 0) / patch.length);
+    shout(host, w.sharedLine("quizCall", vars), 3);
+    yield* wait(1.2);
+    if (target.poisonous) speak(host, w.sharedLine("quizLookOnly"), 2.4);
+    const wrongs = patch.filter((m) => m.kind !== target);
+    for (const elf of racers) {
+      const goal = wrongs.length && chance(0.25) ? pick(wrongs) : pick(right());
+      if (goal) go(elf, raceTo(elf, goal, round));
+    }
+    let t = 0;
+    while (!round.winner && t < 12 && right().length) {
+      const dt = yield;
+      t += dt;
+      const miss = round.wrong.shift();
+      if (miss) speak(host, w.sharedLine("quizWrong", { ...quizVars(w, miss.kind), who: miss.who }), 2.6);
+    }
+    round.over = true;
+    if (round.winner && round.winner !== "visitor") {
+      host.face(round.winner.x);
+      speak(host, w.sharedLine("quizRight", { ...vars, who: round.winner.name }), 2.8);
+    } else if (!round.winner && right().length) {
+      const m = right()[0];
+      if (m) {
+        m.wobble();
+        host.face(m.x);
+      }
+      speak(host, w.sharedLine("quizNobody", vars), 2.8);
+    }
+    yield* wait(2.6);
+    w.quiz.rounds += 1;
+  }
+
+  /** A quiz: QUIZ_ROUNDS rounds, each naming a species not asked yet; the top three at the end. */
   function* quizStory(w, host, racers, patch, target) {
     const cast = [host, ...racers];
     enlist(cast);
-    const round = { target, patch, host, over: false, winner: null, wrong: [] };
-    w.quiz.active = round;
-    const vars = quizVars(w, target);
-    const right = () => patch.filter((m) => m.kind === target && !m.gone);
+    const asked = [];
     try {
-      host.face(patch.reduce((sum, m) => sum + m.x, 0) / patch.length);
-      shout(host, w.sharedLine("quizCall", vars), 3);
-      yield* wait(1.2);
-      if (target.poisonous) speak(host, w.sharedLine("quizLookOnly"), 2.4);
-      const wrongs = patch.filter((m) => m.kind !== target);
-      for (const elf of racers) {
-        const goal = wrongs.length && chance(0.25) ? pick(wrongs) : pick(right());
-        if (goal) go(elf, raceTo(elf, goal, round));
-      }
-      let t = 0;
-      while (!round.winner && t < 12 && right().length) {
-        const dt = yield;
-        t += dt;
-        const miss = round.wrong.shift();
-        if (miss) speak(host, w.sharedLine("quizWrong", { ...quizVars(w, miss.kind), who: miss.who }), 2.6);
-      }
-      round.over = true;
-      if (round.winner && round.winner !== "visitor") {
-        host.face(round.winner.x);
-        speak(host, w.sharedLine("quizRight", { ...vars, who: round.winner.name }), 2.8);
-      } else if (!round.winner && right().length) {
-        const m = right()[0];
-        if (m) {
-          m.wobble();
-          host.face(m.x);
+      for (let n = 1; n <= QUIZ_ROUNDS; n++) {
+        if (lost(host)) return;
+        const left = patch.filter((m) => !m.gone);
+        const kinds = [...new Set(left.map((m) => m.kind))];
+        const fresh = kinds.filter((k) => !asked.includes(k));
+        const runners = racers.filter((e) => !lost(e));
+        if (kinds.length < 2 || !runners.length) break;
+        const now = n === 1 && kinds.includes(target) ? target : pick(fresh.length ? fresh : kinds);
+        asked.push(now);
+        if (n > 1) {
+          speak(host, n === QUIZ_ROUNDS ? w.sharedLine("quizLast") : w.sharedLine("quizNext", { n }), 2.4);
+          yield* wait(2.2);
         }
-        speak(host, w.sharedLine("quizNobody", vars), 2.8);
+        yield* quizRound(w, host, runners, patch, now);
       }
-      yield* wait(2.6);
-      w.quiz.rounds += 1;
-      if (w.quiz.scores.size && (w.quiz.rounds % 2 === 0 || round.winner === "visitor")) {
+      if (w.quiz.scores.size && !lost(host)) {
         speak(host, w.sharedLine("quizTop", { list: topThree(w) }), 3.6);
         yield* wait(3);
       }
     } finally {
-      round.over = true;
-      if (w.quiz.active === round) w.quiz.active = null;
+      const round = w.quiz.active;
+      if (round) round.over = true;
+      w.quiz.active = null;
       wrap(cast);
-      if (w.quiz.scores.size && quizBoard(w)) w.quiz.boardDue = true; // André updates the chalkboard
+      if (w.quiz.scores.size && quizBoard(w)) w.quiz.boardDue = true; // the elf closest to it updates the chalkboard
     }
   }
 
@@ -2416,6 +2500,7 @@
         }
         heli.cable = 0;
         v.el.classList.add("is-morphed");
+        heli.board(v);
         aboard.push(v);
       }
       const follow = () => aboard.forEach(ride);
@@ -2461,6 +2546,7 @@
       // Set them down again
       for (const v of [...aboard]) {
         v.el.classList.remove("is-morphed");
+        heli.leave(v);
         const lower = () => {
           const hook = heli.hook();
           v.x = hook.x;
@@ -2857,7 +2943,7 @@
         if (quizClick(w, x, y)) return; // an answer in André's quiz, not a new mushroom
         if (w.inWater(x)) return;
         const row = Math.round(depth * 3) / 3; // snap to the nearest row of elves
-        if (w.mushrooms.length >= 6) {
+        if (w.mushrooms.length >= MAX_PLANTED) {
           // tidy away the oldest – but never one André's quiz is using right now
           const patch = w.quiz.active ? w.quiz.active.patch : [];
           const oldest = w.mushrooms.find((m) => !patch.includes(m));
@@ -2865,8 +2951,8 @@
           oldest.hide();
         }
         const mushroom = sprout(w, x, row);
-        // Three or more on the snow (two kinds at least): André starts a quiz with them
-        if (!w.quiz.active && w.time - w.quiz.at > 30 && w.mushrooms.length >= 3 && new Set(w.mushrooms.map((m) => m.kind)).size >= 2 && startQuiz(w, w.mushrooms.slice())) return;
+        // Five or more on the snow (three kinds at least, one per round): André starts a quiz with them
+        if (!w.quiz.active && w.time - w.quiz.at > 30 && w.mushrooms.length >= QUIZ_PLANTED && new Set(w.mushrooms.map((m) => m.kind)).size >= QUIZ_ROUNDS && startQuiz(w, w.mushrooms.slice())) return;
         const reporter = w.elves.find((e) => e.persona.mushroom && e.available);
         if (reporter && chance(0.7) && w.time - (w.reportedAt ?? -1e9) > 15) {
           w.reportedAt = w.time;
@@ -2879,6 +2965,9 @@
         // A tap on a mushroom hidden behind an elf (phones) still answers the quiz
         w.quizTap = (x, y) => quizClick(w, x, y);
         watchBoard(w);
+        // Scores from earlier visits on this machine: the board stands from the start and an elf writes them up
+        loadScores(w);
+        if (w.quiz.scores.size && quizBoard(w)) w.quiz.boardDue = true;
         // Group scenes have no warm-up of their own: the first quiz comes after 90 s at the earliest
         if (w.sceneAt.mushroomQuiz === undefined) w.sceneAt.mushroomQuiz = w.time + 90 - 240;
         let next = rand(14, 24);

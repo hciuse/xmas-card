@@ -53,11 +53,12 @@ there (André usually comes to report it), and elves that run over a mushroom
 stumble.
 
 A small easter egg: André's mushroom quiz. Every few minutes (or as soon as you
-have planted three mushrooms of at least two kinds) he asks "Wer zeigt mir den
-Pfifferling?" and a few elves race to the right one. Click or tap the right
+have planted five mushrooms of at least three kinds) he asks "Wer zeigt mir den
+Pfifferling?" and a few elves race to the right one. A quiz is three rounds in a
+row, each with another species. Click or tap the right
 mushroom before they get there and the point is yours, under the name from your
-link or as "Du"; a wrong one and André tells you what it is. Now and then he reads
-out the top three. Scores start fresh with every visit; nobody picks or eats a
+link or as "Du"; a wrong one and André tells you what it is. After the third round
+he reads out the top three. Scores are kept in the browser on your machine (localStorage), so they grow from visit to visit and the board is up as soon as the card opens; planted mushrooms: up to 12 on the snow; nobody picks or eats a
 mushroom, and for the fly agaric André adds "Aber nur anschauen!". Admin button
 "Pilzquiz".
 On wide screens (900 px and more) a chalkboard appears at the left after the first
