@@ -32,6 +32,30 @@ const CARD_CONFIG = {
     },
   },
 
+  /**
+   * German card text per form of address, for url-generator.html (du / ihr / Sie).
+   * "ihr" is the default in `messages.de`; links carry the others.
+   */
+  messageForms: {
+    de: {
+      du: {
+        message:
+          "Wir hoffen, dass Deine Weihnachtszeit voller Wärme, Lachen und Freude ist, und wünschen Dir und Deinen Lieben eine wundervolle Weihnachtszeit und ein glückliches, gesundes neues Jahr!",
+        signature: "Dein HCIUSE-Team",
+      },
+      ihr: {
+        message:
+          "Wir hoffen, dass Eure Weihnachtszeit voller Wärme, Lachen und Freude ist, und wünschen Euch und Euren Lieben eine wundervolle Weihnachtszeit und ein glückliches, gesundes neues Jahr!",
+        signature: "Euer HCIUSE-Team",
+      },
+      sie: {
+        message:
+          "Wir hoffen, dass Ihre Weihnachtszeit voller Wärme, Lachen und Freude ist, und wünschen Ihnen und Ihren Lieben eine wundervolle Weihnachtszeit und ein glückliches, gesundes neues Jahr!",
+        signature: "Ihr HCIUSE-Team",
+      },
+    },
+  },
+
   /** Interface texts per language. */
   ui: {
     de: {

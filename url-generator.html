@@ -142,6 +142,11 @@
         box-shadow: 0 0 0 3px rgba(227, 96, 15, 0.15);
       }
 
+      .hint--warn {
+        margin: -6px 0 14px;
+        color: var(--red);
+      }
+
       .row {
         display: grid;
         grid-template-columns: 1fr 1fr;
@@ -192,6 +197,81 @@
 
       .link__name {
         font-weight: 600;
+      }
+
+      .recipient {
+        display: grid;
+        gap: 10px;
+        padding: 14px;
+        border: 1.5px solid var(--line);
+        border-radius: 12px;
+        background: #fff;
+      }
+
+      .recipient__head {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        gap: 8px;
+        align-items: center;
+      }
+
+      .recipient .field {
+        margin-bottom: 0;
+      }
+
+      .recipient label {
+        font-size: 0.8rem;
+      }
+
+      .prefixed {
+        display: flex;
+        align-items: center;
+        border: 1.5px solid var(--line);
+        border-radius: 10px;
+        background: #fff;
+      }
+
+      .prefixed:focus-within {
+        border-color: var(--orange);
+        box-shadow: 0 0 0 3px rgba(227, 96, 15, 0.15);
+      }
+
+      .prefixed span {
+        padding-left: 12px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.8rem;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+
+      .prefixed input {
+        border: 0;
+        padding-left: 2px;
+        box-shadow: none;
+      }
+
+      .recipient__subject-line {
+        font-size: 0.9rem;
+      }
+
+      .recipient__body {
+        margin: 0;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: #f7f4ee;
+        font: inherit;
+        font-size: 0.85rem;
+        line-height: 1.45;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+
+      .recipient .hint--warn {
+        margin: 0;
+      }
+
+      .recipient .actions {
+        margin-top: 0;
       }
 
       .link__url {
@@ -277,13 +357,43 @@
           <p class="hint" data-i18n="recipientsHint">Erscheint auf dem Umschlag („Für Anna“). Leer lassen für einen allgemeinen Link.</p>
         </div>
 
-        <div class="field">
-          <label for="lang" data-i18n="cardLang">Sprache der Karte</label>
-          <select id="lang">
-            <option value="de">Deutsch</option>
-            <option value="en">English</option>
-          </select>
+        <div class="row">
+          <div class="field">
+            <label for="lang" data-i18n="cardLang">Sprache der Karte</label>
+            <select id="lang">
+              <option value="de">Deutsch</option>
+              <option value="en">English</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="addressForm" data-i18n="addressForm">Anrede</label>
+            <select id="addressForm">
+              <option value="du" data-i18n="formDu">du (eine Person)</option>
+              <option value="ihr" data-i18n="formIhr" selected>ihr (eine Gruppe)</option>
+              <option value="sie" data-i18n="formSie">Sie (förmlich)</option>
+            </select>
+          </div>
         </div>
+        <p class="hint hint--warn" id="formHint" data-i18n="formHint" hidden>Geänderte Texte bleiben stehen – bitte du/ihr/Sie darin selbst prüfen.</p>
+
+        <details>
+          <summary data-i18n="emailTexts">E-Mail-Text anpassen</summary>
+          <div class="row">
+            <div class="field">
+              <label for="sender" data-i18n="sender">Absender</label>
+              <input id="sender" />
+            </div>
+            <div class="field">
+              <label for="subject" data-i18n="subject">Betreff</label>
+              <input id="subject" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="body" data-i18n="body">E-Mail-Text</label>
+            <textarea id="body" rows="9"></textarea>
+            <p class="hint" data-i18n-html="bodyHint"><code>{greeting}</code> Anrede, <code>{link}</code> Link der Karte, <code>{sender}</code> Absender.</p>
+          </div>
+        </details>
 
         <details>
           <summary data-i18n="customise">Texte anpassen</summary>
@@ -313,10 +423,20 @@
           <button type="button" class="button--ghost" id="reset" data-i18n="reset">Standardtexte wiederherstellen</button>
         </details>
 
-        <h2 data-i18n="links">Links</h2>
-        <div class="links" id="links" aria-live="polite"></div>
+        <h2 data-i18n="links">Links und E-Mails</h2>
+        <div class="field">
+          <label for="shortDomain" data-i18n="shortDomain">Kurzlinks auf</label>
+          <select id="shortDomain">
+            <option value="imis.sh">imis.sh</option>
+            <option value="hciuse.sh">hciuse.sh</option>
+          </select>
+          <p class="hint" data-i18n="shortHint">Die E-Mail nennt den Kurzlink schon; angelegt wird er auf short.imis.sh mit der Liste unten. Ohne Pfad steht der lange Link in der E-Mail.</p>
+        </div>
+        <div class="links" id="links"></div>
         <div class="actions">
           <button type="button" id="copyAll" data-i18n="copyAll">Alle Links kopieren</button>
+          <button type="button" class="button--ghost" id="copyMail" data-i18n="copyMail">Alle E-Mail-Links kopieren</button>
+          <button type="button" class="button--ghost" id="copyShort" data-i18n="copyShort">Liste für Kurzlinks kopieren</button>
         </div>
       </form>
 
@@ -361,7 +481,7 @@
           closing: "Grußformel",
           signature: "Unterschrift",
           reset: "Standardtexte wiederherstellen",
-          links: "Links",
+          links: "Links und E-Mails",
           copyAll: "Alle Links kopieren",
           preview: "Vorschau",
           previewFrame: "Vorschau der Karte",
@@ -371,6 +491,28 @@
           copy: "Kopieren",
           copied: "Kopiert ✓",
           copyPrompt: "Link kopieren:",
+          addressForm: "Anrede",
+          formDu: "du (eine Person)",
+          formIhr: "ihr (eine Gruppe)",
+          formSie: "Sie (förmlich)",
+          formHint: "Geänderte Texte bleiben stehen – bitte du/ihr/Sie darin selbst prüfen.",
+          emailTexts: "E-Mail-Text anpassen",
+          sender: "Absender",
+          subject: "Betreff",
+          body: "E-Mail-Text",
+          bodyHint: "<code>{greeting}</code> Anrede, <code>{link}</code> Link der Karte, <code>{sender}</code> Absender.",
+          shortDomain: "Kurzlinks auf",
+          shortHint: "Die E-Mail nennt den Kurzlink schon; angelegt wird er auf short.imis.sh mit der Liste unten. Ohne Pfad steht der lange Link in der E-Mail.",
+          copyShort: "Liste für Kurzlinks kopieren",
+          copyMail: "Alle E-Mail-Links kopieren",
+          pathTaken: "Dieser Kurzlink gehört schon zu einer anderen Karte – bitte einen anderen Pfad wählen.",
+          greeting: "Anrede in der E-Mail",
+          shortPath: "Kurzlink",
+          subjectLine: "Betreff:",
+          copyLink: "Link kopieren",
+          copySubject: "Betreff kopieren",
+          copyBody: "Text kopieren",
+          openMail: "In Mail öffnen",
         },
         en: {
           pageTitle: "Create card links",
@@ -391,7 +533,7 @@
           closing: "Closing",
           signature: "Signature",
           reset: "Restore default texts",
-          links: "Links",
+          links: "Links and emails",
           copyAll: "Copy all links",
           preview: "Preview",
           previewFrame: "Card preview",
@@ -401,6 +543,28 @@
           copy: "Copy",
           copied: "Copied ✓",
           copyPrompt: "Copy link:",
+          addressForm: "Form of address",
+          formDu: "du (one person)",
+          formIhr: "ihr (a group)",
+          formSie: "Sie (formal)",
+          formHint: "Edited texts are kept – please check du/ihr/Sie in them yourself.",
+          emailTexts: "Edit email text",
+          sender: "Sender",
+          subject: "Subject",
+          body: "Email text",
+          bodyHint: "<code>{greeting}</code> greeting, <code>{link}</code> card link, <code>{sender}</code> sender.",
+          shortDomain: "Short links on",
+          shortHint: "The email already names the short link; it is created on short.imis.sh from the list below. Without a path, the email carries the long link.",
+          copyShort: "Copy list for short links",
+          copyMail: "Copy all email links",
+          pathTaken: "This short link already belongs to another card – please choose another path.",
+          greeting: "Greeting in the email",
+          shortPath: "Short link",
+          subjectLine: "Subject:",
+          copyLink: "Copy link",
+          copySubject: "Copy subject",
+          copyBody: "Copy text",
+          openMail: "Open in mail",
         },
       };
 
@@ -422,6 +586,82 @@
       const FIELDS = ["title", "subtitle", "message", "closing", "signature"];
       const $ = (id) => document.getElementById(id);
       const cardUrl = new URL("index.html", window.location.href);
+
+      const FORMS = ["du", "ihr", "sie"];
+      /** Fields that follow the form of address (card text + email). */
+      const FORM_FIELDS = ["message", "signature", "subject", "body", "sender"];
+
+      /** Email texts per card language and form of address. */
+      const EMAIL = {
+        de: {
+          subject: "Frohe Weihnachten vom HCIUSE-Team 🎄",
+          you: { du: "dir", ihr: "euch", sie: "Ihnen" },
+          body: (you) =>
+            `{greeting}\n\nwir haben ${you} dieses Jahr eine kleine digitale Weihnachtskarte gebastelt:\n{link}\n\nAm besten am Computer und mit Ton öffnen. 🎶 Die Elfen freuen sich über Besuch – und reden auch mit ${you}.\n\nFrohe Weihnachten und herzliche Grüße\n{sender}`,
+          greeting: { du: "Hallo {first},", ihr: "Hallo zusammen,", sie: "Guten Tag {name}," },
+          greetingNoName: { du: "Hallo,", ihr: "Hallo zusammen,", sie: "Sehr geehrte Damen und Herren," },
+        },
+        en: {
+          subject: "Merry Christmas from the HCIUSE team 🎄",
+          you: { du: "you", ihr: "you all", sie: "you" },
+          body: (you) =>
+            `{greeting}\n\nWe made ${you} a little digital Christmas card this year:\n{link}\n\nBest opened on a computer, with sound on. 🎶 The elves love visitors – and they'll chat with you too.\n\nMerry Christmas and warm wishes,\n{sender}`,
+          greeting: { du: "Hi {first},", ihr: "Hi everyone,", sie: "Dear {name}," },
+          greetingNoName: { du: "Hi,", ihr: "Hi everyone,", sie: "Dear colleagues," },
+        },
+      };
+      const SENDER = { du: "André", ihr: "André", sie: "André Calero Valdez" };
+
+      /**
+       * Preset texts for a card language and form of address.
+       * @param {string} lang - "de" or "en"
+       * @param {string} form - "du", "ihr" or "sie"
+       * @returns {{message: string, signature: string, subject: string, body: string, sender: string, greeting: string}}
+       */
+      const presetsFor = (lang, form) => {
+        const card = CARD_CONFIG.messageForms?.[lang]?.[form] || CARD_CONFIG.messages[lang];
+        const mail = EMAIL[lang];
+        return {
+          message: card.message,
+          signature: card.signature,
+          subject: mail.subject,
+          body: mail.body(mail.you[form]),
+          sender: SENDER[form],
+          greeting: mail.greeting[form],
+        };
+      };
+
+      /** Every preset value a field can hold, so an untouched field is recognised. */
+      const presetValues = (key) =>
+        new Set(Object.keys(EMAIL).flatMap((lang) => FORMS.map((form) => presetsFor(lang, form)[key])));
+
+      /**
+       * Puts the preset texts of the chosen form into the fields that still hold a preset;
+       * edited fields stay and the hint asks to check them.
+       * @param {boolean} [force] - overwrite edited fields too
+       */
+      const applyForm = (force = false) => {
+        const presets = presetsFor($("lang").value, $("addressForm").value);
+        let kept = false;
+        FORM_FIELDS.forEach((key) => {
+          const value = $(key).value.trim();
+          if (force || !value || presetValues(key).has(value)) $(key).value = presets[key];
+          else if (value !== presets[key]) kept = true;
+        });
+        $("formHint").hidden = !kept;
+      };
+
+      /** Path for a short link: "xmas-" + the name in lowercase ASCII, at most 40 characters. */
+      const slugFor = (name) => {
+        const slug = (name || "")
+          .toLowerCase()
+          .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
+          .normalize("NFD").replace(/[̀-ͯ]/g, "")
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "");
+        if (!slug) return "xmas-2026";
+        return `xmas-${slug}`.slice(0, 40).replace(/-+$/, "");
+      };
 
       const fillDefaults = () => {
         const defaults = CARD_CONFIG.messages[$("lang").value];
@@ -464,36 +704,173 @@
       let previewTimer = null;
       let lastPreview = "";
 
+      const TITLES = new Set(["frau", "herr", "mr", "mrs", "ms", "dr", "prof"]);
+
+      /** Greeting line of the email for a recipient, by card language and form of address. */
+      const greetingFor = (name, lang, form) => {
+        if (!name) return EMAIL[lang].greetingNoName[form];
+        const words = name.split(/\s+/);
+        const first = words.find((w) => !w.endsWith(".") && !TITLES.has(w.toLowerCase())) || name;
+        return EMAIL[lang].greeting[form].replace("{first}", first).replace("{name}", name);
+      };
+
+      /**
+       * Subject, body and mailto address of one recipient's email.
+       * @param {{greeting: string, link: string}} entry
+       * @returns {{subject: string, body: string, mailto: string}}
+       */
+      const emailFor = (entry) => {
+        const subject = $("subject").value.trim();
+        const body = $("body").value
+          .replace(/\{greeting\}/g, entry.greeting)
+          .replace(/\{link\}/g, entry.link)
+          .replace(/\{sender\}/g, $("sender").value.trim());
+        return { subject, body, mailto: `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}` };
+      };
+
+      /** A typed short-link path without spaces or slashes, which would break the link. */
+      const cleanPath = (path) => path.trim().replace(/[\s/\\?#]+/g, "-").replace(/-{2,}/g, "-").replace(/^-+|-+$/g, "");
+
+      /** Per-row edits (greeting, path), kept by row key while the name stays. */
+      const overrides = new Map();
+      const rows = new Map();
+
+      const makeButton = (key, ghost = false) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        if (ghost) b.className = "button--ghost";
+        b.dataset.label = key;
+        return b;
+      };
+
+      /** Builds the elements of one recipient row; texts are filled in by updateRow(). */
+      const makeRow = (key) => {
+        const el = document.createElement("div");
+        el.className = "recipient";
+        el.innerHTML = `
+          <div class="recipient__head">
+            <div><span class="link__name"></span><span class="link__url"></span></div>
+            <a class="button button--ghost recipient__open" target="_blank" rel="noopener"></a>
+          </div>
+          <div class="row">
+            <div class="field"><label></label><input data-field="greeting" /></div>
+            <div class="field"><label></label><div class="prefixed"><span></span><input data-field="path" spellcheck="false" /></div></div>
+          </div>
+          <p class="hint hint--warn recipient__warn" hidden></p>
+          <div class="recipient__subject-line"><strong></strong> <span class="recipient__subject"></span></div>
+          <pre class="recipient__body"></pre>
+          <div class="actions"></div>`;
+        const row = { key, el, open: el.querySelector(".recipient__open"), name: el.querySelector(".link__name"), url: el.querySelector(".link__url") };
+        row.greeting = el.querySelector("[data-field=greeting]");
+        row.path = el.querySelector("[data-field=path]");
+        const labels = el.querySelectorAll("label");
+        [row.greetingLabel, row.pathLabel] = labels;
+        row.greeting.id = `greeting-${rows.size}-${Date.now()}`;
+        row.path.id = `path-${rows.size}-${Date.now()}`;
+        row.greetingLabel.htmlFor = row.greeting.id;
+        row.pathLabel.htmlFor = row.path.id;
+        row.domain = el.querySelector(".prefixed span");
+        row.warn = el.querySelector(".recipient__warn");
+        row.subjectLabel = el.querySelector(".recipient__subject-line strong");
+        row.subject = el.querySelector(".recipient__subject");
+        row.body = el.querySelector(".recipient__body");
+        row.copyLink = makeButton("copyLink");
+        row.copySubject = makeButton("copySubject", true);
+        row.copyBody = makeButton("copyBody", true);
+        row.mail = document.createElement("a");
+        row.mail.className = "button button--ghost recipient__mail";
+        row.mail.dataset.label = "openMail";
+        el.querySelector(".actions").append(row.copyLink, row.copySubject, row.copyBody, row.mail);
+        row.copyLink.addEventListener("click", () => copy(row.data.url, row.copyLink));
+        row.copySubject.addEventListener("click", () => copy(row.data.subject, row.copySubject));
+        row.copyBody.addEventListener("click", () => copy(row.data.body, row.copyBody));
+        ["greeting", "path"].forEach((field) =>
+          row[field].addEventListener("input", () => {
+            overrides.set(key, { ...overrides.get(key), [field]: row[field].value });
+          })
+        );
+        return row;
+      };
+
+      /** Sets a field's value unless the visitor is typing in it. */
+      const setValue = (input, value) => {
+        if (document.activeElement !== input && input.value !== value) input.value = value;
+      };
+
+      const updateRow = (row, entry) => {
+        row.data = entry;
+        row.name.textContent = entry.name || t("general");
+        row.url.textContent = entry.url;
+        row.warn.hidden = !entry.taken;
+        row.warn.textContent = t("pathTaken");
+        row.open.href = entry.url;
+        row.open.textContent = t("open");
+        row.greetingLabel.textContent = t("greeting");
+        row.pathLabel.textContent = t("shortPath");
+        row.domain.textContent = `${$("shortDomain").value}/s/`;
+        setValue(row.greeting, entry.greeting);
+        setValue(row.path, entry.path);
+        row.subjectLabel.textContent = t("subjectLine");
+        row.subject.textContent = entry.subject;
+        row.body.textContent = entry.body;
+        row.mail.href = entry.mailto;
+        [row.copyLink, row.copySubject, row.copyBody, row.mail].forEach((b) => {
+          if (!b.classList.contains("is-copied")) b.textContent = t(b.dataset.label);
+        });
+      };
+
       const render = () => {
         const names = $("recipients").value.split("\n").map((n) => n.trim()).filter(Boolean);
-        const entries = (names.length ? names : [""]).map((name) => ({ name, url: buildLink(name) }));
-        const list = $("links");
-        list.textContent = "";
-        entries.forEach(({ name, url }) => {
-          const row = document.createElement("div");
-          row.className = "link";
-          const text = document.createElement("div");
-          const title = document.createElement("span");
-          title.className = "link__name";
-          title.textContent = name || t("general");
-          const small = document.createElement("span");
-          small.className = "link__url";
-          small.textContent = url;
-          text.append(title, small);
-          const open = document.createElement("a");
-          open.className = "button button--ghost";
-          open.href = url;
-          open.target = "_blank";
-          open.rel = "noopener";
-          open.textContent = t("open");
-          const copyButton = document.createElement("button");
-          copyButton.type = "button";
-          copyButton.textContent = t("copy");
-          copyButton.addEventListener("click", () => copy(url, copyButton));
-          row.append(text, open, copyButton);
-          list.appendChild(row);
+        const lang = $("lang").value;
+        const form = $("addressForm").value;
+        const domain = $("shortDomain").value;
+        const seen = new Map();
+        const used = new Map(); // path → long link it stands for
+        const entries = (names.length ? names : [""]).map((name) => {
+          const n = (seen.get(name) || 0) + 1;
+          seen.set(name, n);
+          const key = `${name}\u0000${n}`;
+          const own = overrides.get(key) || {};
+          const greeting = own.greeting ?? greetingFor(name, lang, form);
+          const url = buildLink(name);
+          let path;
+          let taken = false;
+          if (own.path !== undefined) {
+            path = cleanPath(own.path);
+            taken = used.has(path) && used.get(path) !== url;
+          } else {
+            const base = slugFor(name);
+            path = base;
+            for (let i = 2; used.has(path) && used.get(path) !== url; i++) path = `${base}-${i}`;
+          }
+          if (path && !used.has(path)) used.set(path, url);
+          const link = path ? `https://${domain}/s/${path}` : url;
+          const entry = { key, name, url, path, greeting, link, taken };
+          return { ...entry, ...emailFor(entry) };
         });
+
+        const list = $("links");
+        const keys = new Set(entries.map((e) => e.key));
+        [...rows.keys()].forEach((key) => {
+          if (keys.has(key)) return;
+          rows.get(key).el.remove();
+          rows.delete(key);
+          overrides.delete(key);
+        });
+        entries.forEach((entry, i) => {
+          if (!rows.has(entry.key)) rows.set(entry.key, makeRow(entry.key));
+          const row = rows.get(entry.key);
+          if (list.children[i] !== row.el) list.insertBefore(row.el, list.children[i] || null);
+          updateRow(row, entry);
+        });
+
         list.dataset.all = entries.map((e) => (e.name ? `${e.name}: ${e.url}` : e.url)).join("\n");
+        list.dataset.mail = entries.map((e) => (e.name ? `${e.name}: ${e.link}` : e.link)).join("\n");
+        const listed = new Set();
+        list.dataset.short = entries
+          .filter((e) => e.path && !e.taken && !listed.has(e.path) && listed.add(e.path))
+          .map((e) => JSON.stringify({ key: e.path, domain, url: e.url, to: e.name }))
+          .join("\n");
 
         clearTimeout(previewTimer);
         previewTimer = setTimeout(() => {
@@ -506,15 +883,24 @@
 
       $("lang").addEventListener("change", () => {
         fillDefaults();
+        applyForm();
+        render();
+      });
+      $("addressForm").addEventListener("change", () => {
+        applyForm();
         render();
       });
       $("reset").addEventListener("click", () => {
         fillDefaults();
+        applyForm(true);
         render();
       });
       $("form").addEventListener("input", render);
+      $("shortDomain").addEventListener("change", render);
       $("form").addEventListener("submit", (e) => e.preventDefault());
       $("copyAll").addEventListener("click", (e) => copy($("links").dataset.all, e.currentTarget));
+      $("copyMail").addEventListener("click", (e) => copy($("links").dataset.mail, e.currentTarget));
+      $("copyShort").addEventListener("click", (e) => copy($("links").dataset.short, e.currentTarget));
 
       /** Puts the interface texts of the chosen language into the page. */
       const applyUiLang = () => {
@@ -543,6 +929,7 @@
 
       applyUiLang();
       fillDefaults();
+      applyForm(true);
       render();
     </script>
   </body>
