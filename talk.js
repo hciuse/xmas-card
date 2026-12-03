@@ -299,6 +299,24 @@
    * @param {string} recipient - Name from the link, or ""
    * @returns {string}
    */
+  /**
+   * Fills {R} when the link names nobody, so no line starts with a stray comma:
+   * "{R}, du bist lustig!" → "Du bist lustig!", "Hallo {R}!" / "Für dich, {R}!" → "Hallo!" /
+   * "Für dich!", any other {R} → "du" / "you".
+   * @param {string} text - a line with {R}
+   * @param {string} lang - "de" or "en"
+   * @returns {string} the line without the placeholder
+   */
+  const withoutName = (text, lang) => {
+    const you = lang === "en" ? "you" : "du";
+    const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+    return text
+      .replace(/(^|[.!?]\s+)\{R\}\s*,\s*(\p{L})/gu, (m, pre, c) => pre + c.toUpperCase()) // "{R}, du …" → "Du …"
+      .replace(/,?\s*\{R\}(?=\s*(?:[!?.,)…]|$))/g, "") // "Hallo {R}!", "Für dich, {R}!"
+      .replace(/(^|[.!?]\s+)\{R\}/g, (m, pre) => pre + cap(you))
+      .replace(/\{R\}/g, you);
+  };
+
   const promptFor = (about, elf, recipient) => {
     const parts = [about.intro(elf.name)];
     if (elf.facts.pitch) parts.push(about.pitch(elf.facts.pitch[0]));
@@ -339,7 +357,7 @@
     // ---- Lines ----------------------------------------------------------------
     const fillLine = (text, elf) => {
       let t = String(text);
-      if (!recipient) t = t.replace(/,?\s*\{R\}/g, "");
+      if (!recipient) t = withoutName(t, lang);
       const pitch = (elf.facts.pitch && pick(elf.facts.pitch)) || elf.own("musing") || pick(chat.fallback);
       const rwth = (elf.persona.musing || []).filter((l) => /RWTH/.test(l));
       const topic = elf.facts.topic ? pick(elf.facts.topic) : "";

@@ -2790,6 +2790,71 @@
     }
   }
 
+  // ---- On this day: facts about today's date, then the days before (days.js) ----------
+  // One elf tells another what happened on a day like today; the other reacts. Today's
+  // facts come first (the first one about 40–50 s in), then yesterday's and so on back to
+  // December 1, each once per visit. Only in December.
+  const dayQueue = (w) => {
+    if (w.dayQueue) return w.dayQueue;
+    const date = w.today || new Date();
+    const queue = [];
+    if (typeof CARD_DAYS !== "undefined" && date.getMonth() === 11) {
+      for (let d = date.getDate(); d >= 1; d--) {
+        for (const fact of shuffle((CARD_DAYS.days[d] || []).slice())) {
+          if (fact[w.lang] || fact.de) queue.push({ d, fact, ago: date.getDate() - d });
+        }
+      }
+    }
+    return (w.dayQueue = queue);
+  };
+
+  function* dayFactStory(w, teller, listener, item) {
+    const cast = [teller, listener];
+    enlist(cast);
+    try {
+      const t = CARD_DAYS.intro[w.lang] || CARD_DAYS.intro.de;
+      const fact = item.fact[w.lang] || item.fact.de;
+      const date = t.date.replace("{d}", item.d);
+      const years = (w.today || new Date()).getFullYear() - (item.fact.year || 0);
+      const fill = (text) => text.replace(/\{date\}/g, date).replace(/\{years\}/g, years);
+      go(listener, walkTo(listener, teller.x + (listener.x < teller.x ? -60 : 60) * w.baseScale, 110));
+      yield* sync([listener], 8);
+      if (lost(teller)) return;
+      teller.face(listener.x);
+      if (!lost(listener)) listener.face(teller.x);
+      teller.hold("📅");
+      anim(teller, "talk");
+      speak(teller, fill(pick(item.ago === 0 ? t.today : item.ago === 1 ? t.yesterday : t.past)), 2.8);
+      yield* wait(2.6);
+      const text = fill(fact.text);
+      const secs = clamp(2.5 + text.length * 0.045, 3.5, 7.5);
+      speak(teller, text, secs);
+      yield* wait(secs - 0.5);
+      anim(teller, "idle");
+      if (!lost(teller)) teller.hold(null);
+      if (lost(listener)) return;
+      anim(listener, "cheer");
+      speak(listener, fill(fact.reply || pick(t.react)), 2.8);
+      yield* wait(2.6);
+    } finally {
+      if (!lost(teller)) teller.hold(null);
+      wrap(cast);
+    }
+  }
+
+  /** Tells the next fact in the queue (the teller: `lead` if free, else any free elf). */
+  const dayFact = (w, lead) => {
+    const queue = dayQueue(w);
+    if (!queue.length) return false;
+    const free = w.elves.filter((e) => e.available && e.visible && !e.dragging && !e.airborne);
+    const teller = lead && free.includes(lead) ? lead : pick(free);
+    const listener = teller && nearestTo(free.filter((e) => e !== teller), teller.x)[0];
+    if (!listener) return false;
+    w.sceneAt.dayFact = w.time;
+    w.story(dayFactStory(w, teller, listener, queue.shift()), "dayFact");
+    return true;
+  };
+
   // ---- Registration ----------------------------------------------------------------
   const story = (fn, name) => (elf, w, ...args) => {
     w.story(fn(w, elf, ...args), name);
@@ -2858,6 +2923,13 @@
           if (!partner) return false;
           w.story(rideStory(w, elf, partner, "sarex"), "sarex");
         },
+      },
+      {
+        name: "dayFact",
+        cooldown: 90,
+        warmup: 60,
+        weight: (elf, w) => (dayQueue(w).length && othersAvailable(w, [elf]).length ? 0.9 : 0),
+        start: (elf, w) => (dayFact(w, elf) ? undefined : false),
       },
       {
         name: "heliExercise",
@@ -3095,6 +3167,15 @@
           if (greetIn > 0) return true;
           if (greeting(w)) return false;
           greetIn = 1.5;
+          return true;
+        });
+        // The first fact about today's date (days.js), after the greeting
+        let factIn = rand(40, 50);
+        w.every((dt) => {
+          factIn -= dt;
+          if (factIn > 0) return true;
+          if (!dayQueue(w).length || dayFact(w)) return false;
+          factIn = 2;
           return true;
         });
         let next = rand(14, 24);

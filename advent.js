@@ -92,7 +92,8 @@
   // ---- Advent calendar on the back of the card -------------------------------------------
   // A folded corner flips the card. 24 doors in a fixed shuffled order; only today's door
   // opens. Doors opened on this machine stay open (localStorage); older ones stay locked
-  // unless the visitor begs the elves three times in the chat ("bitte" + "öffnen") –
+  // unless the visitor begs the elves once in the chat – "bitte bitte bitte", "bitte öffnen",
+  // "Macht die alten Türchen auf!", "please open the old doors" … (see isPlea()) –
   // beg() is talk.js's `outsideReply` hook.
 
   const load = (key) => {
@@ -122,8 +123,34 @@
     return list;
   };
 
-  const PLEASE = /\b(bitte|bitteschön|biddeschön|bütte|please|pls|plz)\b/i;
-  const OPEN = /(öffne|öffnen|aufmach|mach\w*\s.*\bauf\b|aufschließ|schließ\w*\s.*\bauf\b|türchen|\bopen|unlock|\bdoors?\b)/i;
+  // Words for begging, as whole words (umlauts count as letters): stretched ones too
+  // ("biiitte", "pleeease"), and the dialect ones
+  const word = (body) => new RegExp(`(?<!\\p{L})(?:${body})(?!\\p{L})`, "giu");
+  const PLEASE = word("b+i+t+e+(?:sch[öo]e?n)?|bidde|b[üu]dde|b[üu]tte|pl+e+a+s+e+|pls|plz|pliz|plis|plees|pretty please");
+  const OPEN_VERB = word("öffne\\p{L}*|aufmach\\p{L}*|auf\\s*machen|mach\\p{L}*\\s(?:.*\\s)?auf|aufschließ\\p{L}*|schließ\\p{L}*\\s(?:.*\\s)?auf|aufsperr\\p{L}*|entsperr\\p{L}*|freischalt\\p{L}*|open\\p{L}*|unlock\\p{L}*");
+  const DOOR = word("türchen|türe?n?|tuerchen|kalender\\p{L}*|doors?|calendar");
+  const OLD = word("alte\\p{L}*|verpasst\\p{L}*|gestrig\\p{L}*|gestern|vorher\\p{L}*|früher\\p{L}*|vergangen\\p{L}*|vorige\\p{L}*|old\\p{L}*|missed|past|earlier|yesterday\\p{L}*|previous|all|alle");
+  const AUF = word("auf");
+  const PRETTY = word("pretty please|bitte bitte schön");
+  const count = (re, text) => (text.match(re) || []).length;
+
+  /**
+   * Is this chat message a plea for the old doors? One is enough. Any of:
+   * "please" said twice or more ("bitte bitte bitte"), "please" with opening or doors
+   * ("bitte aufmachen", "please, the doors!"), or opening with doors, or doors with old
+   * ones ("Macht die Türchen auf!", "Ich will die alten Türchen", "can I see the missed doors?").
+   * @param {string} text - the visitor's chat message
+   * @returns {string|null} "please" (only begging, no doors named), "doors", or null
+   */
+  const isPlea = (text) => {
+    const please = count(PLEASE, text) + count(PRETTY, text); // "pretty please" counts twice
+    const door = count(DOOR, text) > 0;
+    const open = count(OPEN_VERB, text) > 0 || (door && count(AUF, text) > 0); // "Tür auf!"
+    const old = count(OLD, text) > 0;
+    if ((please && (open || door)) || (open && door) || (door && old)) return "doors";
+    if (please >= 2) return "please";
+    return null;
+  };
 
   const createCalendar = ({ date, ui, lang, card, doors }) => {
     const c = ui.calendar;
@@ -133,7 +160,6 @@
     const stored = load(key);
     const opened = new Set(Array.isArray(stored.opened) ? stored.opened : []);
     let begged = Boolean(stored.begged);
-    let pleas = 0;
     const store = () => save(key, { opened: [...opened], begged, seen: true });
     const dayDate = (d) => new Date(year, 11, d);
     const when = (d) => c.date.replace("{d}", d);
@@ -282,11 +308,15 @@
      * @returns {{text: string, mood: string}|null} the elf's answer, or null (not a plea)
      */
     const beg = (text) => {
-      if (!PLEASE.test(text) || !OPEN.test(text)) return null;
+      const plea = isPlea(text);
+      if (!plea) return null;
       const pick = (list) => list[Math.floor(Math.random() * list.length)];
-      if (!pastLocked()) return { text: pick(begged ? c.begAgain : c.begNone), mood: "wave" };
-      pleas += 1;
-      if (pleas < 3) return { text: pick(pleas === 1 ? c.beg1 : c.beg2), mood: "talk" };
+      if (!pastLocked()) {
+        // "bitte bitte" about something else is none of the calendar's business
+        if (plea === "please") return null;
+        return { text: pick(begged ? c.begAgain : c.begNone), mood: "wave" };
+      }
+      // One plea is enough (beg1/beg2 were the answers to the first two of three)
       begged = true;
       store();
       paint();

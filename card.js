@@ -187,6 +187,7 @@
     reducedMotion,
     recipient: recipientName, // named on the mushroom quiz list
   });
+  world.today = today; // the card's day (also ?date=…): facts about it in days.js
 
   // ---- Talking to the elves (talk.js) ---------------------------------------------------
   const talk = window.XmasTalk
@@ -245,6 +246,7 @@
         drone: "Drohne",
         star: "Sternschnuppe",
         greeting: "Grüße vom IMIS",
+        dayFact: "Kalenderblatt (heute zuerst)",
         sleigh: "Schlitten",
         somersault: "Salto",
         cartwheel: "Rad schlagen",
@@ -296,6 +298,7 @@
         drone: "Drone",
         star: "Shooting star",
         greeting: "Greetings from IMIS",
+        dayFact: "On this day (today first)",
         sleigh: "Sleigh",
         somersault: "Somersault",
         cartwheel: "Cartwheel",
