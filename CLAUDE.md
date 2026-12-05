@@ -1,6 +1,6 @@
 # CLAUDE.md - AI Assistant Guide for xmas-card Repository
 
-**Last Updated:** 2026-11-30
+**Last Updated:** 2026-12-05
 **Repository:** xmas-card
 **Purpose:** Interactive Christmas card application
 
@@ -65,7 +65,7 @@ xmas-card/
 ├── elves.js                       # Elf village simulation (behaviours, physics, sleigh, gifts)
 ├── scenes.js                      # Personality scenes cast by tags (RWTH, SAR, masks, rumour, flood …)
 ├── play.js                        # Mouse play: sky drops, laser, cursor chase, shooting star, storm, drawn polonaise, mistletoe
-├── url-generator.html             # Builds personalised ?msg= links (batch, live preview, DE/EN interface); form of address du/ihr/Sie, an email per recipient (subject, body, mailto) with its short link on imis.sh/hciuse.sh
+├── url-generator.html             # Builds personalised ?msg= links (batch, live preview, DE/EN interface); form of address du/ihr/Sie, greeting formula per batch and gender per recipient ("Frau …"/"Herr …" in the list), first name for the elves (`call`), an email per recipient (subject, body, mailto) with its short link on imis.sh/hciuse.sh
 ├── scripts/deploy.sh              # Upload to the server in .env.deploy (SFTP/FTP; never commit .env.deploy)
 ├── scripts/serve-tailnet.sh        # `start`/`stop`: the repo on the tailnet (face cropper from another device); scripts/serve-safe.py on 127.0.0.1:8001 (no dotfiles) behind Tailscale Serve :8000
 ├── scripts/crop-faces.py          # Writes faces/web/*.jpg (+ web/<name>/<mood>.jpg) from faces/face-crops.js; picks up mood folders
@@ -97,7 +97,7 @@ xmas-card/
 - **play.js** - Mouse play via a `start` hook: sky clicks drop items (`world.dropGift(x, y, {emoji, food})`, food is eaten by the race winner, max 3), press-and-hold laser (350 ms; the click that ends a hold is swallowed), cursor chase (mouse only; `window.XmasPlay.settings`). Round 2: a sky click drops after 280 ms so a double-click can send a shooting star instead (`world.action("star", {at, wishes})`); mouse shake (5 swings ≥ 30 px in 1 s) → 6 s storm (`snow.setWind`, `snow.setIntensity`, task `storm`, every 15 s at most); a press on the snow that moves 24 px before the laser starts draws a path → `world.congaAlong(leader, followers, [{x, depth}])`; mouse resting 0.8 s above two elves ≤ 110 px apart → mistletoe (task `mistletoe`, uses up the rest so no cursor chase). Admin actions `storm`, `mistletoe`. Elves in a rescue, scene, shared activity or answering are never recruited. Sleepers (elves.js): mouse over → `elf.snoring` (big red Zs), click → `grumpyWake`.
 - **snow.js** - `XmasSnow.create()` returns `{ start, burst, setCatchers, setIntensity, setWind, setQuality }`. Catchers (hat tops) are queried every frame. `setQuality(q)` (q < 1: fewer flakes, canvases at 1×) is used by the frame-rate watchdog.
 - **advent.js** - `XmasAdvent.create({ date, ui, card })` (called by card.js): `.wreath` on the card's snow cap from the 1st Advent to Dec 26, candles = Advent Sundays passed (`season(date)`, `adventSundays(year)`; the 4th is the last Sunday before Dec 25), burning candles 3 px shorter per week; `.advent-star` (fixed, behind the card) from the 1st Advent to Jan 6: progress = time since the 1st Advent / until Dec 24, first up the sky right of the card, from 75 % along above the card to the middle above the wreath, growing; narrow screens keep it along the top edge. Advent calendar (`createCalendar`): a folded corner (`.card__corner`, bottom right on both sides) flips the card (`.card.is-flipped`, 3D; front parts `backface-visibility: hidden`, `.card__back` is turned already; the hidden side is `inert`). 24 doors from `CARD_ADVENT_DOORS` in a fixed shuffled order (seeded by the year); only today's door opens, then shows its icon, a click on the icon shows the concept (`.calendar__note`, closes on any click away or Escape). Opened doors are kept in localStorage (`xmas-advent-<year>`: `opened`, `begged`, `seen`); missed doors are locked until the visitor begs once in the chat (`beg(text)`, wired as talk.js `outsideReply`; `isPlea()`: two please words such as "bitte bitte" (stretched "biiitte", "bütte", "pretty please" count too), a please word with an opening or door word, an opening word with a door word ("Tür auf!"), or a door word with an old one ("die alten Türchen"); a mere "bitte bitte" is ignored when no door is locked; answer `ui.calendar.beg3`, `beg1/2` are left from the three-plea version). Future doors shake. Strings `ui.advent`, `ui.calendar` (de/en). `?date=2026-12-24` (or `…T18:00`) in card.js pretends another day for the countdown, wreath and star.
-- **card.js** - Decodes `?msg=` (base64 or base64url JSON: `to`, `lang`, `title`, `subtitle`, `message`, `closing`, `signature`), then starts snow and elves. Frame-rate watchdog `watchFrames()`: under 75 % of the screen's rate (learnt from the quickest frames, max 60; so 45 fps at 60 Hz, 22.5 at 30 Hz) for 3 s → `setQuality(level)` (level 1: `snow.setQuality(0.5)`, `body.is-lite` drops drop-shadow filters and decorative loops; level 2: snow 0.3, `world.frameSkip = 2`: drawn every other frame, updated in two steps of ≤ 0.05 s), back up after 30 s at full speed (at most twice); `?quality=high` disables it; `body[data-quality]` shows the level.
+- **card.js** - Decodes `?msg=` (base64 or base64url JSON: `to`, `call`, `lang`, `title`, `subtitle`, `message`, `closing`, `signature`; `to` is the envelope's name, `call` the name the elves and the quiz use, falling back to `to`), then starts snow and elves. Frame-rate watchdog `watchFrames()`: under 75 % of the screen's rate (learnt from the quickest frames, max 60; so 45 fps at 60 Hz, 22.5 at 30 Hz) for 3 s → `setQuality(level)` (level 1: `snow.setQuality(0.5)`, `body.is-lite` drops drop-shadow filters and decorative loops; level 2: snow 0.3, `world.frameSkip = 2`: drawn every other frame, updated in two steps of ≤ 0.05 s), back up after 30 s at full speed (at most twice); `?quality=high` disables it; `body[data-quality]` shows the level.
 
 Scripts are classic (non-module) scripts so the card also works from `file://`.
 
@@ -608,6 +608,13 @@ Before committing, verify:
 ---
 
 ## Changelog
+
+### Formal greetings in the URL generator - 2026-12-05
+- "Frau Wiebke Krogmann" / "Herr …" in the name list sets the gender; the envelope shows "Für Wiebke Krogmann" (Frau/Herr only stays when there is no first name, "Frau Krogmann"); first word = first name, the rest = surname ("Calero Valdez"), Prof./Dr. kept
+- Greeting formula per batch (`#formula`, by language and du/ihr/Sie): Sie "Liebe/r Frau/Herr …" (default), "Sehr geehrte/r …", "Guten Tag Frau/Herr …"; du "Liebe/r Vorname", "Hallo Vorname"; ihr "Hallo zusammen", "Liebe alle", "Ihr Lieben"; without a gender the neutral form ("Guten Tag Wiebke Krogmann,", "Hallo Anna,")
+- Per recipient: gender (Frau / Herr / –) and "Elfen sagen" (first name; empty for ihr groups)
+- Links carry `call` (the first name) next to `to`: the elves and the quiz board use `call`, the envelope `to`; old links unchanged
+- New default email text ("Wir wollen uns bei Ihnen/Dir/Euch für die tolle Zusammenarbeit bedanken …"), English translated
 
 ### Emails and short links in the URL generator - 2026-12-03
 - Form of address per batch: du / ihr / Sie; changes the card text („Deine/Eure/Ihre Weihnachtszeit", „Dein/Euer/Ihr HCIUSE-Team") and the email; texts edited by hand stay, with a hint to check them

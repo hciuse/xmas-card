@@ -270,6 +270,15 @@
         margin: 0;
       }
 
+      /* Gender (narrow) and the name the elves use */
+      .row--who {
+        grid-template-columns: minmax(0, 8rem) minmax(0, 1fr);
+      }
+
+      .row--three {
+        grid-template-columns: 1fr 1fr 1.4fr;
+      }
+
       .recipient .actions {
         margin-top: 0;
       }
@@ -353,11 +362,12 @@
         <h2 data-i18n="recipients">Empfänger:innen</h2>
         <div class="field">
           <label for="recipients" data-i18n="recipientsLabel">Namen (eine Zeile pro Karte)</label>
-          <textarea id="recipients" placeholder="Anna&#10;Familie Schmidt&#10;Prof. Müller" data-i18n-placeholder="recipientsPlaceholder"></textarea>
+          <textarea id="recipients" placeholder="Anna&#10;Familie Schmidt&#10;Prof. Müller&#10;Frau Wiebke Krogmann" data-i18n-placeholder="recipientsPlaceholder"></textarea>
           <p class="hint" data-i18n="recipientsHint">Erscheint auf dem Umschlag („Für Anna“). Leer lassen für einen allgemeinen Link.</p>
+          <p class="hint" data-i18n="recipientsGender">„Frau …“ oder „Herr …“ vorn wählt die Anrede in der E-Mail; auf dem Umschlag steht der Name ohne Frau/Herr.</p>
         </div>
 
-        <div class="row">
+        <div class="row row--three">
           <div class="field">
             <label for="lang" data-i18n="cardLang">Sprache der Karte</label>
             <select id="lang">
@@ -372,6 +382,10 @@
               <option value="ihr" data-i18n="formIhr" selected>ihr (eine Gruppe)</option>
               <option value="sie" data-i18n="formSie">Sie (förmlich)</option>
             </select>
+          </div>
+          <div class="field">
+            <label for="formula" data-i18n="formula">Begrüßung in der E-Mail</label>
+            <select id="formula"></select>
           </div>
         </div>
         <p class="hint hint--warn" id="formHint" data-i18n="formHint" hidden>Geänderte Texte bleiben stehen – bitte du/ihr/Sie darin selbst prüfen.</p>
@@ -470,7 +484,7 @@
           uiLang: "Sprache der Seite",
           recipients: "Empfänger:innen",
           recipientsLabel: "Namen (eine Zeile pro Karte)",
-          recipientsPlaceholder: "Anna\nFamilie Schmidt\nProf. Müller",
+          recipientsPlaceholder: "Anna\nFamilie Schmidt\nProf. Müller\nFrau Wiebke Krogmann",
           recipientsHint: "Erscheint auf dem Umschlag („Für Anna“). Leer lassen für einen allgemeinen Link.",
           cardLang: "Sprache der Karte",
           customise: "Texte anpassen",
@@ -513,6 +527,14 @@
           copySubject: "Betreff kopieren",
           copyBody: "Text kopieren",
           openMail: "In Mail öffnen",
+          recipientsGender: "„Frau …“ oder „Herr …“ vorn wählt die Anrede in der E-Mail; auf dem Umschlag steht der Name ohne Frau/Herr.",
+          formula: "Begrüßung in der E-Mail",
+          gender: "Anrede als",
+          genderF: "Frau",
+          genderM: "Herr",
+          genderN: "–",
+          call: "Elfen sagen",
+          callHint: "leer: Name vom Umschlag",
         },
         en: {
           pageTitle: "Create card links",
@@ -522,7 +544,7 @@
           uiLang: "Page language",
           recipients: "Recipients",
           recipientsLabel: "Names (one line per card)",
-          recipientsPlaceholder: "Anna\nThe Smith family\nProf. Miller",
+          recipientsPlaceholder: "Anna\nThe Smith family\nProf. Miller\nMs Wiebke Krogmann",
           recipientsHint: "Shown on the envelope (“For Anna”). Leave empty for a general link.",
           cardLang: "Card language",
           customise: "Edit texts",
@@ -565,6 +587,14 @@
           copySubject: "Copy subject",
           copyBody: "Copy text",
           openMail: "Open in mail",
+          recipientsGender: "“Frau …”/“Ms …” or “Herr …”/“Mr …” in front picks the greeting in the email; the envelope shows the name without it.",
+          formula: "Greeting in the email",
+          gender: "Address as",
+          genderF: "Ms / Frau",
+          genderM: "Mr / Herr",
+          genderN: "–",
+          call: "Elves say",
+          callHint: "empty: name on the envelope",
         },
       };
 
@@ -595,9 +625,9 @@
       const EMAIL = {
         de: {
           subject: "Frohe Weihnachten vom HCIUSE-Team 🎄",
-          you: { du: "dir", ihr: "euch", sie: "Ihnen" },
+          you: { du: "Dir", ihr: "Euch", sie: "Ihnen" },
           body: (you) =>
-            `{greeting}\n\nwir haben ${you} dieses Jahr eine kleine digitale Weihnachtskarte gebastelt:\n{link}\n\nAm besten am Computer und mit Ton öffnen. 🎶 Die Elfen freuen sich über Besuch – und reden auch mit ${you}.\n\nFrohe Weihnachten und herzliche Grüße\n{sender}`,
+            `{greeting}\n\nWir wollen uns bei ${you} für die tolle Zusammenarbeit bedanken und haben auch dieses Jahr eine kleine digitale Weihnachtskarte gebastelt:\n{link}\n\nDie Karte funktioniert am besten am Computer und mit Ton. 🎶 Die Elfen freuen sich über Besuch und reden auch mit ${you}.\n\nFrohe Weihnachten und herzliche Grüße\n{sender}`,
           greeting: { du: "Hallo {first},", ihr: "Hallo zusammen,", sie: "Guten Tag {name}," },
           greetingNoName: { du: "Hallo,", ihr: "Hallo zusammen,", sie: "Sehr geehrte Damen und Herren," },
         },
@@ -605,12 +635,50 @@
           subject: "Merry Christmas from the HCIUSE team 🎄",
           you: { du: "you", ihr: "you all", sie: "you" },
           body: (you) =>
-            `{greeting}\n\nWe made ${you} a little digital Christmas card this year:\n{link}\n\nBest opened on a computer, with sound on. 🎶 The elves love visitors – and they'll chat with you too.\n\nMerry Christmas and warm wishes,\n{sender}`,
+            `{greeting}\n\nWe'd like to thank ${you} for the great collaboration, and once again we made a little digital Christmas card this year:\n{link}\n\nThe card works best on a computer with sound on. 🎶 The elves love visitors and will chat with ${you} too.\n\nMerry Christmas and warm wishes,\n{sender}`,
           greeting: { du: "Hi {first},", ihr: "Hi everyone,", sie: "Dear {name}," },
           greetingNoName: { du: "Hi,", ihr: "Hi everyone,", sie: "Dear colleagues," },
         },
       };
       const SENDER = { du: "André", ihr: "André", sie: "André Calero Valdez" };
+
+      /**
+       * Greeting formulas per card language and form of address; the first is the default.
+       * f / m / n: for Frau, Herr and no gender; t (optional): with an academic title.
+       * {first} first name, {last} surname with titles, {full} the name on the envelope.
+       */
+      const FORMULAS = {
+        de: {
+          du: [
+            { id: "liebe", label: "Liebe/r Vorname", f: "Liebe {first},", m: "Lieber {first},", n: "Hallo {first}," },
+            { id: "hallo", label: "Hallo Vorname", f: "Hallo {first},", m: "Hallo {first},", n: "Hallo {first}," },
+          ],
+          ihr: [
+            { id: "hallo", label: "Hallo zusammen", f: "Hallo zusammen,", m: "Hallo zusammen,", n: "Hallo zusammen," },
+            { id: "alle", label: "Liebe alle", f: "Liebe alle,", m: "Liebe alle,", n: "Liebe alle," },
+            { id: "lieben", label: "Ihr Lieben", f: "Ihr Lieben,", m: "Ihr Lieben,", n: "Ihr Lieben," },
+          ],
+          sie: [
+            { id: "liebe", label: "Liebe/r Frau/Herr …", f: "Liebe Frau {last},", m: "Lieber Herr {last},", n: "Guten Tag {full}," },
+            { id: "geehrt", label: "Sehr geehrte/r …", f: "Sehr geehrte Frau {last},", m: "Sehr geehrter Herr {last},", n: "Guten Tag {full}," },
+            { id: "tag", label: "Guten Tag Frau/Herr …", f: "Guten Tag Frau {last},", m: "Guten Tag Herr {last},", n: "Guten Tag {full}," },
+          ],
+        },
+        en: {
+          du: [
+            { id: "hi", label: "Hi first name", f: "Hi {first},", m: "Hi {first},", n: "Hi {first}," },
+            { id: "dear", label: "Dear first name", f: "Dear {first},", m: "Dear {first},", n: "Dear {first}," },
+          ],
+          ihr: [
+            { id: "hi", label: "Hi everyone", f: "Hi everyone,", m: "Hi everyone,", n: "Hi everyone," },
+            { id: "dear", label: "Dear all", f: "Dear all,", m: "Dear all,", n: "Dear all," },
+          ],
+          sie: [
+            { id: "dear", label: "Dear Ms/Mr …", f: "Dear Ms {last},", m: "Dear Mr {last},", n: "Dear {full},", t: "Dear {last}," },
+            { id: "hello", label: "Hello Ms/Mr …", f: "Hello Ms {last},", m: "Hello Mr {last},", n: "Hello {full},", t: "Hello {last}," },
+          ],
+        },
+      };
 
       /**
        * Preset texts for a card language and form of address.
@@ -670,12 +738,17 @@
         });
       };
 
-      /** Builds the link for one recipient (only fields that differ from the defaults). */
-      const buildLink = (to) => {
+      /**
+       * Builds the link for one recipient (only fields that differ from the defaults).
+       * @param {string} to - name on the envelope
+       * @param {string} [call] - name the elves use, if it differs
+       */
+      const buildLink = (to, call = "") => {
         const lang = $("lang").value;
         const defaults = CARD_CONFIG.messages[lang];
         const data = {};
         if (to) data.to = to;
+        if (to && call && call !== to) data.call = call;
         if (lang !== CARD_CONFIG.defaultLang) data.lang = lang;
         FIELDS.forEach((key) => {
           const value = $(key).value.trim();
@@ -705,13 +778,57 @@
       let lastPreview = "";
 
       const TITLES = new Set(["frau", "herr", "mr", "mrs", "ms", "dr", "prof"]);
+      /** Words in front of a name that set the gender of the greeting. */
+      const GENDER_WORDS = { frau: "f", fr: "f", mrs: "f", ms: "f", herr: "m", herrn: "m", hr: "m", mr: "m" };
+      /** First words of a group's name ("Familie Schmidt"): no first name for the elves. */
+      const GROUP_WORDS = new Set(["familie", "family", "team", "the", "gruppe", "group", "ag", "lehrstuhl", "institut", "abteilung"]);
 
-      /** Greeting line of the email for a recipient, by card language and form of address. */
-      const greetingFor = (name, lang, form) => {
-        if (!name) return EMAIL[lang].greetingNoName[form];
-        const words = name.split(/\s+/);
-        const first = words.find((w) => !w.endsWith(".") && !TITLES.has(w.toLowerCase())) || name;
-        return EMAIL[lang].greeting[form].replace("{first}", first).replace("{name}", name);
+      /**
+       * Splits a name line: "Frau Prof. Wiebke Krogmann" → gender "f", titles "Prof.",
+       * first "Wiebke", last "Krogmann", to "Prof. Wiebke Krogmann" (for the envelope).
+       * After Frau/Herr a single word is the surname; Frau/Herr stays on the envelope then.
+       * @param {string} line
+       * @returns {{to: string, gender: string, titles: string, first: string, last: string}}
+       */
+      const parseName = (line) => {
+        const words = (line || "").trim().split(/\s+/).filter(Boolean);
+        const lead = (words[0] || "").toLowerCase().replace(/\.$/, "");
+        const gender = words.length > 1 && GENDER_WORDS[lead] ? GENDER_WORDS[lead] : "";
+        const rest = words.slice(gender ? 1 : 0);
+        const titles = [];
+        while (rest.length > 1 && (rest[0].endsWith(".") || TITLES.has(rest[0].toLowerCase()))) titles.push(rest.shift());
+        let first = "";
+        let last = "";
+        if (GROUP_WORDS.has((rest[0] || "").toLowerCase())) last = "";
+        else if ((gender || titles.length) && rest.length === 1) last = rest[0]; // "Frau Krogmann", "Prof. Müller"
+        else if (rest.length) [first, last] = [rest[0], rest.slice(1).join(" ")];
+        const to = first ? [...titles, ...rest].join(" ") : words.join(" ");
+        return { to, gender, titles: titles.join(" "), first, last };
+      };
+
+      /** The formulas offered for the chosen card language and form of address. */
+      const formulasFor = (lang, form) => FORMULAS[lang][form];
+
+      /**
+       * Greeting line of the email for a recipient.
+       * @param {ReturnType<typeof parseName>} person
+       * @param {string} gender - "f", "m" or "" (the row's choice)
+       * @param {string} lang
+       * @param {string} form
+       * @param {string} formulaId
+       */
+      const greetingFor = (person, gender, lang, form, formulaId) => {
+        if (!person.to) return EMAIL[lang].greetingNoName[form];
+        const list = formulasFor(lang, form);
+        const formula = list.find((f) => f.id === formulaId) || list[0];
+        const lastName = [person.titles, person.last].filter(Boolean).join(" ");
+        let template = formula[gender] || formula.n;
+        if (gender && formula.t && person.titles) template = formula.t;
+        if (template.includes("{last}") && !lastName) template = formula.n;
+        return template
+          .replace("{first}", person.first || person.to)
+          .replace("{last}", lastName || person.to)
+          .replace("{full}", person.to);
       };
 
       /**
@@ -752,6 +869,10 @@
             <div><span class="link__name"></span><span class="link__url"></span></div>
             <a class="button button--ghost recipient__open" target="_blank" rel="noopener"></a>
           </div>
+          <div class="row row--who">
+            <div class="field"><label></label><select data-field="gender"><option value="f"></option><option value="m"></option><option value=""></option></select></div>
+            <div class="field"><label></label><input data-field="call" /></div>
+          </div>
           <div class="row">
             <div class="field"><label></label><input data-field="greeting" /></div>
             <div class="field"><label></label><div class="prefixed"><span></span><input data-field="path" spellcheck="false" /></div></div>
@@ -761,14 +882,16 @@
           <pre class="recipient__body"></pre>
           <div class="actions"></div>`;
         const row = { key, el, open: el.querySelector(".recipient__open"), name: el.querySelector(".link__name"), url: el.querySelector(".link__url") };
+        row.gender = el.querySelector("[data-field=gender]");
+        row.call = el.querySelector("[data-field=call]");
         row.greeting = el.querySelector("[data-field=greeting]");
         row.path = el.querySelector("[data-field=path]");
         const labels = el.querySelectorAll("label");
-        [row.greetingLabel, row.pathLabel] = labels;
-        row.greeting.id = `greeting-${rows.size}-${Date.now()}`;
-        row.path.id = `path-${rows.size}-${Date.now()}`;
-        row.greetingLabel.htmlFor = row.greeting.id;
-        row.pathLabel.htmlFor = row.path.id;
+        [row.genderLabel, row.callLabel, row.greetingLabel, row.pathLabel] = labels;
+        ["gender", "call", "greeting", "path"].forEach((field) => {
+          row[field].id = `${field}-${rows.size}-${Date.now()}`;
+          row[`${field}Label`].htmlFor = row[field].id;
+        });
         row.domain = el.querySelector(".prefixed span");
         row.warn = el.querySelector(".recipient__warn");
         row.subjectLabel = el.querySelector(".recipient__subject-line strong");
@@ -784,7 +907,8 @@
         row.copyLink.addEventListener("click", () => copy(row.data.url, row.copyLink));
         row.copySubject.addEventListener("click", () => copy(row.data.subject, row.copySubject));
         row.copyBody.addEventListener("click", () => copy(row.data.body, row.copyBody));
-        ["greeting", "path"].forEach((field) =>
+        ["gender", "call", "greeting", "path"].forEach((field) =>
+          // "input" reaches the row before the form's render, so the choice is stored first
           row[field].addEventListener("input", () => {
             overrides.set(key, { ...overrides.get(key), [field]: row[field].value });
           })
@@ -805,6 +929,12 @@
         row.warn.textContent = t("pathTaken");
         row.open.href = entry.url;
         row.open.textContent = t("open");
+        row.genderLabel.textContent = t("gender");
+        row.callLabel.textContent = t("call");
+        row.call.placeholder = t("callHint");
+        [...row.gender.options].forEach((o) => (o.textContent = t({ f: "genderF", m: "genderM", "": "genderN" }[o.value])));
+        setValue(row.gender, entry.gender);
+        setValue(row.call, entry.call);
         row.greetingLabel.textContent = t("greeting");
         row.pathLabel.textContent = t("shortPath");
         row.domain.textContent = `${$("shortDomain").value}/s/`;
@@ -831,21 +961,24 @@
           seen.set(name, n);
           const key = `${name}\u0000${n}`;
           const own = overrides.get(key) || {};
-          const greeting = own.greeting ?? greetingFor(name, lang, form);
-          const url = buildLink(name);
+          const person = parseName(name);
+          const gender = own.gender ?? person.gender;
+          const call = (own.call ?? (form === "ihr" ? "" : person.first)).trim();
+          const greeting = own.greeting ?? greetingFor(person, gender, lang, form, $("formula").value);
+          const url = buildLink(person.to, call);
           let path;
           let taken = false;
           if (own.path !== undefined) {
             path = cleanPath(own.path);
             taken = used.has(path) && used.get(path) !== url;
           } else {
-            const base = slugFor(name);
+            const base = slugFor(person.to);
             path = base;
             for (let i = 2; used.has(path) && used.get(path) !== url; i++) path = `${base}-${i}`;
           }
           if (path && !used.has(path)) used.set(path, url);
           const link = path ? `https://${domain}/s/${path}` : url;
-          const entry = { key, name, url, path, greeting, link, taken };
+          const entry = { key, name, url, path, greeting, link, taken, gender, call };
           return { ...entry, ...emailFor(entry) };
         });
 
@@ -881,13 +1014,31 @@
         }, 500);
       };
 
+      /** Formula picked per language and form ("de:sie" → "geehrt"), so switching back restores it. */
+      const pickedFormula = new Map();
+      const formulaKey = () => `${$("lang").value}:${$("addressForm").value}`;
+
+      /** Offers the formulas of the chosen language and form; the default unless one was picked there. */
+      const fillFormulas = () => {
+        const select = $("formula");
+        const list = formulasFor($("lang").value, $("addressForm").value);
+        select.replaceChildren(...list.map((f) => new Option(f.label, f.id)));
+        select.value = pickedFormula.get(formulaKey()) || list[0].id;
+      };
+
       $("lang").addEventListener("change", () => {
         fillDefaults();
         applyForm();
+        fillFormulas();
         render();
       });
       $("addressForm").addEventListener("change", () => {
         applyForm();
+        fillFormulas();
+        render();
+      });
+      $("formula").addEventListener("change", () => {
+        pickedFormula.set(formulaKey(), $("formula").value);
         render();
       });
       $("reset").addEventListener("click", () => {
@@ -930,6 +1081,7 @@
       applyUiLang();
       fillDefaults();
       applyForm(true);
+      fillFormulas();
       render();
     </script>
   </body>

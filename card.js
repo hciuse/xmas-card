@@ -171,7 +171,9 @@
   });
   snow.start();
 
-  const recipientName = typeof custom.to === "string" ? custom.to.trim().slice(0, 60) : "";
+  // The elves use the first name from the link (`call`) when there is one, else the envelope's name.
+  const nameFrom = (value) => (typeof value === "string" ? value.trim().slice(0, 60) : "");
+  const recipientName = nameFrom(custom.call) || nameFrom(custom.to);
 
   world = window.XmasElves.create({
     container: $("world"),
