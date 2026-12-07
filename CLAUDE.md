@@ -611,6 +611,7 @@ Before committing, verify:
 
 ### Short-code buttons in the URL generator - 2026-12-07
 - Per recipient: „Kurzcode kopieren“ copies only the part after `/s/` (for short links made by hand), „Kurzlink öffnen“ opens `https://<domain>/s/<path>` in a new tab to check it; both hidden without a path or when the path belongs to another card
+- Copy buttons are icons (hover text and screen-reader name) next to what they copy: long link by „Öffnen“, short code and an open icon by the short-link field, subject at the end of its line, email text in the corner of the text box; „In Mail öffnen“ stays below. Greeting and short link get a line each
 
 ### Formal greetings in the URL generator - 2026-12-05
 - "Frau Wiebke Krogmann" / "Herr …" in the name list sets the gender; the envelope shows "Für Wiebke Krogmann" (Frau/Herr only stays when there is no first name, "Frau Krogmann"); first word = first name, the rest = surname ("Calero Valdez"), Prof./Dr. kept

@@ -251,12 +251,46 @@
       }
 
       .recipient__subject-line {
+        display: flex;
+        align-items: center;
+        gap: 6px;
         font-size: 0.9rem;
+      }
+
+      .recipient__subject-line .icon-button {
+        margin-left: auto;
+      }
+
+      /* Short-link field with its copy and open buttons */
+      .recipient__path {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+
+      .recipient__path .prefixed {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .recipient__body-wrap {
+        position: relative;
+      }
+
+      .recipient__body-wrap .icon-button {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        background: #fff;
+      }
+
+      .recipient__body-wrap .icon-button.is-copied {
+        background: #2f7d4f;
       }
 
       .recipient__body {
         margin: 0;
-        padding: 10px 12px;
+        padding: 10px 46px 10px 12px;
         border-radius: 10px;
         background: #f7f4ee;
         font: inherit;
@@ -319,6 +353,28 @@
 
       button.is-copied {
         background: #2f7d4f;
+      }
+
+      /* Small square button with an icon; its text is in title and aria-label */
+      .icon-button {
+        display: inline-grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        border-radius: 8px;
+        color: var(--navy);
+        background: #e8eef1;
+        flex: none;
+      }
+
+      .icon-button svg {
+        width: 16px;
+        height: 16px;
+      }
+
+      .icon-button.is-copied {
+        color: #fff;
       }
 
       .actions {
@@ -767,15 +823,38 @@
         return url.toString();
       };
 
+      const svg = (paths) =>
+        `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+      const ICONS = {
+        copy: svg('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'),
+        check: svg('<polyline points="20 6 9 17 4 12"/>'),
+        open: svg('<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>'),
+      };
+
+      /** Labels an icon button: hover text and screen-reader name, unless it is showing "copied". */
+      const labelIcon = (button) => {
+        if (button.classList.contains("is-copied")) return;
+        button.title = t(button.dataset.label);
+        button.setAttribute("aria-label", button.title);
+      };
+
       const copy = async (text, button) => {
         try {
           await navigator.clipboard.writeText(text);
+          const icon = button.classList.contains("icon-button");
           const label = button.textContent;
-          button.textContent = t("copied");
+          if (icon) {
+            button.innerHTML = ICONS.check;
+            button.title = t("copied");
+            button.setAttribute("aria-label", t("copied"));
+          } else button.textContent = t("copied");
           button.classList.add("is-copied");
           setTimeout(() => {
-            button.textContent = label;
             button.classList.remove("is-copied");
+            if (icon) {
+              button.innerHTML = ICONS.copy;
+              labelIcon(button);
+            } else button.textContent = label;
           }, 1600);
         } catch {
           window.prompt(t("copyPrompt"), text);
@@ -868,6 +947,13 @@
         return b;
       };
 
+      const makeIconButton = (key, className) => {
+        const b = makeButton(key, true);
+        b.className = `icon-button ${className}`;
+        b.innerHTML = ICONS.copy;
+        return b;
+      };
+
       /** Builds the elements of one recipient row; texts are filled in by updateRow(). */
       const makeRow = (key) => {
         const el = document.createElement("div");
@@ -875,19 +961,18 @@
         el.innerHTML = `
           <div class="recipient__head">
             <div><span class="link__name"></span><span class="link__url"></span></div>
+            <span class="slot-link"></span>
             <a class="button button--ghost recipient__open" target="_blank" rel="noopener"></a>
           </div>
           <div class="row row--who">
             <div class="field"><label></label><select data-field="gender"><option value="f"></option><option value="m"></option><option value=""></option></select></div>
             <div class="field"><label></label><input data-field="call" /></div>
           </div>
-          <div class="row">
-            <div class="field"><label></label><input data-field="greeting" /></div>
-            <div class="field"><label></label><div class="prefixed"><span></span><input data-field="path" spellcheck="false" /></div></div>
-          </div>
+          <div class="field"><label></label><input data-field="greeting" /></div>
+          <div class="field"><label></label><div class="recipient__path"><div class="prefixed"><span></span><input data-field="path" spellcheck="false" /></div></div></div>
           <p class="hint hint--warn recipient__warn" hidden></p>
           <div class="recipient__subject-line"><strong></strong> <span class="recipient__subject"></span></div>
-          <pre class="recipient__body"></pre>
+          <div class="recipient__body-wrap"><pre class="recipient__body"></pre></div>
           <div class="actions"></div>`;
         const row = { key, el, open: el.querySelector(".recipient__open"), name: el.querySelector(".link__name"), url: el.querySelector(".link__url") };
         row.gender = el.querySelector("[data-field=gender]");
@@ -905,21 +990,26 @@
         row.subjectLabel = el.querySelector(".recipient__subject-line strong");
         row.subject = el.querySelector(".recipient__subject");
         row.body = el.querySelector(".recipient__body");
-        row.copyLink = makeButton("copyLink");
-        // For short links made by hand: the code after /s/, and a check that the short link works
-        row.copyCode = makeButton("copyCode", true);
-        row.copyCode.classList.add("recipient__code");
-        row.short = document.createElement("a");
-        row.short.className = "button button--ghost recipient__short";
+        // Copy buttons sit next to what they copy: long link, short code, subject, email text
+        row.copyLink = makeIconButton("copyLink", "recipient__copy-link");
+        row.copyCode = makeIconButton("copyCode", "recipient__code"); // for short links made by hand
+        row.copySubject = makeIconButton("copySubject", "recipient__copy-subject");
+        row.copyBody = makeIconButton("copyBody", "recipient__copy-body");
+        row.short = document.createElement("a"); // check that the short link works
+        row.short.className = "button icon-button recipient__short";
         row.short.target = "_blank";
         row.short.rel = "noopener";
         row.short.dataset.label = "openShort";
-        row.copySubject = makeButton("copySubject", true);
-        row.copyBody = makeButton("copyBody", true);
+        row.short.innerHTML = ICONS.open;
+        row.icons = [row.copyLink, row.copyCode, row.short, row.copySubject, row.copyBody];
+        el.querySelector(".slot-link").replaceWith(row.copyLink);
+        el.querySelector(".recipient__path").append(row.copyCode, row.short);
+        el.querySelector(".recipient__subject-line").append(row.copySubject);
+        el.querySelector(".recipient__body-wrap").append(row.copyBody);
         row.mail = document.createElement("a");
         row.mail.className = "button button--ghost recipient__mail";
         row.mail.dataset.label = "openMail";
-        el.querySelector(".actions").append(row.copyLink, row.copyCode, row.short, row.copySubject, row.copyBody, row.mail);
+        el.querySelector(".actions").append(row.mail);
         row.copyLink.addEventListener("click", () => copy(row.data.url, row.copyLink));
         row.copyCode.addEventListener("click", () => copy(row.data.path, row.copyCode));
         row.copySubject.addEventListener("click", () => copy(row.data.subject, row.copySubject));
@@ -965,9 +1055,8 @@
         row.copyCode.hidden = !hasShort;
         row.short.hidden = !hasShort;
         row.short.href = hasShort ? entry.link : "#";
-        [row.copyLink, row.copyCode, row.short, row.copySubject, row.copyBody, row.mail].forEach((b) => {
-          if (!b.classList.contains("is-copied")) b.textContent = t(b.dataset.label);
-        });
+        row.icons.forEach(labelIcon);
+        row.mail.textContent = t("openMail");
       };
 
       const render = () => {
