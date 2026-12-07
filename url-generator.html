@@ -283,6 +283,10 @@
         margin-top: 0;
       }
 
+      .recipient [hidden] {
+        display: none;
+      }
+
       .link__url {
         display: block;
         font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -524,6 +528,8 @@
           shortPath: "Kurzlink",
           subjectLine: "Betreff:",
           copyLink: "Link kopieren",
+          copyCode: "Kurzcode kopieren",
+          openShort: "Kurzlink öffnen",
           copySubject: "Betreff kopieren",
           copyBody: "Text kopieren",
           openMail: "In Mail öffnen",
@@ -584,6 +590,8 @@
           shortPath: "Short link",
           subjectLine: "Subject:",
           copyLink: "Copy link",
+          copyCode: "Copy short code",
+          openShort: "Open short link",
           copySubject: "Copy subject",
           copyBody: "Copy text",
           openMail: "Open in mail",
@@ -898,13 +906,22 @@
         row.subject = el.querySelector(".recipient__subject");
         row.body = el.querySelector(".recipient__body");
         row.copyLink = makeButton("copyLink");
+        // For short links made by hand: the code after /s/, and a check that the short link works
+        row.copyCode = makeButton("copyCode", true);
+        row.copyCode.classList.add("recipient__code");
+        row.short = document.createElement("a");
+        row.short.className = "button button--ghost recipient__short";
+        row.short.target = "_blank";
+        row.short.rel = "noopener";
+        row.short.dataset.label = "openShort";
         row.copySubject = makeButton("copySubject", true);
         row.copyBody = makeButton("copyBody", true);
         row.mail = document.createElement("a");
         row.mail.className = "button button--ghost recipient__mail";
         row.mail.dataset.label = "openMail";
-        el.querySelector(".actions").append(row.copyLink, row.copySubject, row.copyBody, row.mail);
+        el.querySelector(".actions").append(row.copyLink, row.copyCode, row.short, row.copySubject, row.copyBody, row.mail);
         row.copyLink.addEventListener("click", () => copy(row.data.url, row.copyLink));
+        row.copyCode.addEventListener("click", () => copy(row.data.path, row.copyCode));
         row.copySubject.addEventListener("click", () => copy(row.data.subject, row.copySubject));
         row.copyBody.addEventListener("click", () => copy(row.data.body, row.copyBody));
         ["gender", "call", "greeting", "path"].forEach((field) =>
@@ -944,7 +961,11 @@
         row.subject.textContent = entry.subject;
         row.body.textContent = entry.body;
         row.mail.href = entry.mailto;
-        [row.copyLink, row.copySubject, row.copyBody, row.mail].forEach((b) => {
+        const hasShort = Boolean(entry.path) && !entry.taken;
+        row.copyCode.hidden = !hasShort;
+        row.short.hidden = !hasShort;
+        row.short.href = hasShort ? entry.link : "#";
+        [row.copyLink, row.copyCode, row.short, row.copySubject, row.copyBody, row.mail].forEach((b) => {
           if (!b.classList.contains("is-copied")) b.textContent = t(b.dataset.label);
         });
       };

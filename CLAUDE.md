@@ -609,6 +609,9 @@ Before committing, verify:
 
 ## Changelog
 
+### Short-code buttons in the URL generator - 2026-12-07
+- Per recipient: „Kurzcode kopieren“ copies only the part after `/s/` (for short links made by hand), „Kurzlink öffnen“ opens `https://<domain>/s/<path>` in a new tab to check it; both hidden without a path or when the path belongs to another card
+
 ### Formal greetings in the URL generator - 2026-12-05
 - "Frau Wiebke Krogmann" / "Herr …" in the name list sets the gender; the envelope shows "Für Wiebke Krogmann" (Frau/Herr only stays when there is no first name, "Frau Krogmann"); first word = first name, the rest = surname ("Calero Valdez"), Prof./Dr. kept
 - Greeting formula per batch (`#formula`, by language and du/ihr/Sie): Sie "Liebe/r Frau/Herr …" (default), "Sehr geehrte/r …", "Guten Tag Frau/Herr …"; du "Liebe/r Vorname", "Hallo Vorname"; ihr "Hallo zusammen", "Liebe alle", "Ihr Lieben"; without a gender the neutral form ("Guten Tag Wiebke Krogmann,", "Hallo Anna,")
