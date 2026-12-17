@@ -10,6 +10,9 @@
 #                                      models/ (0.8–1.6 GB each, separate from the card; add --yes)
 #   bash scripts/deploy.sh --model=NAME   only the model folder whose name starts with NAME
 #                                      (e.g. --model=Qwen2.5-3B-Elf)
+#   bash scripts/deploy.sh --subdir=NAME  a second copy in the folder NAME below the card, at
+#                                      <url>NAME/ (e.g. --subdir=dev to try something out; the
+#                                      live card stays as it is; combine with the options above)
 #
 # .env.deploy (never committed) has key=value lines:
 #   ftp_host      server name, without ftp:// or sftp://
@@ -30,8 +33,13 @@ ENV_FILE="${DEPLOY_ENV_FILE:-$ROOT/.env.deploy}"
 MODE=deploy
 YES=0
 ONLY_MODEL=""
+SUBDIR=""
 for arg in "$@"; do
   case "$arg" in
+    --subdir=*)
+      SUBDIR="${arg#--subdir=}"
+      [[ "$SUBDIR" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || { echo "--subdir takes one folder name (letters, digits, . _ -): $SUBDIR" >&2; exit 2; }
+      ;;
     --check) MODE=check ;;
     --dry-run) MODE=dry ;;
     --models) MODE=models ;;
@@ -41,7 +49,7 @@ for arg in "$@"; do
       ;;
     --yes | -y) YES=1 ;;
     -h | --help)
-      sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *)
@@ -97,6 +105,12 @@ case "$FTP_PROTOCOL" in sftp | ftp) ;; *) echo "Unknown ftp_protocol: $FTP_PROTO
 SITE_URL="${SITE_URL%/}/"
 FTP_DIR="${FTP_DIR#/}"
 [[ -z "$FTP_DIR" || "$FTP_DIR" == */ ]] || FTP_DIR="$FTP_DIR/"
+BASE_DIR="$FTP_DIR" # the card's own folder: the login test lists this one (a --subdir may not exist yet)
+if [[ -n "$SUBDIR" ]]; then
+  # a copy below the card: its own folder and its own address
+  FTP_DIR="$FTP_DIR$SUBDIR/"
+  SITE_URL="$SITE_URL$SUBDIR/"
+fi
 REMOTE="ftp://$FTP_HOST${FTP_PORT:+:$FTP_PORT}/$FTP_DIR"
 
 # ---- Temporary files (removed on exit) -----------------------------------------
@@ -131,12 +145,12 @@ TLS=()
 TLS_NOTE=""
 probe() {
   # lists the target folder; returns curl's exit code
-  curl --silent --show-error --max-time 30 --netrc-file "$NETRC" ${TLS[@]+"${TLS[@]}"} --list-only "$REMOTE" \
+  curl --silent --show-error --max-time 30 --netrc-file "$NETRC" ${TLS[@]+"${TLS[@]}"} --list-only "ftp://$FTP_HOST${FTP_PORT:+:$FTP_PORT}/$BASE_DIR" \
     >"$WORK/listing" 2>"$WORK/error"
 }
 connect() {
   if [[ "$FTP_PROTOCOL" == sftp ]]; then
-    printf '%s\n' "${FTP_DIR:+cd \"$FTP_DIR\"}" "ls -1" | sed '/^$/d' >"$WORK/check.batch"
+    printf '%s\n' "${BASE_DIR:+cd \"$BASE_DIR\"}" "ls -1" | sed '/^$/d' >"$WORK/check.batch"
     if sftp_run "$WORK/check.batch"; then
       TLS_NOTE="SFTP (encrypted)"
       grep -v '^sftp>' "$WORK/sftp.out" | grep -v '^Connected to' >"$WORK/listing" || true
@@ -233,7 +247,12 @@ case "$MODE" in
   check)
     connect
     echo "Login OK – $TLS_NOTE"
-    echo "Target folder ${FTP_DIR:-(login folder)} contains:"
+    if [[ -n "$SUBDIR" ]]; then
+      echo "Target folder: $FTP_DIR (created by the upload if it is missing)"
+      echo "The folder above it, ${BASE_DIR:-(login folder)}, contains:"
+    else
+      echo "Target folder ${FTP_DIR:-(login folder)} contains:"
+    fi
     sed 's/^/  /' "$WORK/listing"
     exit 0
     ;;

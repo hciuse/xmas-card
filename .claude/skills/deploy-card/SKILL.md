@@ -78,6 +78,11 @@ otherwise. Uploading publishes the card: everyone with the address sees it.
   deploy. `bash scripts/deploy.sh --models --yes` uploads them to `models/` on the
   server and checks each `mlc-chat-config.json` URL; only needed after a new
   conversion (`training/convert.sh`). Same rule as the card: only when the user asks.
+- A copy to try something out: `bash scripts/deploy.sh --subdir=dev --yes` uploads the
+  working tree to the folder `dev/` below the card and checks `<url>dev/`; the live card
+  stays as it is. `--check` and `--dry-run` take `--subdir` too. The copy has no `models/`
+  of its own, so the fine-tuned AI sizes don't load there (add `--models` to upload them
+  into the copy as well). Same rule as the card: only when the user asks.
 - New files the card loads (scripts, images) must be added to `FILES` in
   `scripts/deploy.sh`; the script refuses to upload if `index.html` refers to
   a local file that isn't in the list.
