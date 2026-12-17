@@ -66,7 +66,7 @@ xmas-card/
 ├── scenes.js                      # Personality scenes cast by tags (RWTH, SAR, masks, rumour, flood …)
 ├── play.js                        # Mouse play: sky drops, laser, cursor chase, shooting star, storm, drawn polonaise, mistletoe
 ├── url-generator.html             # Builds personalised ?msg= links (batch, live preview, DE/EN interface); form of address du/ihr/Sie, greeting formula per batch and gender per recipient ("Frau …"/"Herr …" in the list), first name for the elves (`call`), an email per recipient (subject, body, mailto) with its short link on imis.sh/hciuse.sh
-├── scripts/deploy.sh              # Upload to the server in .env.deploy (SFTP/FTP; never commit .env.deploy); `--subdir=dev` puts a copy to try out in dev/ below the card
+├── scripts/deploy.sh              # Upload to the server in .env.deploy (SFTP/FTP; never commit .env.deploy); `--subdir=dev` puts a copy to try out in dev/ below the card, `--subdir=dev --remove` deletes it again
 ├── scripts/serve-tailnet.sh        # `start`/`stop`: the repo on the tailnet (face cropper from another device); scripts/serve-safe.py on 127.0.0.1:8001 (no dotfiles) behind Tailscale Serve :8000
 ├── scripts/crop-faces.py          # Writes faces/web/*.jpg (+ web/<name>/<mood>.jpg) from faces/face-crops.js; picks up mood folders
 ├── tools/face-cropper.html        # Drag a circle (and a mouth line) on each original photo, one per mood; saves face-crops.js

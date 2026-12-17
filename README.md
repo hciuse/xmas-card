@@ -252,6 +252,7 @@ assets/
 version is online. `--check` tests the login, `--dry-run` lists the files.
 `--subdir=dev` uploads a copy to try out into `dev/` below the card (address
 `<url>dev/`) and leaves the live card alone; the copy has no AI models of its own.
+`--subdir=dev --remove` deletes that copy again (it asks first, or takes `--yes`).
 `.env.deploy` holds the password and is never committed; the keys are listed
 at the top of the script. In Claude Code, the `deploy-card` skill runs this.
 

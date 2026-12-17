@@ -13,6 +13,9 @@
 #   bash scripts/deploy.sh --subdir=NAME  a second copy in the folder NAME below the card, at
 #                                      <url>NAME/ (e.g. --subdir=dev to try something out; the
 #                                      live card stays as it is; combine with the options above)
+#   bash scripts/deploy.sh --subdir=NAME --remove   take that copy away again (SFTP only): deletes
+#                                      the files a card upload puts there, then the empty folders;
+#                                      shows the plan and stops unless --yes is given
 #
 # .env.deploy (never committed) has key=value lines:
 #   ftp_host      server name, without ftp:// or sftp://
@@ -43,13 +46,14 @@ for arg in "$@"; do
     --check) MODE=check ;;
     --dry-run) MODE=dry ;;
     --models) MODE=models ;;
+    --remove) MODE=remove ;;
     --model=*)
       MODE=models
       ONLY_MODEL="${arg#--model=}"
       ;;
     --yes | -y) YES=1 ;;
     -h | --help)
-      sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *)
@@ -277,17 +281,56 @@ models() {
   echo "Models: $(cd "$BUILD/models" && ls -d "$ONLY_MODEL"*/ | tr -d / | tr '\n' ' ')"
 }
 
-if [[ "$MODE" == models ]]; then models; else build; fi
-summary
-if ((!YES)); then
+confirm() { # $1: the question, $2: what --yes would do
+  ((YES)) && return 0
   if [[ -t 0 ]]; then
-    read -r -p "Upload to $SITE_URL now? [y/N] " answer
+    read -r -p "$1 [y/N] " answer
     [[ "$answer" =~ ^[yYjJ] ]] || { echo "Cancelled."; exit 1; }
   else
-    echo "Not a terminal: run with --yes to upload." >&2
+    echo "Not a terminal: run with --yes to $2." >&2
     exit 1
   fi
+}
+
+# Take a --subdir copy away again. Every path starts with the copy's folder, so nothing
+# outside it can be hit, and only files a card upload puts there are deleted: anything
+# else keeps its folder from being removed and is reported.
+if [[ "$MODE" == remove ]]; then
+  [[ -n "$SUBDIR" ]] || { echo "--remove needs --subdir=NAME: it takes away a copy below the card, never the card itself." >&2; exit 2; }
+  [[ "$FTP_PROTOCOL" == sftp ]] || { echo "--remove works over SFTP only." >&2; exit 1; }
+  build
+  echo "Folder to remove: $FTP_DIR (the copy at $SITE_URL, ${#FILES[@]} card files)"
+  confirm "Delete $FTP_DIR on the server now?" "delete it"
+  connect
+  BATCH="$WORK/remove.batch"
+  : >"$BATCH"
+  for f in "${FILES[@]}"; do printf -- '-rm "%s%s"\n' "$FTP_DIR" "$f" >>"$BATCH"; done
+  # folders, deepest first
+  for f in "${FILES[@]}"; do
+    d="$(dirname "$f")"
+    while [[ "$d" != . ]]; do
+      echo "$d"
+      d="$(dirname "$d")"
+    done
+  done | sort -ru | while IFS= read -r d; do printf -- '-rmdir "%s%s"\n' "$FTP_DIR" "$d" >>"$BATCH"; done
+  printf -- '-rmdir "%s"\n' "${FTP_DIR%/}" >>"$BATCH"
+  sftp_run "$BATCH" || true
+  # Gone? Listing the folder must fail now
+  printf 'ls -1a "%s"\n' "${FTP_DIR%/}" >"$WORK/left.batch"
+  if sftp_run "$WORK/left.batch"; then
+    echo "The folder $FTP_DIR is still there. It contains:" >&2
+    grep -v '^sftp>' "$WORK/sftp.out" | grep -v '^Connected to' | sed 's/^/  /' >&2
+    exit 1
+  fi
+  grep -q '^sftp>' "$WORK/sftp.out" || { echo "Could not check whether $FTP_DIR is gone: the connection failed." >&2; exit 1; }
+  status="$(curl --silent --max-time 30 -H 'Cache-Control: no-cache' -o /dev/null -w '%{http_code}' "${SITE_URL}?deploycheck=$(date +%s)")"
+  echo "Removed $FTP_DIR – $SITE_URL now answers HTTP $status"
+  exit 0
 fi
+
+if [[ "$MODE" == models ]]; then models; else build; fi
+summary
+confirm "Upload to $SITE_URL now?" "upload"
 connect
 echo "Connected – $TLS_NOTE"
 

@@ -83,6 +83,11 @@ otherwise. Uploading publishes the card: everyone with the address sees it.
   stays as it is. `--check` and `--dry-run` take `--subdir` too. The copy has no `models/`
   of its own, so the fine-tuned AI sizes don't load there (add `--models` to upload them
   into the copy as well). Same rule as the card: only when the user asks.
+- Taking such a copy away again: `bash scripts/deploy.sh --subdir=dev --remove` shows the
+  folder it would delete and stops; with `--yes` it deletes the card files in `dev/` and the
+  empty folders, then checks that the folder is gone (SFTP only). It needs `--subdir`, so it
+  can never delete the card itself; files that no card upload put there stay and are listed.
+  Deleting can't be undone: only when the user asks. A copy with `models/` keeps them.
 - New files the card loads (scripts, images) must be added to `FILES` in
   `scripts/deploy.sh`; the script refuses to upload if `index.html` refers to
   a local file that isn't in the list.
