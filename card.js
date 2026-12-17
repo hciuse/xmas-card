@@ -117,6 +117,7 @@
   const toggleLabel = $("musicToggleLabel");
   let musicOn = false;
   let fadeTimer = null;
+  let hushed = false; // the band's count-in (scenes.js): the music is on, but silent
   let world = null;
 
   const setMusicUi = (on) => {
@@ -142,6 +143,7 @@
   };
 
   const playMusic = () => {
+    audio.muted = hushed; // switched on during the band's count-in: silent until the song starts
     audio.volume = 0;
     const attempt = audio.play();
     setMusicUi(true);
@@ -190,6 +192,48 @@
     recipient: recipientName, // named on the mushroom quiz list
   });
   world.today = today; // the card's day (also ?date=…): facts about it in days.js
+
+  // The Christmas Eve band (scenes.js) plays the song from the top: it hushes the music for
+  // the count-in, starts it again at a given second, and follows its clock while it plays.
+  world.music = {
+    isOn: () => musicOn,
+    /** Seconds into the song. */
+    time: () => audio.currentTime,
+    /** True while the song is audibly running (not paused, loading, seeking or hushed). */
+    moving: () => musicOn && !hushed && !audio.paused && !audio.seeking && audio.readyState > 2,
+    /** Fades the music out without switching it off (muted, so it works on iOS too). */
+    hush() {
+      hushed = true;
+      if (!musicOn) return;
+      fadeTo(0, 350, () => {
+        audio.muted = hushed;
+      });
+    },
+    /** Plays on from `secs` at full volume; if the music is switched off, it only moves there. */
+    playFrom(secs) {
+      hushed = false;
+      audio.muted = false;
+      try {
+        audio.currentTime = secs;
+      } catch {
+        /* not loaded yet: it starts from the beginning anyway */
+      }
+      if (!musicOn) return; // (a fade-out towards the pause may still be running)
+      clearInterval(fadeTimer);
+      audio.volume = 0.6;
+      if (audio.paused) {
+        const attempt = audio.play();
+        if (attempt && attempt.catch) attempt.catch(() => setMusicUi(false));
+      }
+    },
+    /** Ends a hush that was never followed by playFrom() (the scene was cut short). */
+    release() {
+      if (!hushed) return;
+      hushed = false;
+      audio.muted = false;
+      if (musicOn) fadeTo(0.6, 600);
+    },
+  };
 
   // ---- Talking to the elves (talk.js) ---------------------------------------------------
   const talk = window.XmasTalk
@@ -248,7 +292,9 @@
         drone: "Drohne",
         star: "Sternschnuppe",
         greeting: "Grüße vom IMIS",
+        eveHint: "Hinweis auf Heiligabend",
         dayFact: "Kalenderblatt (heute zuerst)",
+        band: "Band (Heiligabend: Jingle Bells)",
         sleigh: "Schlitten",
         somersault: "Salto",
         cartwheel: "Rad schlagen",
@@ -300,7 +346,9 @@
         drone: "Drone",
         star: "Shooting star",
         greeting: "Greetings from IMIS",
+        eveHint: "Hint at Christmas Eve",
         dayFact: "On this day (today first)",
+        band: "Band (Christmas Eve: Jingle Bells)",
         sleigh: "Sleigh",
         somersault: "Somersault",
         cartwheel: "Cartwheel",

@@ -67,6 +67,23 @@ During a flood drill the board stays in the water and he waits until it is over.
 A while later an oyster mushroom grows out of the board's frame, and André walks
 over: "Oh, ein Austernseitling. Eigentlich der beste Winterpilz!"
 
+**Christmas Eve.** On December 24 the village is a jazz band. Half a minute after
+the card opens, Leonard calls everyone together; an upright piano, a double bass
+and a drum kit pop out of the snow. Leonard drums, two other elves take the piano
+and the (plucked) bass, and everybody else is the choir, left and right of the band
+(on phones some stand on a riser behind it). Leonard counts in, the music starts
+again from the top and everyone sings "Jingle Bells" in time with it – although the
+recording is instrumental. After the last chord they take a bow, and an encore
+follows every few minutes. Elves that were pulled away walk back to their place,
+and with the music switched off the band plays on silently until it is switched
+on again. `?date=2026-12-24` shows it on any day, and so does the admin button
+"Band". The beat and the lyric timing belong to `assets/audio/music.mp3` (`SONG`
+in `scenes.js`): another recording needs new numbers there.
+
+In the weeks before (November 1 to December 23) the elves drop a hint now and then:
+one wonders "Ob hier an Heiligabend wohl etwas Besonderes passiert?", a neighbour
+answers "Vielleicht eine Überraschung?". Admin button "Hinweis auf Heiligabend".
+
 Speech bubbles rise slowly and drift away when an elf finishes speaking, so they overlap less.
 
 ### Talking to the elves (experimental)
@@ -233,6 +250,8 @@ assets/
 `bash scripts/deploy.sh` uploads the card to the server in `.env.deploy`
 (SFTP for SSH hosts such as Strato, FTP/FTPS otherwise) and checks that the new
 version is online. `--check` tests the login, `--dry-run` lists the files.
+`--subdir=dev` uploads a copy to try out into `dev/` below the card (address
+`<url>dev/`) and leaves the live card alone; the copy has no AI models of its own.
 `.env.deploy` holds the password and is never committed; the keys are listed
 at the top of the script. In Claude Code, the `deploy-card` skill runs this.
 

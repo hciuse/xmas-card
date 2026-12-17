@@ -27,6 +27,9 @@
  *                          exerciseMonitor, exerciseNote, exerciseCalm, exerciseDone), the
  *                          other one gets airsick (shared exerciseYes, airsick, airsickDown)
  *                dj        plays the spinning cat (OIIA OIIA) on every Quidditch point
+ *                drums     plays the drums in the Christmas Eve band and counts it in
+ *                piano     plays the band's piano       bass      plays its double bass
+ *                          (nobody has these two yet: two free elves are picked)
  *                quotes    quotes something now and then (lines.quote, holding quoteProp):
  *                          memes (Maged), mushroom facts (André), game lines (Leonard)
  *   prop       Emoji the elf holds while musing.
@@ -284,7 +287,7 @@ const CARD_TEAM = {
       name: "Leonard",
       file: "leonard.jpg",
       moods: ["neutral", "happy", "sad", "concerned"],
-      tags: ["aachen", "abm", "quotes"],
+      tags: ["aachen", "abm", "quotes", "drums"],
       prop: "📈",
       quoteProp: "🎮",
       facts: {
@@ -2098,6 +2101,22 @@ const CARD_TEAM = {
       headphones: ["Sorry, ich hatte Kopfhörer auf! 🎧", "Evakuierung? Hab ich nicht gehört – Kopfhörer! 🎧"],
       greeting: ["Auch schöne Weihnachtsgrüße vom Rest des IMIS und von Anja und Carola! 🎄"],
       greetCheer: ["Genau! 🎄", "Frohe Weihnachten! 🎅", "Liebe Grüße! 👋"],
+      bandCall: ["Heiligabend! 🎄 Band, auf die Bühne – wir spielen „Jingle Bells“!"],
+      bandPiano: ["Ich nehm das Klavier! 🎹"],
+      bandBass: ["Kontrabass? Meiner! 🎻"],
+      bandChoir: ["Das Stück ist eigentlich instrumental … wir singen trotzdem! 🎤", "Und wir singen – auch wenn's instrumental ist! 🎤"],
+      bandMuted: ["Ton an – wir spielen gleich! 🔊"],
+      bandCount: ["Eins … zwei … eins, zwei, drei, vier!"],
+      bandEnd: ["Frohe Weihnachten! 🎄🎶"],
+      bandEncore: ["Zugabe! 👏", "Noch mal! 👏"],
+      bandBravo: ["Bravo! 🎉", "Was für ein Groove! 🎷"],
+      bandThanks: ["Danke, danke! 🙇", "Vielen Dank – wir sind das HCIUSE-Jazz-Trio! 🎶"],
+      eveWonder: [
+        "Ob hier an Heiligabend wohl etwas Besonderes passiert? 🤔",
+        "Ich frage mich, ob hier an Heiligabend etwas Besonderes passiert … 🤔",
+        "Was hier wohl an Heiligabend los ist? 🤔",
+      ],
+      eveMaybe: ["Vielleicht eine Überraschung? 🎁", "Vielleicht eine Überraschung? Am 24. wissen wir mehr! 🤫", "Pssst – vielleicht eine Überraschung! 🤫"],
       exerciseYes: ["Klar! … Wie wackelig wird's denn? 😅", "Bin dabei! Ich hab extra nicht gefrühstückt. 😅"],
       airsick: ["Mir ist schlecht … 🤢", "Kann man hier irgendwo anhalten? 🤢", "Warum wackelt der so?! 🤢", "Ich … guck einfach nach draußen. 🤢"],
       airsickDown: ["Boden! Endlich Boden! 🤢", "Nie wieder Übung … 🤢", "Ich setz mich mal kurz hin. 🤢"],
@@ -2209,6 +2228,22 @@ const CARD_TEAM = {
       headphones: ["Sorry, I had my headphones on! 🎧", "Evacuation? Didn't hear a thing – headphones! 🎧"],
       greeting: ["Merry Christmas from the rest of IMIS, and from Anja and Carola too! 🎄"],
       greetCheer: ["Exactly! 🎄", "Merry Christmas! 🎅", "Warm wishes! 👋"],
+      bandCall: ["It's Christmas Eve! 🎄 Band, on stage – we're playing \"Jingle Bells\"!"],
+      bandPiano: ["I'll take the piano! 🎹"],
+      bandBass: ["Double bass? Mine! 🎻"],
+      bandChoir: ["The tune is instrumental, really … we'll sing anyway! 🎤", "And we sing – instrumental or not! 🎤"],
+      bandMuted: ["Sound on – we're about to play! 🔊"],
+      bandCount: ["One … two … one, two, three, four!"],
+      bandEnd: ["Merry Christmas! 🎄🎶"],
+      bandEncore: ["Encore! 👏", "One more time! 👏"],
+      bandBravo: ["Bravo! 🎉", "What a groove! 🎷"],
+      bandThanks: ["Thank you, thank you! 🙇", "Thank you – we are the HCIUSE Jazz Trio! 🎶"],
+      eveWonder: [
+        "I wonder if something special happens here on Christmas Eve … 🤔",
+        "Do you think something special happens here on Christmas Eve? 🤔",
+        "What might be going on here on Christmas Eve? 🤔",
+      ],
+      eveMaybe: ["Maybe a surprise? 🎁", "Maybe a surprise? We'll know on the 24th! 🤫", "Shh – maybe a surprise! 🤫"],
       exerciseYes: ["Sure! … How bumpy does it get? 😅", "I'm in! I skipped breakfast on purpose. 😅"],
       airsick: ["I feel sick … 🤢", "Can we pull over somewhere? 🤢", "Why is it shaking so much?! 🤢", "I'll … just look outside. 🤢"],
       airsickDown: ["Ground! Finally, ground! 🤢", "Never again an exercise … 🤢", "I'll just sit down for a moment. 🤢"],

@@ -2197,6 +2197,319 @@ body.is-open .card > .card__back {
   }
 }
 
+/* ---- The Christmas Eve band (scenes.js bandStory) ----
+   Instruments pop out of the snow; the elves play them in the song's tempo: --beat (set on
+   .world) is one beat of the music. */
+.band-piece {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 50% 100%;
+  pointer-events: none;
+}
+
+.band-piece__in {
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 100%;
+  animation: bandPop 0.45s ease-out both;
+}
+
+.band-piece svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.band-piece.is-leaving .band-piece__in {
+  animation: bandGone 0.3s ease-in forwards;
+}
+
+@keyframes bandPop {
+  from {
+    transform: scale(0.2, 0);
+  }
+  70% {
+    transform: scale(1.05, 1.08);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes bandGone {
+  to {
+    transform: scale(0.6, 0);
+    opacity: 0;
+  }
+}
+
+.band-kit__ride,
+.band-kit__hat,
+.band-kit__kick,
+.band-bass__pluck,
+.band-bass__hold {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+/* ride cymbal on every beat, hi-hat on two and four, bass drum on one and three */
+.band-kit.is-playing .band-kit__ride {
+  animation: bandCymbal var(--beat) ease-out infinite;
+}
+
+.band-kit.is-playing .band-kit__hat {
+  transform-origin: 50% 100%;
+  animation: bandHat calc(var(--beat) * 2) ease-out infinite;
+  animation-delay: var(--beat);
+}
+
+.band-kit.is-playing .band-kit__kick {
+  animation: bandKick calc(var(--beat) * 2) ease-out infinite;
+}
+
+@keyframes bandCymbal {
+  0% {
+    transform: rotate(-6deg);
+  }
+  40% {
+    transform: rotate(3deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes bandHat {
+  0% {
+    transform: translateY(1.5px) scaleY(0.7);
+  }
+  30%,
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes bandKick {
+  0% {
+    transform: scale(1.05);
+  }
+  35%,
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* The bass shows the player's hands: one on the neck, one plucking (a walking bass line,
+   a note on every beat). Without a player they are gone. */
+.band-bass.is-unmanned .band-bass__pluck,
+.band-bass.is-unmanned .band-bass__hold {
+  display: none;
+}
+
+.band-bass.is-playing .band-bass__pluck {
+  transform-origin: 0 50%;
+  animation: bandPluck var(--beat) ease-in-out infinite;
+}
+
+.band-bass.is-playing .band-bass__hold {
+  animation: bandHold calc(var(--beat) * 4) steps(3, jump-none) infinite alternate;
+}
+
+@keyframes bandPluck {
+  0%,
+  100% {
+    transform: rotate(4deg);
+  }
+  25% {
+    transform: rotate(-5deg);
+  }
+}
+
+@keyframes bandHold {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-12px);
+  }
+}
+
+/* Drumsticks: in every elf's hands, shown only at the drums */
+.elf__stick {
+  display: none;
+  stroke: #ecd9ad;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.elf.is-drums .elf__stick,
+.elf.is-count .elf__stick {
+  display: inline;
+}
+
+/* (the sticks widen the arms' boxes, so the shoulders are given as points) */
+.elf.is-drums .elf__arm,
+.elf.is-count .elf__arm {
+  transform-box: view-box;
+}
+
+.elf.is-drums .elf__arm--back,
+.elf.is-count .elf__arm--back {
+  transform-origin: 26.5px 4px;
+}
+
+.elf.is-drums .elf__arm--front,
+.elf.is-count .elf__arm--front {
+  transform-origin: 73.5px 4px;
+}
+
+/* drums: one hand on the ride cymbal every beat, the other on two and four */
+.elf.is-drums .elf__arm--front {
+  animation: drumFront var(--beat) ease-in infinite;
+}
+
+.elf.is-drums .elf__arm--back {
+  animation: drumBack calc(var(--beat) * 2) ease-in infinite;
+  animation-delay: var(--beat);
+}
+
+.elf.is-drums .elf__figure,
+.elf.is-piano .elf__figure {
+  animation: bandNod calc(var(--beat) * 2) ease-in-out infinite alternate;
+}
+
+@keyframes drumFront {
+  0%,
+  100% {
+    transform: rotate(-102deg);
+  }
+  45% {
+    transform: rotate(-124deg);
+  }
+}
+
+@keyframes drumBack {
+  0%,
+  100% {
+    transform: rotate(102deg);
+  }
+  45% {
+    transform: rotate(126deg);
+  }
+}
+
+@keyframes bandNod {
+  from {
+    transform: rotate(-2deg);
+  }
+  to {
+    transform: rotate(3deg);
+  }
+}
+
+/* counting in: sticks in the air, one click per beat */
+.elf.is-count .elf__arm--front {
+  animation: countFront var(--beat) ease-in infinite;
+}
+
+.elf.is-count .elf__arm--back {
+  animation: countBack var(--beat) ease-in infinite;
+}
+
+@keyframes countFront {
+  0%,
+  100% {
+    transform: rotate(-168deg);
+  }
+  50% {
+    transform: rotate(-150deg);
+  }
+}
+
+@keyframes countBack {
+  0%,
+  100% {
+    transform: rotate(168deg);
+  }
+  50% {
+    transform: rotate(150deg);
+  }
+}
+
+/* on the piano stool: legs forward; playing: both hands on the keys */
+.elf.is-sit .elf__leg--l,
+.elf.is-piano .elf__leg--l {
+  transform: rotate(-72deg);
+}
+
+.elf.is-sit .elf__leg--r,
+.elf.is-piano .elf__leg--r {
+  transform: rotate(-80deg);
+}
+
+.elf.is-sit .elf__arm--front,
+.elf.is-sit .elf__arm--back {
+  transform: rotate(-66deg);
+}
+
+.elf.is-piano .elf__arm--front {
+  animation: pianoArm var(--beat) ease-in-out infinite alternate;
+}
+
+.elf.is-piano .elf__arm--back {
+  animation: pianoArm var(--beat) ease-in-out infinite alternate-reverse;
+}
+
+@keyframes pianoArm {
+  from {
+    transform: rotate(-60deg);
+  }
+  to {
+    transform: rotate(-76deg);
+  }
+}
+
+/* double bass: the front arm goes up to the neck (the hands are drawn on the bass) */
+.elf.is-bass .elf__arm--front {
+  transform: rotate(-150deg);
+}
+
+/* the choir sways */
+.elf.is-sing .elf__figure {
+  animation: singSway calc(var(--beat) * 2) ease-in-out infinite alternate;
+}
+
+.elf.is-sing .elf__arm--back {
+  transform: rotate(34deg);
+}
+
+.elf.is-sing .elf__arm--front {
+  transform: rotate(-34deg);
+}
+
+@keyframes singSway {
+  from {
+    transform: rotate(-4deg);
+  }
+  to {
+    transform: rotate(4deg);
+  }
+}
+
+/* sung lines */
+.bubble--song {
+  max-width: 270px;
+  font-style: italic;
+  background: #fff8e1;
+  box-shadow: 0 0 0 1.5px var(--gold), 0 4px 12px rgba(11, 52, 66, 0.2);
+}
+
+.bubble--song::after {
+  border-top-color: #fff8e1;
+}
+
 /* ===================================
    Props: floaters, snowballs, gifts, snowman, sleigh
    =================================== */

@@ -61,6 +61,16 @@
  *               ladybugYes, ladybugFly, batsHandout, quidditchStart, quidditchHit,
  *               quidditchScore, quidditchMiss, djDrop, tribuneCheer, tribuneCongrats,
  *               quidditchWait, quidditchEnd {points}); wide screens only
+ *   band        Christmas Eve (December 24 of the card's date): half a minute in, the `drums`
+ *               elf calls the band together; piano (`piano`, else anyone), plucked double
+ *               bass (`bass`, else anyone) and drums pop out of the snow, everybody else is
+ *               the choir; the music starts again from the top and all sing "Jingle Bells"
+ *               in time with it (SONG); an encore every few minutes (shared bandCall,
+ *               bandPiano, bandBass, bandChoir, bandMuted, bandCount, bandEnd, bandEncore,
+ *               bandBravo, bandThanks). Other days: admin button "band"
+ *   eveHint     November 1 to December 23: now and then a free elf wonders what happens here
+ *               on Christmas Eve, the nearest one guesses a surprise (shared eveWonder,
+ *               eveMaybe); an action, not a scene: admin button "eveHint"
  *   mushroom    an elf with `mushroom` lines finds a mushroom in the snow (one of
  *               MUSHROOMS) and photographs it (mushroom, mushroomPhoto with {name}
  *               and {latin}; shared mushroomWarn for the fly agaric, mushroomSafe)
@@ -2855,6 +2865,610 @@
     return true;
   };
 
+  // ---- The Christmas Eve band ---------------------------------------------------------
+  // On December 24 (`world.today` from card.js, so ?date=2026-12-24 too) the village is a
+  // jazz band. Half a minute after the card opens the `drums` elf calls everyone together;
+  // an upright piano, a double bass and a drum kit pop out of the snow; two more elves take
+  // the piano (tag `piano`, else anyone) and the bass (tag `bass`, else anyone; plucked), and
+  // everybody else is the choir, left and right of the band (on narrow screens also on a
+  // riser behind it). The drummer counts in, the card's music starts again from the top
+  // (`world.music`, card.js) and everyone sings "Jingle Bells" to it, although the recording
+  // is instrumental. The band plays the song once, takes a bow, and comes back for an encore
+  // every few minutes. On any other day: admin button "band".
+  //
+  // SONG describes assets/audio/music.mp3, measured from the file (beat tracking and a
+  // comparison with the melody; not checked by ear): "Jingle Bells" in F at about 175 beats a
+  // minute, chorus – verse – chorus of 64 beats each, then a two-bar ending. Each lyric line
+  // comes up on the beat it is sung on. Another recording needs new numbers here.
+  const SONG = {
+    first: 0.41, // seconds to the first beat
+    beat: 0.3429, // seconds per beat
+    end: 69.2, // the last chord has rung out (the file runs on to 70.7 s, then loops)
+    hey: [30, 158], // beats of the "hey!" after "one-horse open sleigh"
+    lines: [
+      [0, "Jingle bells, jingle bells,"],
+      [8, "jingle all the way!"],
+      [16, "Oh, what fun it is to ride"],
+      [23, "in a one-horse open sleigh – hey!"],
+      [32, "Jingle bells, jingle bells,"],
+      [40, "jingle all the way!"],
+      [48, "Oh, what fun it is to ride"],
+      [55, "in a one-horse open sleigh!"],
+      [64, "Dashing through the snow"],
+      [71, "in a one-horse open sleigh,"],
+      [80, "o'er the fields we go,"],
+      [88, "laughing all the way – ha ha ha!"],
+      [96, "Bells on bobtails ring,"],
+      [104, "making spirits bright,"],
+      [111, "what fun it is to ride and sing"],
+      [122, "a sleighing song tonight! Oh!"],
+      [128, "Jingle bells, jingle bells,"],
+      [136, "jingle all the way!"],
+      [144, "Oh, what fun it is to ride"],
+      [151, "in a one-horse open sleigh – hey!"],
+      [160, "Jingle bells, jingle bells,"],
+      [168, "jingle all the way!"],
+      [176, "Oh, what fun it is to ride"],
+      [183, "in a one-horse open sleigh!"],
+    ],
+  };
+
+  // The instruments, drawn to the elves' measure (1 unit = 1 px of an unscaled elf); each
+  // piece stands with its bottom edge on the ground.
+  const BAND_ART = {
+    // Upright piano from the side; whoever plays sits at its left
+    piano: {
+      w: 110,
+      h: 140,
+      svg: `<svg viewBox="0 0 110 140">
+        <rect x="48" y="132" width="58" height="8" rx="2" fill="#24150b" />
+        <rect x="50" y="14" width="52" height="120" rx="3" fill="#3d2616" />
+        <rect x="50" y="14" width="6" height="120" fill="#5e3d24" />
+        <rect x="62" y="26" width="32" height="40" rx="2" fill="none" stroke="#6b4526" stroke-width="1.5" />
+        <rect x="62" y="84" width="32" height="38" rx="2" fill="none" stroke="#6b4526" stroke-width="1.5" />
+        <rect x="46" y="8" width="60" height="8" rx="3" fill="#24150b" />
+        <path d="M47 10 Q53 2 62 5 Q72 0 82 4 Q93 0 101 6 Q106 7 105 10 Z" fill="#ffffff" />
+        <path d="M66 6 q7 -9 14 -2 q6 -7 13 0" fill="none" stroke="#2f7d4f" stroke-width="3" stroke-linecap="round" />
+        <circle cx="74" cy="5" r="3" fill="#c8102e" />
+        <circle cx="81" cy="7" r="2.4" fill="#c8102e" />
+        <path d="M50 42 L39 27" stroke="#5e3d24" stroke-width="3" stroke-linecap="round" />
+        <rect x="36" y="20" width="3" height="19" rx="1" fill="#fffaf0" transform="rotate(-28 37.5 29.5)" />
+        <rect x="14" y="77" width="40" height="9" rx="2" fill="#24150b" />
+        <rect x="17" y="72" width="34" height="5" rx="1" fill="#fffaf0" />
+        <path d="M22 72 v3 M26 72 v3 M32 72 v3 M36 72 v3 M40 72 v3 M46 72 v3" stroke="#1c1c1c" stroke-width="2" />
+        <rect x="12" y="69" width="5" height="17" rx="2" fill="#3d2616" />
+        <rect x="19" y="86" width="6" height="46" fill="#24150b" />
+        <rect x="16" y="130" width="12" height="5" rx="1.5" fill="#24150b" />
+        <rect x="40" y="131" width="9" height="3" rx="1.5" fill="#d9a520" />
+      </svg>`,
+    },
+    stool: {
+      w: 40,
+      h: 37,
+      svg: `<svg viewBox="0 0 40 37">
+        <path d="M10 8 L6 37 M30 8 L34 37 M20 8 L20 37 M8 24 L32 24" fill="none" stroke="#5e3d24" stroke-width="3" stroke-linecap="round" />
+        <rect x="3" y="0" width="34" height="9" rx="4.5" fill="#c8102e" />
+        <rect x="3" y="6" width="34" height="3" rx="1.5" fill="#8f0c21" />
+      </svg>`,
+    },
+    // Drum kit from the front; the drummer sits behind it
+    kit: {
+      w: 180,
+      h: 120,
+      svg: `<svg viewBox="0 0 180 120">
+        <path d="M18 42 L18 118 M18 112 L8 120 M18 112 L28 120" fill="none" stroke="#9aa5ad" stroke-width="2.5" stroke-linecap="round" />
+        <g class="band-kit__hat">
+          <ellipse cx="18" cy="44" rx="17" ry="3.6" fill="#c99f2c" stroke="#8a6d1c" />
+          <ellipse cx="18" cy="40" rx="17" ry="3.6" fill="#e9c349" stroke="#a8821a" />
+        </g>
+        <path d="M166 34 L166 118 M166 112 L156 120 M166 112 L176 120" fill="none" stroke="#9aa5ad" stroke-width="2.5" stroke-linecap="round" />
+        <g class="band-kit__ride">
+          <ellipse cx="160" cy="32" rx="23" ry="4.6" fill="#e9c349" stroke="#a8821a" transform="rotate(-8 160 32)" />
+          <circle cx="160" cy="31" r="2.4" fill="#a8821a" />
+        </g>
+        <path d="M50 76 L42 118 M50 76 L58 118" fill="none" stroke="#9aa5ad" stroke-width="2.5" stroke-linecap="round" />
+        <rect x="32" y="62" width="36" height="14" fill="#c8102e" />
+        <ellipse cx="50" cy="76" rx="18" ry="4.5" fill="#c8102e" />
+        <ellipse cx="50" cy="62" rx="18" ry="5" fill="#f7f3ea" stroke="#9aa5ad" stroke-width="1.5" />
+        <path d="M126 96 L122 118 M152 96 L156 118" fill="none" stroke="#9aa5ad" stroke-width="2.5" stroke-linecap="round" />
+        <rect x="122" y="70" width="34" height="28" fill="#c8102e" />
+        <ellipse cx="139" cy="98" rx="17" ry="4.5" fill="#c8102e" />
+        <ellipse cx="139" cy="70" rx="17" ry="5" fill="#f7f3ea" stroke="#9aa5ad" stroke-width="1.5" />
+        <path d="M66 108 L58 120 M114 108 L122 120" fill="none" stroke="#9aa5ad" stroke-width="2.5" stroke-linecap="round" />
+        <g class="band-kit__kick">
+          <circle cx="90" cy="88" r="30" fill="#f7f3ea" stroke="#c8102e" stroke-width="6" />
+          <circle cx="90" cy="88" r="25.5" fill="none" stroke="#9aa5ad" stroke-width="1" />
+          <text x="90" y="87" text-anchor="middle" font-size="9.5" font-weight="800" fill="#23303a" font-family="system-ui, sans-serif">HCIUSE</text>
+          <text x="90" y="97" text-anchor="middle" font-size="5.5" font-weight="700" fill="#c8102e" font-family="system-ui, sans-serif" letter-spacing="0.8">JAZZ TRIO</text>
+        </g>
+      </svg>`,
+    },
+    // Double bass from the front, drawn for a player standing at its left: one hand on the
+    // neck, the other arm reaching across to pluck the strings
+    bass: {
+      w: 84,
+      h: 190,
+      svg: `<svg viewBox="0 0 84 190">
+        <defs>
+          <linearGradient id="band-wood" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#cf8433" />
+            <stop offset="1" stop-color="#8f4a17" />
+          </linearGradient>
+        </defs>
+        <path d="M42 180 L42 190" stroke="#333" stroke-width="2.4" stroke-linecap="round" />
+        <path d="M42 92 C52 92 60 95 64 102 C68 109 62 114 60 119 C58 124 70 129 73 143 C76 158 66 180 42 180 C18 180 8 158 11 143 C14 129 26 124 24 119 C22 114 16 109 20 102 C24 95 32 92 42 92 Z" fill="url(#band-wood)" stroke="#5c2e0e" stroke-width="2" />
+        <path d="M31 127 q-4 7 0 14 M53 127 q4 7 0 14" fill="none" stroke="#3b1d08" stroke-width="2" stroke-linecap="round" />
+        <path d="M34 20 L38 20 M46 20 L50 20 M34 27 L38 27 M46 27 L50 27" stroke="#24150b" stroke-width="2.6" stroke-linecap="round" />
+        <circle cx="42" cy="12" r="5.6" fill="#a65f22" stroke="#5c2e0e" stroke-width="1.5" />
+        <rect x="38" y="15" width="8" height="17" rx="2" fill="#8f4a17" stroke="#5c2e0e" stroke-width="1" />
+        <rect x="38.5" y="30" width="7" height="100" rx="2" fill="#24150b" />
+        <path d="M37 158 L47 158 L45 176 L39 176 Z" fill="#24150b" />
+        <rect x="33" y="147" width="18" height="3" rx="1" fill="#e8d3a8" />
+        <path d="M40 30 L39.4 158 M42 30 L42 158 M44 30 L44.6 158" fill="none" stroke="#f1e7c8" stroke-width="0.7" />
+        <circle class="band-bass__hold" cx="42" cy="86" r="5.6" fill="#f2c9a0" />
+        <g class="band-bass__pluck">
+          <rect x="-6" y="117" width="44" height="11.5" rx="5.7" style="fill: var(--tunic, #2f7d4f)" />
+          <circle cx="40" cy="122.8" r="5.6" fill="#f2c9a0" />
+        </g>
+      </svg>`,
+    },
+    // A riser for singers who find no room beside the band (narrow screens)
+    riser: {
+      w: 380,
+      h: 70,
+      svg: `<svg viewBox="0 0 380 70" preserveAspectRatio="none">
+        <rect x="0" y="0" width="380" height="70" rx="4" fill="#7d4f24" />
+        <rect x="0" y="0" width="380" height="7" rx="3" fill="#c99a62" />
+        <path d="M0 30 H380 M0 52 H380" stroke="#6a421d" stroke-width="2" />
+      </svg>`,
+    },
+  };
+
+  /** One piece of the stage; place(x, ground, scale, z, flip) stands its bottom centre at (x, ground). */
+  const stagePiece = (w, name) => {
+    const art = BAND_ART[name];
+    const el = document.createElement("div");
+    el.className = `band-piece band-${name}`;
+    el.setAttribute("aria-hidden", "true");
+    el.style.width = `${art.w}px`;
+    el.style.height = `${art.h}px`;
+    el.innerHTML = `<div class="band-piece__in">${art.svg}</div>`;
+    w.container.appendChild(el);
+    return {
+      el,
+      place(x, ground, scale, z, flip = false) {
+        el.style.transform = `translate3d(${(x - art.w / 2).toFixed(1)}px, ${(ground - art.h).toFixed(1)}px, 0) scale(${(flip ? -scale : scale).toFixed(3)}, ${scale.toFixed(3)})`;
+        el.style.zIndex = String(z);
+        w.snow.burst(x, ground - art.h * scale * 0.5, { count: 10, speed: 150 });
+      },
+      remove() {
+        el.classList.add("is-leaving");
+        setTimeout(() => el.remove(), 350);
+      },
+    };
+  };
+
+  /** Walks to x; the row (depth) changes along the way. */
+  function* takePlace(elf, x, depth, speed = 130) {
+    const from = elf.depth;
+    const x0 = elf.x;
+    const dist = Math.max(1, Math.abs(x - x0));
+    const walk = walkTo(elf, x, speed);
+    let dt = 0;
+    for (let step = walk.next(); !step.done; step = walk.next(dt)) {
+      dt = yield;
+      elf.depth = from + (depth - from) * clamp(Math.abs(elf.x - x0) / dist, 0, 1);
+    }
+    elf.depth = depth;
+  }
+
+  /** Onto the riser behind the band: walk there, then hop up `lift` px. */
+  function* ontoRiser(elf, x, depth, lift, lookAt) {
+    yield* takePlace(elf, x, depth);
+    for (let t = 0; t < 0.35; ) {
+      t += yield;
+      const k = Math.min(1, t / 0.35);
+      elf.y = lift * k + Math.sin(k * Math.PI) * 16 * elf.scale;
+    }
+    elf.y = lift;
+    elf.face(lookAt);
+  }
+
+  /** The elf's newest bubble stays for `secs` only, not for as long as reading it would take. */
+  const brief = (elf, secs) => {
+    const w = elf.world;
+    const bubble = w.bubbles[w.bubbles.length - 1];
+    if (bubble && bubble.elf === elf) bubble.speak = secs;
+    elf.speakingUntil = w.time + secs;
+  };
+
+  /** A sung line: its bubble lasts as long as the phrase. */
+  const sing = (elf, text, secs) => {
+    elf.say(`♪ ${text} ♪`, secs, "", false);
+    brief(elf, secs);
+  };
+
+  const bandState = (w) => w.band || (w.band = { playing: false, next: 30, gigs: 0 });
+
+  /** True on December 24 of the card's date. */
+  const isChristmasEve = (w) => {
+    const date = w.today || new Date();
+    return date.getMonth() === 11 && date.getDate() === 24;
+  };
+
+  /** True in the weeks before December 24 of the card's date (November 1 to December 23). */
+  const beforeChristmasEve = (w) => {
+    const date = w.today || new Date();
+    return date.getMonth() === 10 || (date.getMonth() === 11 && date.getDate() < 24);
+  };
+
+  /** A hint at the Christmas Eve band: one free elf wonders aloud what happens here on the 24th, the nearest one guesses (admin "eveHint"). */
+  function* eveWonder(elf, listener) {
+    if (listener) elf.face(listener.x);
+    elf.setAnim("talk");
+    elf.say(L(elf, "eveWonder"), 4.4, "", false);
+    yield* wait(3.8);
+    elf.setAnim("idle");
+  }
+
+  const eveHint = (w) => {
+    const free = w.elves.filter((e) => e.available && e.visible && !e.dragging && !e.airborne);
+    if (!free.length) return false;
+    const asker = pick(free);
+    const near = nearestTo(free.filter((e) => e !== asker), asker.x)[0];
+    asker.stop();
+    asker.run(eveWonder(asker, near), "eveHint");
+    // the neighbour answers; if it is in the air or asleep by then, whoever stands nearest does
+    w.later(3, () => {
+      const able = (e) => e !== asker && e.visible && !e.dragging && !e.airborne && !e.sleeping;
+      const answerer = near && able(near) ? near : nearestTo(w.elves.filter(able), asker.x)[0];
+      if (answerer) respond(answerer, asker, L(answerer, "eveMaybe"), null);
+    });
+    return true;
+  };
+
+  /** Before Christmas Eve: the first hint one to one and a half minutes in, then every few minutes (not into a scene, not with automatic scenes off). */
+  const hintBeforeChristmasEve = (w) => {
+    if (!beforeChristmasEve(w)) return;
+    let hintIn = rand(60, 90);
+    w.every((dt) => {
+      hintIn -= dt;
+      if (hintIn > 0) return true;
+      hintIn = w.stories > 0 || !w.autoScenes || !eveHint(w) ? 2 : rand(150, 240);
+      return true;
+    });
+  };
+
+  function* bandStory(w, drummer, pianist, bassist, choir) {
+    const s = w.baseScale;
+    const state = bandState(w);
+    const players = [drummer, pianist, bassist];
+    const cast = [...players, ...choir];
+    const home = new Map(cast.map((e) => [e, e.depth]));
+    const music = w.music || null;
+    const bits = [];
+    const here = (list) => list.filter((e) => !lost(e));
+    let phase = "call"; // then "stage", "song", "bow"
+    state.playing = true;
+    enlist(cast);
+    w.container.style.setProperty("--beat", `${SONG.beat}s`);
+    try {
+      // 1. The call
+      cast.forEach((e) => e !== drummer && e.face(drummer.x));
+      anim(drummer, "wave");
+      shout(drummer, L(drummer, "bandCall"), 3.2);
+      yield* wait(2.3);
+      anim(drummer, "idle");
+      speak(pianist, L(pianist, "bandPiano"), 2.2);
+      yield* wait(0.9);
+      speak(bassist, L(bassist, "bandBass"), 2.2);
+      yield* wait(0.9);
+      const voice = here(choir)[0];
+      if (voice) speak(voice, L(voice, "bandChoir"), 2.8);
+      yield* wait(1);
+
+      // 2. The stage: piano on the left, drums in the middle (a row further back), bass on the right
+      const half = 204 * s;
+      const cx = clamp(w.width / 2, half + 6, Math.max(half + 6, w.width - half - 6));
+      const rows = { drums: 0.85, front: 0.5, riser: 1 };
+      const sizeAt = (depth) => s * (1 - depth * 0.2);
+      const zAt = (depth) => 10 + Math.round((1 - depth) * 10);
+      const fs = sizeAt(rows.front);
+      const ds = sizeAt(rows.drums);
+      const spots = { piano: cx - 180 * s, drums: cx + 12 * s, bass: cx + 180 * s };
+      const pianoStool = stagePiece(w, "stool");
+      pianoStool.place(spots.piano - 3 * fs, w.groundY(rows.front), fs, zAt(rows.front) - 1);
+      const piano = stagePiece(w, "piano");
+      piano.place(spots.piano + 70 * fs, w.groundY(rows.front), fs, zAt(rows.front));
+      const drumStool = stagePiece(w, "stool");
+      drumStool.place(spots.drums, w.groundY(rows.drums), ds, zAt(rows.drums) - 1);
+      const kit = stagePiece(w, "kit");
+      kit.place(spots.drums, w.groundY(rows.drums), ds, zAt(rows.drums));
+      const bass = stagePiece(w, "bass");
+      bass.place(spots.bass - 36 * fs, w.groundY(rows.front), fs, zAt(rows.front), true);
+      bass.el.style.setProperty("--tunic", bassist.el.style.getPropertyValue("--tunic"));
+      bits.push(pianoStool, piano, drumStool, kit, bass);
+      const unmanned = () => {
+        piano.el.classList.toggle("is-unmanned", lost(pianist));
+        kit.el.classList.toggle("is-unmanned", lost(drummer));
+        bass.el.classList.toggle("is-unmanned", lost(bassist));
+      };
+      bass.el.classList.add("is-unmanned"); // until the bassist has taken hold of it
+
+      // How each one stands or sits once in place (set again when the song starts)
+      const pose = (e) => {
+        if (lost(e)) return;
+        if (e === pianist) {
+          e.face(e.x + 10);
+          e.setAnim(phase === "song" ? "piano" : "sit");
+        } else if (e === drummer) {
+          e.setAnim(phase === "song" ? "drums" : "count");
+        } else if (e === bassist) {
+          e.face(e.x - 10);
+          e.setAnim("bass");
+        } else {
+          e.face(cx);
+          e.setAnim(phase === "song" ? "sing" : "idle");
+        }
+        if (phase === "song") e.feel("happy", SONG.end + 6);
+      };
+      const thenPose = (e) =>
+        go(
+          e,
+          (function* settle() {
+            pose(e);
+            yield;
+          })()
+        );
+      const seat = { piano: [pianist, rows.front], drums: [drummer, rows.drums], bass: [bassist, rows.front] };
+      const toInstrument = (e) => {
+        const name = Object.keys(seat).find((k) => seat[k][0] === e);
+        go(e, takePlace(e, spots[name], seat[name][1]));
+        thenPose(e);
+      };
+      players.forEach(toInstrument);
+
+      // The choir: beside the band, alternating left and right; whoever finds no room
+      // there stands on a riser behind the band
+      const edge = half + 40 * s;
+      const margin = 34 * s;
+      const flank = Math.min(cx, w.width - cx) - edge - margin; // free snow on either side
+      const perSide = (step) => Math.max(0, Math.floor(flank / step) + 1);
+      // shoulder to shoulder where there is room, closer together where there isn't
+      const step = [84, 70, 58].map((u) => u * s).find((u) => perSide(u) * 2 >= choir.length) || 44 * s;
+      const room = perSide(step) * 2;
+      const riserSlots = [-104, 64, -48, -160, 116, 170].map((u) => cx + u * s);
+      let riser = null;
+      const toChoir = (e) => {
+        const i = choir.indexOf(e);
+        if (i < room || i >= room + riserSlots.length) {
+          const k = i < room ? i : i - riserSlots.length; // (more singers than room: they squeeze in at the edges)
+          go(e, takePlace(e, cx + (k % 2 ? 1 : -1) * (edge + Math.floor(k / 2) * step), home.get(e), 120));
+        } else {
+          if (!riser) {
+            riser = stagePiece(w, "riser");
+            riser.place(cx, w.groundY(rows.riser), s, zAt(rows.riser) - 1);
+            bits.push(riser);
+          }
+          go(e, ontoRiser(e, riserSlots[i - room], rows.riser, BAND_ART.riser.h * s, cx));
+        }
+        thenPose(e);
+      };
+      here(choir).forEach(toChoir);
+
+      // Whoever is free again joins in: a player goes back to the instrument, anyone else
+      // (also elves that missed the call, and nappers) to the choir
+      let checkIn = 1;
+      w.every((dt) => {
+        if (phase !== "stage" && phase !== "song") return phase !== "over";
+        checkIn -= dt;
+        if (checkIn > 0) return true;
+        checkIn = 1;
+        for (const e of w.elves) {
+          if (!lost(e) || !e.visible || e.dragging || e.airborne || e.protected || e.responding) continue;
+          if (e.sleeping) e.stop(); // nobody sleeps through the concert
+          if (!e.available) continue;
+          enlist([e]);
+          if (players.includes(e)) {
+            toInstrument(e);
+          } else {
+            if (!cast.includes(e)) {
+              home.set(e, e.depth);
+              cast.push(e);
+              choir.push(e);
+            }
+            toChoir(e);
+          }
+        }
+        return true;
+      });
+      phase = "stage";
+
+      yield* sync(cast, 12);
+      if (!here(players).length) return;
+      unmanned();
+      yield* wait(0.6);
+
+      // 3. The count-in: the music goes quiet and starts again from the top
+      const counter = here(players)[0];
+      if (music && !music.isOn()) remark(here(choir)[1] || counter, w.sharedLine("bandMuted"), 3);
+      if (music) music.hush();
+      yield* wait(0.5);
+      // "One … two … one, two, three, four!": two slow counts, then one per beat
+      const counts = L(counter, "bandCount")
+        .split("… ")
+        .map((part, i, all) => (i < all.length - 1 ? `${part}…` : part));
+      const slow = Math.max(1, counts.length - 1);
+      for (let i = 0; i < counts.length; i++) {
+        const beats = i < slow ? 4 / slow : 4;
+        if (!lost(counter)) {
+          counter.shout(counts[i], 1, "", false);
+          brief(counter, beats * SONG.beat * 0.9);
+        }
+        yield* wait(beats * SONG.beat);
+      }
+      if (music) music.playFrom(0);
+
+      // 4. The song
+      phase = "song";
+      here(cast).filter(idle).forEach(pose);
+      [piano, kit, bass].forEach((p) => p.el.classList.add("is-playing"));
+      const lite = () => document.body.classList.contains("is-lite");
+      let t = 0; // seconds into the song: the music's own clock while it is running
+      let real = 0;
+      let wasOn = music ? music.isOn() : false;
+      let pulledAt = -9;
+      let nextLine = 0;
+      let lastBeat = -1;
+      let turn = 0;
+      while (t < SONG.end && real < SONG.end + 15) {
+        const dt = yield;
+        real += dt;
+        if (music) {
+          const on = music.isOn();
+          if (on && !wasOn) {
+            // switched on in the middle of the song: it joins the band where the band is
+            music.playFrom(t);
+            pulledAt = real;
+          }
+          wasOn = on;
+        }
+        if (music && music.moving()) {
+          const heard = music.time();
+          if (Math.abs(heard - t) < 2) t = heard;
+          else {
+            t += dt;
+            if (real - pulledAt > 2) {
+              music.playFrom(t); // drifted far apart (a long stall): back together
+              pulledAt = real;
+            }
+          }
+        } else {
+          t += dt;
+        }
+        const at = (t - SONG.first) / SONG.beat; // beats since the first one
+
+        const line = SONG.lines[nextLine];
+        if (line && at >= line[0] - 0.6) {
+          nextLine += 1;
+          const next = SONG.lines[nextLine];
+          const secs = clamp(((next ? next[0] : line[0] + 8) - line[0]) * SONG.beat * 0.95, 1.6, 3);
+          const everyone = here(cast);
+          const voices = here(choir);
+          const lead = voices.length ? voices[turn++ % voices.length] : everyone[0];
+          if (lead) sing(lead, line[1], secs);
+          // everyone sings along: the mouths move for the phrase
+          everyone.forEach((e) => e !== lead && (e.talkUntil = w.time + secs * rand(0.7, 0.85)));
+        }
+
+        const beat = Math.floor(at);
+        if (beat > lastBeat) {
+          lastBeat = beat;
+          if (beat % 4 === 0) unmanned();
+          if (beat >= 0 && beat % (lite() ? 4 : 2) === 0) {
+            const e = pick(here(cast));
+            if (e) {
+              const head = e.headPoint();
+              w.floater(head.x + rand(-14, 14) * e.scale, head.y - 70 * e.scale, pick(["🎵", "🎶", "🎵", "✨"]));
+            }
+          }
+          if (SONG.hey.includes(beat)) {
+            here(choir)
+              .filter((e) => e.y === 0)
+              .forEach((e) => go(e, hop(e, 300)));
+          }
+        }
+      }
+
+      // 5. The last chord, and a bow
+      phase = "bow";
+      [piano, kit, bass].forEach((p) => p.el.classList.remove("is-playing"));
+      here(cast).forEach((e) => anim(e, "cheer"));
+      w.snow.burst(cx, w.groundY(0.5) - 150 * s, { count: 60, speed: 380 });
+      const caller = here(players)[0] || here(cast)[0];
+      if (caller) shout(caller, L(caller, "bandEnd"), 3.6);
+      yield* wait(1.8);
+      const fans = shuffle(here(choir));
+      if (fans[0]) speak(fans[0], L(fans[0], "bandEncore"), 2.2);
+      if (fans[1]) w.later(0.7, () => speak(fans[1], L(fans[1], "bandBravo"), 2.2));
+      yield* wait(1.5);
+      here(players).forEach((e) => anim(e, "crouch"));
+      const thanks = here(players)[1] || here(players)[0];
+      if (thanks) speak(thanks, L(thanks, "bandThanks"), 2.4);
+      yield* wait(1.9);
+    } finally {
+      phase = "over";
+      if (music) music.release();
+      bits.forEach((b) => b.remove());
+      for (const e of cast) {
+        if (!lost(e) && e.y > 0) {
+          e.airborne = true; // off the riser
+          e.vy = 0;
+        }
+      }
+      wrap(cast);
+      // Everyone back to their own row
+      let k = 0;
+      const from = new Map(cast.map((e) => [e, e.depth]));
+      w.every((dt) => {
+        k = Math.min(1, k + dt / 0.6);
+        cast.forEach((e) => (e.depth = from.get(e) + (home.get(e) - from.get(e)) * k));
+        return k < 1;
+      });
+      state.playing = false;
+      state.gigs += 1;
+      state.next = rand(150, 210); // seconds until the encore (Christmas Eve only)
+    }
+  }
+
+  /**
+   * Casts the band and starts it. Everybody joins: games and naps end (but not a scene, a
+   * rescue or an answer to the visitor).
+   * @param {Object} w - the world
+   * @param {Object} [lead] - an elf that should drum (the admin button's pick)
+   * @param {boolean} [anyDrummer] - don't wait for the `drums` elf if it is busy
+   * @returns {boolean} false if the band can't be cast right now
+   */
+  const startBand = (w, lead = null, anyDrummer = false) => {
+    const state = bandState(w);
+    if (state.playing || w.water) return false;
+    const joins = (e) =>
+      e.visible && !e.airborne && !e.dragging && !e.protected && !e.responding && !(e.social && e.social.kind === "gift");
+    const ready = w.elves.filter(joins);
+    const drummers = w.elves.filter((e) => e.has("drums"));
+    const drummer =
+      (lead && lead.has("drums") && joins(lead) && lead) ||
+      drummers.find(joins) ||
+      (anyDrummer || !drummers.length ? (lead && joins(lead) && lead) || pick(ready) : null);
+    if (!drummer || ready.length < 3) return false;
+    const rest = shuffle(ready.filter((e) => e !== drummer));
+    const take = (tag) => rest.splice(Math.max(0, rest.findIndex((e) => e.has(tag))), 1)[0];
+    const pianist = take("piano");
+    const bassist = take("bass");
+    w.story(bandStory(w, drummer, pianist, bassist, rest), "band");
+    return true;
+  };
+
+  /** Christmas Eve: the first concert half a minute after the card opens, then encores. */
+  const bandOnChristmasEve = (w) => {
+    if (!isChristmasEve(w)) return;
+    const state = bandState(w);
+    let waited = 0;
+    w.every((dt) => {
+      if (state.playing) return true;
+      state.next -= dt;
+      if (state.next > 0) return true;
+      // not into another scene, and encores only while automatic scenes are on (admin switch)
+      if (w.stories > 0 || (state.gigs > 0 && !w.autoScenes) || !startBand(w, null, waited > 20)) {
+        state.next = 1.5;
+        waited += 1.5;
+        return true;
+      }
+      waited = 0;
+      return true;
+    });
+  };
+
   // ---- Registration ----------------------------------------------------------------
   const story = (fn, name) => (elf, w, ...args) => {
     w.story(fn(w, elf, ...args), name);
@@ -3058,6 +3672,14 @@
         start: (elf, w) => startFlood(w, elf, "drill"),
       },
       {
+        // Christmas Eve starts it by itself (bandOnChristmasEve); on other days admin only
+        name: "band",
+        cooldown: 0,
+        weight: () => 0.0001,
+        auto: false,
+        start: (elf, w) => (startBand(w, elf, true) ? undefined : false),
+      },
+      {
         // Admin only (weight 0): a flood drill where someone ends up in the water
         name: "heli",
         cooldown: 0,
@@ -3125,7 +3747,7 @@
     ],
 
     /** Things the admin panel (?admin) can start directly. */
-    actions: { birds, drone, star, greeting },
+    actions: { birds, drone, star, greeting, eveHint },
 
     hooks: {
       /** Clicking the snowy floor plants a mushroom there (during a quiz round a click on a mushroom answers). */
@@ -3169,6 +3791,12 @@
           greetIn = 1.5;
           return true;
         });
+        // December 24: the band, half a minute in
+        bandOnChristmasEve(w);
+        // The weeks before: now and then an elf wonders what happens here on Christmas Eve
+        hintBeforeChristmasEve(w);
+        // Sung lines get their own bubble style
+        w.bubbleStyles.push((elf, text) => (text.startsWith("♪") ? "bubble--song" : ""));
         // The first fact about today's date (days.js), after the greeting
         let factIn = rand(40, 50);
         w.every((dt) => {

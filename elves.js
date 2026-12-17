@@ -198,6 +198,7 @@
         <svg class="elf__body" viewBox="0 0 100 92" aria-hidden="true">
           <g class="elf__arm elf__arm--back">
             <rect x="20" y="4" width="13" height="32" rx="6.5" class="elf__tunic" />
+            <line x1="26.5" y1="37" x2="53" y2="51" class="elf__stick" />
             <circle cx="26.5" cy="37" r="6" class="elf__skin" />
           </g>
           <g class="elf__leg elf__leg--l">
@@ -216,6 +217,7 @@
           <path class="elf__collar" d="M30 0 Q50 -4 70 0 L66 12 L60 4 L54 13 L50 5 L46 13 L40 4 L34 12 Z" />
           <g class="elf__arm elf__arm--front">
             <rect x="67" y="4" width="13" height="32" rx="6.5" class="elf__tunic" />
+            <line x1="73.5" y1="37" x2="47" y2="51" class="elf__stick" />
             <circle cx="73.5" cy="37" r="6" class="elf__skin" />
           </g>
           <path class="elf__shoulder-snow" d="M24 4 Q28 -3 35 1 Q41 -4 47 0 Q53 -4 59 0 Q65 -4 70 1 Q76 -2 78 5 Q66 3 50 4 Q36 3 24 4 Z" />
