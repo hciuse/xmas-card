@@ -61,7 +61,8 @@
  *               ladybugYes, ladybugFly, batsHandout, quidditchStart, quidditchHit,
  *               quidditchScore, quidditchMiss, djDrop, tribuneCheer, tribuneCongrats,
  *               quidditchWait, quidditchEnd {points}); wide screens only
- *   band        Christmas Eve (December 24 of the card's date): half a minute in, the `drums`
+ *   band        Christmas mode (December 24 to January 6 of the card's date; on the days
+ *               after the 24th the call is bandCallXmas): half a minute in, the `drums`
  *               elf calls the band together; piano (`piano`, else anyone), plucked double
  *               bass (`bass`, else anyone) and drums pop out of the snow, everybody else is
  *               the choir; the music starts again from the top and all sing "Jingle Bells"
@@ -71,6 +72,9 @@
  *   eveHint     November 1 to December 23: now and then a free elf wonders what happens here
  *               on Christmas Eve, the nearest one guesses a surprise (shared eveWonder,
  *               eveMaybe); an action, not a scene: admin button "eveHint"
+ *   afterXmas   January 7 to October 31: now and then two elves look back on Christmas and
+ *               count the days to the next (shared afterXmas, "line | answer | line" with
+ *               {days}); an action: admin button "afterXmas"
  *   mushroom    an elf with `mushroom` lines finds a mushroom in the snow (one of
  *               MUSHROOMS) and photographs it (mushroom, mushroomPhoto with {name}
  *               and {latin}; shared mushroomWarn for the fly agaric, mushroomSafe)
@@ -3088,12 +3092,35 @@
     brief(elf, secs);
   };
 
-  const bandState = (w) => w.band || (w.band = { playing: false, next: 30, gigs: 0 });
+  const bandState = (w) => w.band || (w.band = { playing: false, next: 30, gigs: 0, song: { first: SONG.first, beat: SONG.beat } });
 
   /** True on December 24 of the card's date. */
   const isChristmasEve = (w) => {
     const date = w.today || new Date();
     return date.getMonth() === 11 && date.getDate() === 24;
+  };
+
+  /**
+   * Where the card's date is in the year: "before" (November 1 – December 23: the elves hint
+   * at a surprise), "xmas" (December 24 – January 6: Christmas mode, the band plays) or
+   * "after" (January 7 – October 31: they look back and count the days). André's choice,
+   * 2026-12-17: Christmas mode lasts until January 6.
+   */
+  const xmasSeason = (w) => {
+    const date = w.today || new Date();
+    const month = date.getMonth();
+    const day = date.getDate();
+    if ((month === 11 && day >= 24) || (month === 0 && day <= 6)) return "xmas";
+    return month >= 10 ? "before" : "after";
+  };
+
+  /** Days from the card's date to the next December 24 (0 on the day itself). */
+  const daysToEve = (w) => {
+    const date = w.today || new Date();
+    const today = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    let eve = new Date(today.getFullYear(), 11, 24);
+    if (today > eve) eve = new Date(today.getFullYear() + 1, 11, 24);
+    return Math.round((eve - today) / 86400000);
   };
 
   /** True in the weeks before December 24 of the card's date (November 1 to December 23). */
@@ -3139,6 +3166,54 @@
     });
   };
 
+  /**
+   * After Christmas mode the elves look back and forward: one starts, the nearest answers, the
+   * first adds a last word (shared afterXmas: "line | answer | line", {days} until the next
+   * Christmas Eve; admin "afterXmas").
+   */
+  function* lookBack(elf, listener, lines) {
+    if (listener) elf.face(listener.x);
+    elf.setAnim("talk");
+    elf.say(lines[0], 3.6, "", false);
+    yield* wait(lines[2] ? 6.2 : 3.4);
+    if (lines[2]) {
+      elf.say(lines[2], 3.6, "", false);
+      yield* wait(3.2);
+    }
+    elf.setAnim("idle");
+  }
+
+  const afterXmas = (w) => {
+    const free = w.elves.filter((e) => e.available && e.visible && !e.dragging && !e.airborne);
+    if (!free.length) return false;
+    const lines = w.sharedLine("afterXmas", { days: daysToEve(w) }).split(" | ").filter(Boolean);
+    if (!lines.length) return false;
+    const asker = pick(free);
+    const near = nearestTo(free.filter((e) => e !== asker), asker.x)[0];
+    asker.stop();
+    asker.run(lookBack(asker, near, lines), "afterXmas");
+    if (lines[1]) {
+      w.later(3.1, () => {
+        const able = (e) => e !== asker && e.visible && !e.dragging && !e.airborne && !e.sleeping;
+        const answerer = near && able(near) ? near : nearestTo(w.elves.filter(able), asker.x)[0];
+        if (answerer) respond(answerer, asker, lines[1], null);
+      });
+    }
+    return true;
+  };
+
+  /** After January 6: the first look back 45–70 s in, then every few minutes (not into a scene, not with automatic scenes off). */
+  const lookBackAfterXmas = (w) => {
+    if (xmasSeason(w) !== "after") return;
+    let talkIn = rand(45, 70);
+    w.every((dt) => {
+      talkIn -= dt;
+      if (talkIn > 0) return true;
+      talkIn = w.stories > 0 || !w.autoScenes || !afterXmas(w) ? 2 : rand(140, 220);
+      return true;
+    });
+  };
+
   function* bandStory(w, drummer, pianist, bassist, choir) {
     const s = w.baseScale;
     const state = bandState(w);
@@ -3156,7 +3231,8 @@
       // 1. The call
       cast.forEach((e) => e !== drummer && e.face(drummer.x));
       anim(drummer, "wave");
-      shout(drummer, L(drummer, "bandCall"), 3.2);
+      // December 24 has its own call; on the other days of Christmas mode it is "still Christmas"
+      shout(drummer, L(drummer, xmasSeason(w) === "xmas" && !isChristmasEve(w) ? "bandCallXmas" : "bandCall"), 3.2);
       yield* wait(2.3);
       anim(drummer, "idle");
       speak(pianist, L(pianist, "bandPiano"), 2.2);
@@ -3449,9 +3525,9 @@
     return true;
   };
 
-  /** Christmas Eve: the first concert half a minute after the card opens, then encores. */
+  /** Christmas mode (December 24 – January 6): the first concert half a minute after the card opens, then encores. */
   const bandOnChristmasEve = (w) => {
-    if (!isChristmasEve(w)) return;
+    if (xmasSeason(w) !== "xmas") return;
     const state = bandState(w);
     let waited = 0;
     w.every((dt) => {
@@ -3747,7 +3823,7 @@
     ],
 
     /** Things the admin panel (?admin) can start directly. */
-    actions: { birds, drone, star, greeting, eveHint },
+    actions: { birds, drone, star, greeting, eveHint, afterXmas },
 
     hooks: {
       /** Clicking the snowy floor plants a mushroom there (during a quiz round a click on a mushroom answers). */
@@ -3774,6 +3850,9 @@
       },
       /** Birds, drones and shooting stars, now and then (not while the sleigh is out). */
       start(w) {
+        // The season, for everything that depends on it (decor.js reads these too)
+        w.xmas = xmasSeason(w);
+        w.daysToEve = daysToEve(w);
         // A tap on a mushroom hidden behind an elf (phones) still answers the quiz
         w.quizTap = (x, y) => quizClick(w, x, y);
         watchBoard(w);
@@ -3795,6 +3874,8 @@
         bandOnChristmasEve(w);
         // The weeks before: now and then an elf wonders what happens here on Christmas Eve
         hintBeforeChristmasEve(w);
+        // After January 6: they look back on Christmas and count the days to the next
+        lookBackAfterXmas(w);
         // Sung lines get their own bubble style
         w.bubbleStyles.push((elf, text) => (text.startsWith("♪") ? "bubble--song" : ""));
         // The first fact about today's date (days.js), after the greeting
