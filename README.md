@@ -67,7 +67,8 @@ During a flood drill the board stays in the water and he waits until it is over.
 A while later an oyster mushroom grows out of the board's frame, and André walks
 over: "Oh, ein Austernseitling. Eigentlich der beste Winterpilz!"
 
-**Christmas Eve.** On December 24 the village is a jazz band. Half a minute after
+**Christmas mode.** From December 24 to January 6 the village is a jazz band (on the
+days after the 24th the call is "Es ist immer noch Weihnachtszeit!"). Half a minute after
 the card opens, Leonard calls everyone together; an upright piano, a double bass
 and a drum kit pop out of the snow. Leonard drums, two other elves take the piano
 and the (plucked) bass, and everybody else is the choir, left and right of the band
@@ -83,6 +84,35 @@ in `scenes.js`): another recording needs new numbers there.
 In the weeks before (November 1 to December 23) the elves drop a hint now and then:
 one wonders "Ob hier an Heiligabend wohl etwas Besonderes passiert?", a neighbour
 answers "Vielleicht eine Überraschung?". Admin button "Hinweis auf Heiligabend".
+
+After January 6 (until the end of October) they look back instead: "War das schön an
+Weihnachten!" – "Und unsere Band erst!" – "Nächstes Jahr wieder – nur noch 338 Tage!"
+Admin button "Rückblick nach Weihnachten".
+
+**Decorations.** Christmas trees with fairy lights, presents, lanterns, candy canes and
+a signpost stand in the snow, behind the elves (`decor.js`). All of it can be clicked:
+
+- A **tree** switches its lights to the next pattern: twinkling, running, blinking,
+  rainbow, warm white. An elf nearby comments (and dances to the blinking). Eight
+  clicks within four seconds blow the fuse: every tree goes dark until an elf has
+  walked over and fixed it. While the band plays, all lights blink on its beat.
+- A **present** only wiggles before December 24 ("Finger weg – erst an Heiligabend!").
+  In Christmas mode it opens and something comes out – socks, a USB stick nobody
+  wants to plug in, Streuselbrötchen. One present under the first tree carries the
+  visitor's name from the link ("Für Anna", otherwise "Für dich").
+- A **lantern** is blown out or lit again, a **candy cane** wobbles, and the
+  **signpost** tells the way to the North Pole (4017 km from Lübeck) and to Aachen
+  (465 km; both great-circle distances, computed) and counts the days to Christmas Eve.
+
+The season changes them: in December the trees get fuller day by day (more baubles,
+more presents) and now and then an elf hangs another bauble; in Christmas mode
+everything hangs and the stars glow; after January 6 the presents are gone, the lights
+are off until someone clicks, and the elves take the baubles down into a box, one at
+a time. On phones there is room for one small tree and a lantern; next to the card
+the trees are tall, below it they stay as low as the snow, so the card's folded
+corner is never covered. Admin buttons: "Lichterketten: nächstes Muster", "Sicherung
+raus", "Kugel aufhängen", "Kugel abhängen", "Baum bewundern". `?date=2026-12-26` and
+`?date=2027-01-20` show the other two seasons.
 
 Speech bubbles rise slowly and drift away when an elf finishes speaking, so they overlap less.
 
@@ -235,6 +265,7 @@ card.js             Link parameters, envelope, music, countdown
 snow.js             Canvas snowfall, pointer trail, snow landing on hats
 elves.js            Elf village: behaviours, physics, sleigh, snowman, gifts
 scenes.js           The team's scenes (RWTH, SAR, masks, rumours, flood drill, …)
+decor.js            Decorations in the snow: trees with fairy lights, presents, lanterns, signpost
 url-generator.html  Builds personalised links
 assets/
   images/background*.jpg, og-image.jpg   Four backgrounds, one at random per visit
@@ -250,6 +281,9 @@ assets/
 `bash scripts/deploy.sh` uploads the card to the server in `.env.deploy`
 (SFTP for SSH hosts such as Strato, FTP/FTPS otherwise) and checks that the new
 version is online. `--check` tests the login, `--dry-run` lists the files.
+In the uploaded page every script and stylesheet link carries the upload's version
+(`styles.css?v=…`), so a browser never combines a new page with files it kept from
+an earlier visit.
 `--subdir=dev` uploads a copy to try out into `dev/` below the card (address
 `<url>dev/`) and leaves the live card alone; the copy has no AI models of its own.
 `--subdir=dev --remove` deletes that copy again (it asks first, or takes `--yes`).

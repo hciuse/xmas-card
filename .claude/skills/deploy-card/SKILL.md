@@ -71,6 +71,10 @@ otherwise. Uploading publishes the card: everyone with the address sees it.
 
 - The link-preview tags in `index.html` point at `hciuse.github.io`; the script
   replaces that with `url` in the uploaded copy only.
+- In the uploaded `index.html` every local script and stylesheet link gets `?v=<version>`
+  (the same marker as the `deploy-version` meta tag). The server sends no cache rules for
+  them, and a browser that kept an older `styles.css` once showed the new trees with
+  black blobs (2026-12-18). Keep this step when changing the build.
 - On the first SFTP connection the server's host key is stored in
   `~/.ssh/known_hosts` (`StrictHostKeyChecking=accept-new`); later changes are
   refused.

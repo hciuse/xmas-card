@@ -234,6 +234,10 @@ build() {
   # A version marker, so the online check can tell the new upload from a cached old page
   STAMP="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo nogit)-$(date +%Y%m%d%H%M%S)"
   STAMP="$STAMP" perl -pi -e 's#</head>#  <meta name="deploy-version" content="$ENV{STAMP}" />\n  </head>#' "$BUILD/index.html"
+  # The same marker on every local script and stylesheet: a browser that still holds an older
+  # styles.css or scenes.js would otherwise mix it with the new page (the server sends no
+  # cache rules for them, so browsers keep them for as long as they guess is fine)
+  STAMP="$STAMP" perl -pi -e 's#\b(src|href)="([^"\#:?]+\.(?:js|css))"#$1="$2?v=$ENV{STAMP}"#g' "$BUILD/index.html"
   SIZE="$(du -sh "$BUILD" | cut -f1 | tr -d ' ')"
 }
 
