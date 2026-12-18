@@ -72,6 +72,11 @@
  *   eveHint     November 1 to December 23: now and then a free elf wonders what happens here
  *               on Christmas Eve, the nearest one guesses a surprise (shared eveWonder,
  *               eveMaybe); an action, not a scene: admin button "eveHint"
+ *   calendarTug 9–13 s after the card opens (not after January 6): an elf walks under the
+ *               card's folded corner, jumps up and dangles from it (calPeek, calTug); a
+ *               neighbour calls it off, the calendar is the visitor's (shared calHands
+ *               {name}, calHandsNoName), and it lets go (calSorry {name}, calSorryNoName);
+ *               an action: admin button "calendarTug"
  *   afterXmas   January 7 to October 31: now and then two elves look back on Christmas and
  *               count the days to the next (shared afterXmas, "line | answer | line" with
  *               {days}); an action: admin button "afterXmas"
@@ -1365,6 +1370,126 @@
     return true;
   };
 
+  // ---- An elf at the Advent calendar's corner ----
+  // Early in a visit one elf walks under the card's folded corner (advent.js), jumps up and
+  // dangles from it, trying to pull the calendar open; a neighbour calls it off: the calendar
+  // is the visitor's. It shows that something hides behind that corner. Once per visit, in
+  // the season only; less often once the visitor has found the calendar. Admin "calendarTug".
+  const TUG = { hands: 56, hang: 5.2, maxLift: 420 }; // px from an elf's top to its raised hands (scale 1), seconds on the corner, px it will jump at most
+
+  const frontCorner = () => {
+    const corner = document.querySelector(".card__corner--front");
+    const card = corner && corner.closest(".card");
+    if (!corner || !card || card.classList.contains("is-flipped")) return null;
+    const r = corner.getBoundingClientRect();
+    // the point the elf's hands hold: the lower edge of the folded corner
+    return r.width > 0 ? { el: corner, x: r.left + r.width * 0.5, y: r.bottom - 2 } : null;
+  };
+
+  /** Has the visitor opened the calendar on this machine before (advent.js keeps `seen` per year)? */
+  const calendarSeen = () => {
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith("xmas-advent-") && JSON.parse(localStorage.getItem(key)).seen) return true;
+      }
+    } catch {
+      // blocked storage: as if never seen
+    }
+    return false;
+  };
+
+  function* tugCorner(elf, state) {
+    const w = elf.world;
+    const at = () => frontCorner();
+    let corner = at();
+    if (!corner) return;
+    yield* walkTo(elf, corner.x, 140);
+    corner = at();
+    if (!corner || Math.abs(elf.x - w.clampX(corner.x, elf)) > 12) return;
+    elf.face(corner.x + 40);
+    elf.say(L(elf, "calPeek"), 2.4, "", false);
+    yield* wait(1.5);
+    corner = at();
+    const lift = corner ? elf.groundY - corner.y - (ELF_H - TUG.hands) * elf.scale : -1;
+    if (!corner || lift > TUG.maxLift) return;
+    const up = Math.max(8, lift);
+    // the jump: up to the corner, then hanging on to it
+    elf.setAnim("dangle");
+    for (let t = 0; t < 0.28; ) {
+      t += yield;
+      const f = Math.min(1, t / 0.28);
+      elf.y = up * (1 - (1 - f) * (1 - f));
+    }
+    elf.y = up;
+    state.hanging = true;
+    corner.el.classList.add("is-tugged");
+    elf.say(L(elf, "calTug"), 3, "", false);
+    for (let t = 0; t < TUG.hang; ) {
+      t += yield;
+      const now = at();
+      if (!now) break; // the visitor turned the card over
+      elf.y = Math.max(8, elf.groundY - now.y - (ELF_H - TUG.hands) * elf.scale) + Math.sin(t * 9) * 2.5;
+    }
+    state.hanging = false;
+    corner.el.classList.remove("is-tugged");
+    // let go and drop
+    elf.airborne = true;
+    elf.vy = 0;
+    while (elf.airborne) yield;
+    elf.setAnim("idle");
+    w.snow.burst(elf.x, elf.groundY, { count: 8, speed: 110 });
+    yield* wait(0.5);
+    elf.say(w.recipient ? L(elf, "calSorry", { name: w.recipient }) : L(elf, "calSorryNoName"), 3.4, "", false);
+    yield* wait(2.6);
+  }
+
+  const calendarTug = (w) => {
+    if (!frontCorner()) return false;
+    const corner = frontCorner();
+    const free = w.elves.filter((e) => e.available && e.visible && !e.dragging && !e.airborne);
+    if (!free.length) return false;
+    const elf = nearestTo(free, corner.x)[0];
+    const state = { hanging: false };
+    elf.stop();
+    // like an actor in a scene: no gift race, band or other activity takes it off the corner
+    // (dragging or tapping it still does)
+    elf.social = { kind: "scene", cancelled: false, over: false };
+    elf.run(tugCorner(elf, state), "calendar");
+    let called = false;
+    let hung = 0;
+    w.every((dt) => {
+      if (elf.task !== "calendar") {
+        // pulled off the corner (dragged, tapped, a scene): the corner settles
+        corner.el.classList.remove("is-tugged");
+        return false;
+      }
+      if (state.hanging) hung += dt;
+      if (!called && hung > 1.5) {
+        called = true;
+        const able = (e) => e !== elf && e.visible && !e.dragging && !e.airborne && !e.sleeping;
+        const caller = nearestTo(w.elves.filter(able), elf.x)[0];
+        if (caller) respond(caller, elf, w.recipient ? L(caller, "calHands", { name: w.recipient }) : L(caller, "calHandsNoName"), "wave");
+      }
+      return true;
+    });
+    return true;
+  };
+
+  /** Once per visit, 9–13 s after the card opens (tried again until an elf is free and no scene runs). */
+  const tugEarlyOn = (w) => {
+    if (xmasSeason(w) === "after" || (calendarSeen() && !chance(0.35))) return;
+    let tugIn = rand(9, 13);
+    let tries = 0;
+    w.every((dt) => {
+      tugIn -= dt;
+      if (tugIn > 0) return true;
+      if (w.stories === 0 && calendarTug(w)) return false;
+      tugIn = 1.5;
+      return ++tries < 20; // not early any more after half a minute of trying
+    });
+  };
+
   const BIRD_SVG = '<svg viewBox="0 0 24 10"><path d="M1 8 Q6 1 12 7 Q18 1 23 8" /></svg>';
 
   const birds = (w) => {
@@ -1695,7 +1820,7 @@
     [...w.quiz.scores]
       .sort((a, b) => b[1] - a[1])
       .slice(0, 3)
-      .map(([name, points], i) => ({ label: `${i + 1}. ${name}`, points: String(points) }));
+      .map(([name, points], i) => ({ label: `${i + 1}. ${name}`, points: String(points), name }));
 
   // ---- The quiz chalkboard (wide screens) ----------------------------------------------
   // After the first round a board stands at the far left of the snow, behind the back
@@ -1715,6 +1840,175 @@
     board.at = `${w.width}x${w.height}`;
   };
 
+  // ---- The visitor's sponge ----
+  // Over the slate the mouse pointer is a sponge. Rubbing over a line takes its chalk off;
+  // a line rubbed out is gone for good: that name's points are deleted (also from
+  // localStorage). The last visible line gone clears the whole list. Once the visitor
+  // has stopped rubbing, an elf rewrites what is left (watchBoard).
+  const SPONGE = { rub: 300, dab: 30, idle: 2.5, reach: 2 }; // px of rubbing (at scale 1) per line, px a press counts for, seconds of rest before the rewrite, px above and below the pointer
+
+  /** A drawn sponge for the mouse pointer (PNG data URL, `px` wide), or "" without canvas. */
+  const spongeImage = (px) => {
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = px;
+      const g = canvas.getContext("2d");
+      const u = px / 32;
+      g.translate(px / 2, px / 2);
+      g.rotate(-0.28);
+      const block = (x, y, bw, bh, r) => {
+        g.beginPath();
+        g.moveTo(x + r, y);
+        g.arcTo(x + bw, y, x + bw, y + bh, r);
+        g.arcTo(x + bw, y + bh, x, y + bh, r);
+        g.arcTo(x, y + bh, x, y, r);
+        g.arcTo(x, y, x + bw, y, r);
+        g.closePath();
+      };
+      block(-13 * u, -9 * u, 26 * u, 18 * u, 4 * u);
+      g.fillStyle = "#f6c945";
+      g.fill();
+      g.save();
+      g.clip();
+      g.fillStyle = "#3d8b5f"; // the scrubbing side
+      g.fillRect(-13 * u, -9 * u, 26 * u, 5.5 * u);
+      g.restore();
+      g.fillStyle = "#d9a520";
+      for (const [x, y, r] of [[-7, 1, 1.6], [-1, 5, 1.3], [4, 0, 1.8], [9, 5, 1.2], [-9, 6, 1.1], [8, -1, 1]]) {
+        g.beginPath();
+        g.arc(x * u, y * u, r * u, 0, Math.PI * 2);
+        g.fill();
+      }
+      block(-13 * u, -9 * u, 26 * u, 18 * u, 4 * u);
+      g.lineWidth = 1.5 * u;
+      g.strokeStyle = "#8a6410";
+      g.stroke();
+      return canvas.toDataURL("image/png");
+    } catch {
+      return "";
+    }
+  };
+
+  let spongeStyled = false;
+  /** The sponge pointer as a style rule (once): plain for every browser, sharp on dense screens where image-set is known. */
+  const styleSponge = () => {
+    if (spongeStyled) return;
+    spongeStyled = true;
+    const small = spongeImage(32);
+    const big = spongeImage(64);
+    if (!small || !big) return;
+    const style = document.createElement("style");
+    style.textContent = `.chalkboard__slate { cursor: url("${small}") 16 16, grab; cursor: -webkit-image-set(url("${small}") 1x, url("${big}") 2x) 16 16, grab; cursor: image-set(url("${small}") 1x, url("${big}") 2x) 16 16, grab; }`;
+    document.head.appendChild(style);
+  };
+
+  const bindSponge = (w, board) => {
+    const slate = board.el.querySelector(".chalkboard__slate");
+    styleSponge();
+    board.chalk = new WeakMap(); // line element → chalk left (1 … 0)
+    board.rubbedAt = -1e9;
+    let rub = null; // the press that is rubbing: { id, x, y, dust, gone }
+    let toldAt = -1e9;
+
+    const nearBoard = () => nearestTo(w.elves.filter((e) => e.visible && !e.dragging && !e.airborne && !e.sleeping), board.x)[0];
+
+    const eraseLine = (el) => {
+      const i = Array.from(board.lines.children).indexOf(el);
+      const was = board.shown[i];
+      el.remove();
+      if (was) {
+        board.shown.splice(i, 1);
+        w.quiz.scores.delete(was.name);
+      }
+      if (!board.lines.children.length) {
+        // the board is clean: everybody starts from zero
+        w.quiz.scores.clear();
+        board.shown = [];
+        w.quiz.boardDue = false;
+        w.snow.burst(board.x, w.groundY(1) - (BOARD_H - 60) * w.baseScale, { count: 16, speed: 120 });
+        w.later(0.5, () => remark(nearBoard(), w.sharedLine("boardWiped"), 3));
+      } else {
+        w.quiz.boardDue = true; // ranks move up: rewritten once the visitor has put the sponge down
+        const owner = was && w.elves.find((e) => e.name === was.name);
+        if (owner) {
+          owner.feel("sad", 3);
+          remark(owner, L(owner, "boardMine"));
+        } else if (was) {
+          remark(nearBoard(), w.sharedLine("boardOwn"));
+        }
+      }
+      saveScores(w);
+    };
+
+    const rubAt = (x, y, dist) => {
+      if (board.writing) {
+        // an elf is at the board with its own sponge and chalk
+        const writer = board.writer;
+        if (writer && w.time - toldAt > 4) {
+          toldAt = w.time;
+          remark(writer, w.sharedLine("boardBusy"));
+        }
+        return;
+      }
+      if (!rub) return;
+      let touched = false;
+      for (const el of board.lines.children) {
+        if (rub.gone.includes(el)) continue;
+        const r = el.getBoundingClientRect();
+        if (y < r.top - SPONGE.reach || y > r.bottom + SPONGE.reach || x < r.left - 14 || x > r.right + 14) continue;
+        touched = true;
+        const left = (board.chalk.get(el) ?? 1) - dist / (SPONGE.rub * w.baseScale);
+        board.chalk.set(el, left);
+        el.classList.add("is-rubbed");
+        el.style.opacity = Math.max(0, left).toFixed(2);
+        // a line rubbed out keeps its place until the sponge is lifted, so the next one doesn't slide under it
+        if (left <= 0) rub.gone.push(el);
+      }
+      if (!touched) return;
+      board.rubbedAt = w.time;
+      rub.dust += dist;
+      if (rub.dust > 70) {
+        rub.dust = 0;
+        w.snow.burst(x, y, { count: 3, speed: 50 }); // chalk dust
+      }
+    };
+
+    // The slate's presses are its own: no polonaise path, no laser, no dropped treat, no storm from the rubbing
+    const own = (e) => e.stopPropagation();
+    slate.addEventListener("click", own);
+    slate.addEventListener("dblclick", own);
+    slate.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+      if (!w.running || e.button > 0) return;
+      e.preventDefault();
+      rub = { id: e.pointerId, x: e.clientX, y: e.clientY, dust: 0, gone: [] };
+      try {
+        slate.setPointerCapture(e.pointerId);
+      } catch {
+        // an old browser: rubbing still works while the pointer stays on the slate
+      }
+      rubAt(e.clientX, e.clientY, SPONGE.dab);
+    });
+    slate.addEventListener("pointermove", (e) => {
+      if (!rub || e.pointerId !== rub.id) return;
+      e.stopPropagation();
+      const dist = Math.hypot(e.clientX - rub.x, e.clientY - rub.y);
+      rub.x = e.clientX;
+      rub.y = e.clientY;
+      rubAt(e.clientX, e.clientY, dist);
+    });
+    const lift = (e) => {
+      if (!rub || e.pointerId !== rub.id) return;
+      e.stopPropagation();
+      const gone = rub.gone;
+      rub = null;
+      // an elf that started writing meanwhile has put fresh chalk on the board
+      if (!board.writing) gone.filter((el) => el.isConnected).forEach(eraseLine);
+    };
+    slate.addEventListener("pointerup", lift);
+    slate.addEventListener("pointercancel", lift);
+  };
+
   /** The board, created once (null on narrow screens). */
   const quizBoard = (w) => {
     if (w.quiz.board) return w.quiz.board;
@@ -1728,6 +2022,7 @@
     // shown: the last complete list (comes back if André is pulled away mid-wipe or mid-write)
     const board = { el, lines: el.querySelector(".chalkboard__lines"), x: 0, at: "", shown: [], writing: false, oyster: false, oysterAt: w.time + rand(...OYSTER_AFTER) };
     placeBoard(w, board);
+    bindSponge(w, board);
     w.snow.burst(board.x, w.groundY(1) - 6, { count: 14, speed: 110 });
     w.quiz.board = board;
     return board;
@@ -1789,6 +2084,12 @@
     // Only what changed is wiped: a row whose rank or name changes, or just its points
     const rows = topRows(w);
     const els = Array.from(board.lines.children);
+    // lines the visitor rubbed at but did not erase get their chalk back
+    board.chalk = new WeakMap();
+    els.forEach((el) => {
+      el.classList.remove("is-rubbed");
+      el.style.opacity = "";
+    });
     const jobs = []; // { i, whole }
     rows.forEach((r, i) => {
       const was = board.shown[i];
@@ -1867,6 +2168,7 @@
       }
       if (!(q.boardDue || q.oysterDue) || w.width < BOARD_MIN_WIDTH || w.water || w.stories > 0) return true;
       if (q.boardDue) {
+        if (w.time - q.board.rubbedAt < SPONGE.idle) return true; // the visitor is still rubbing at it
         if (writer && writer.task === "board") return true; // someone is on the way already
         const near = w.elves.filter((e) => e.available).sort((a, b) => Math.abs(a.x - q.board.x) - Math.abs(b.x - q.board.x))[0];
         if (!near) return true;
@@ -3823,7 +4125,7 @@
     ],
 
     /** Things the admin panel (?admin) can start directly. */
-    actions: { birds, drone, star, greeting, eveHint, afterXmas },
+    actions: { birds, drone, star, greeting, eveHint, afterXmas, calendarTug },
 
     hooks: {
       /** Clicking the snowy floor plants a mushroom there (during a quiz round a click on a mushroom answers). */
@@ -3870,6 +4172,8 @@
           greetIn = 1.5;
           return true;
         });
+        // An elf dangles from the Advent calendar's corner, so the visitor notices it
+        tugEarlyOn(w);
         // December 24: the band, half a minute in
         bandOnChristmasEve(w);
         // The weeks before: now and then an elf wonders what happens here on Christmas Eve

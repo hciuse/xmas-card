@@ -67,6 +67,21 @@ During a flood drill the board stays in the water and he waits until it is over.
 A while later an oyster mushroom grows out of the board's frame, and André walks
 over: "Oh, ein Austernseitling. Eigentlich der beste Winterpilz!"
 
+Over the board's slate the mouse pointer turns into a sponge. Rubbing over a line
+(press and move; a finger works too) takes its chalk off, and a line rubbed out is
+gone for good: that name's points are deleted, also from the saved scores. The elf
+whose points they were complains ("Hey, meine Punkte! 😱"). When the visitor has put
+the sponge down, an elf rewrites the ranks that are left; with the last visible line
+gone the whole list is cleared and everybody starts from zero.
+
+**The Advent calendar's corner.** About ten seconds after the card opens, an elf
+walks under the folded corner, jumps up and dangles from it ("Hnnng … geht … nicht
+… auf!"). A neighbour calls it off: "Hey, das ist der Adventskalender von Anna!
+Loslassen!" (the name from the link; without one "… nicht dein Adventskalender!"),
+and the elf lets go: "Na gut, Anna – dann klick du auf die Ecke!" Once per visit,
+not after January 6, and only now and then once the visitor has opened the calendar
+before. Admin button "Elf hängt am Adventskalender".
+
 **Christmas mode.** From December 24 to January 6 the village is a jazz band (on the
 days after the 24th the call is "Es ist immer noch Weihnachtszeit!"). Half a minute after
 the card opens, Leonard calls everyone together; an upright piano, a double bass
