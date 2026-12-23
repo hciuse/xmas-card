@@ -321,6 +321,54 @@
         display: none;
       }
 
+      /* Favourite scenes: buttons that show their place in the order once picked */
+      .recipient details {
+        margin: 0;
+        padding-top: 10px;
+      }
+
+      .recipient summary {
+        margin-bottom: 0;
+        font-size: 0.85rem;
+      }
+
+      .picker {
+        display: grid;
+        gap: 10px;
+        margin-top: 10px;
+      }
+
+      .picker__group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+      }
+
+      .picker__title {
+        flex-basis: 100%;
+        font-size: 0.8rem;
+        color: var(--muted);
+      }
+
+      .picker button {
+        padding: 6px 12px;
+        font-size: 0.8rem;
+        white-space: normal;
+        text-align: left;
+        color: var(--navy);
+        background: #e8eef1;
+      }
+
+      .picker button[aria-pressed="true"] {
+        color: #fff;
+        background: var(--navy);
+      }
+
+      .picker__reset {
+        justify-self: start;
+      }
+
       .link__url {
         display: block;
         font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -449,6 +497,11 @@
           </div>
         </div>
         <p class="hint hint--warn" id="formHint" data-i18n="formHint" hidden>Geänderte Texte bleiben stehen – bitte du/ihr/Sie darin selbst prüfen.</p>
+
+        <details id="favourites">
+          <summary></summary>
+          <p class="hint" data-i18n="firstHint">Diese Szenen spielen zuerst, in der Reihenfolge des Anklickens; danach geht es zufällig weiter. Gilt für alle Karten, unten je Person änderbar.</p>
+        </details>
 
         <details>
           <summary data-i18n="emailTexts">E-Mail-Text anpassen</summary>
@@ -597,6 +650,10 @@
           genderN: "–",
           call: "Elfen sagen",
           callHint: "leer: Name vom Umschlag",
+          first: "Szenen zuerst",
+          firstNone: "zufällig",
+          firstHint: "Diese Szenen spielen zuerst, in der Reihenfolge des Anklickens; danach geht es zufällig weiter. Gilt für alle Karten, unten je Person änderbar.",
+          firstReset: "Wieder wie für alle",
         },
         en: {
           pageTitle: "Create card links",
@@ -659,6 +716,10 @@
           genderN: "–",
           call: "Elves say",
           callHint: "empty: name on the envelope",
+          first: "Scenes first",
+          firstNone: "random",
+          firstHint: "These scenes play first, in the order you click them; after that it goes on at random. Applies to all cards, and can be changed per person below.",
+          firstReset: "Same as for all again",
         },
       };
 
@@ -806,8 +867,9 @@
        * Builds the link for one recipient (only fields that differ from the defaults).
        * @param {string} to - name on the envelope
        * @param {string} [call] - name the elves use, if it differs
+       * @param {string[]} [first] - scenes that play first
        */
-      const buildLink = (to, call = "") => {
+      const buildLink = (to, call = "", first = []) => {
         const lang = $("lang").value;
         const defaults = CARD_CONFIG.messages[lang];
         const data = {};
@@ -818,6 +880,7 @@
           const value = $(key).value.trim();
           if (value && value !== defaults[key]) data[key] = value;
         });
+        if (first.length) data.first = first;
         const url = new URL(cardUrl);
         if (Object.keys(data).length) url.searchParams.set("msg", encodeMessage(data));
         return url.toString();
@@ -935,7 +998,56 @@
       /** A typed short-link path without spaces or slashes, which would break the link. */
       const cleanPath = (path) => path.trim().replace(/[\s/\\?#]+/g, "-").replace(/-{2,}/g, "-").replace(/^-+|-+$/g, "");
 
-      /** Per-row edits (greeting, path), kept by row key while the name stays. */
+      /** Favourite scenes for all cards, in playing order; a row can have its own list. */
+      let firstForAll = [];
+
+      /**
+       * Fills a <details> with one button per scene.
+       * @param {HTMLDetailsElement} details
+       * @param {(list: string[]) => void} onPick - gets the new order after a click
+       * @returns {{update: (list: string[]) => void, el: HTMLElement}}
+       */
+      const makePicker = (details, onPick) => {
+        const el = document.createElement("div");
+        el.className = "picker";
+        let picked = [];
+        const texts = []; // [element, {de, en}, scene name or ""]
+        CARD_CONFIG.favouriteScenes.forEach((group) => {
+          const box = document.createElement("div");
+          box.className = "picker__group";
+          box.setAttribute("role", "group");
+          const title = document.createElement("span");
+          title.className = "picker__title";
+          texts.push([title, group, ""]);
+          box.append(title);
+          group.scenes.forEach((scene) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.dataset.scene = scene.name;
+            button.addEventListener("click", () =>
+              onPick(picked.includes(scene.name) ? picked.filter((n) => n !== scene.name) : [...picked, scene.name])
+            );
+            texts.push([button, scene, scene.name]);
+            box.append(button);
+          });
+          el.append(box);
+        });
+        details.append(el);
+        const update = (list) => {
+          picked = list;
+          texts.forEach(([node, text, name]) => {
+            const place = name ? list.indexOf(name) + 1 : 0;
+            node.textContent = place ? `${place}. ${text[uiLang]}` : text[uiLang];
+            if (name) node.setAttribute("aria-pressed", String(place > 0));
+            else node.parentElement.setAttribute("aria-label", text[uiLang]);
+          });
+          const names = list.map((n) => texts.find(([, , name]) => name === n)[1][uiLang]);
+          details.querySelector("summary").textContent = `${t("first")}: ${names.join(" → ") || t("firstNone")}`;
+        };
+        return { el, update };
+      };
+
+      /** Per-row edits (greeting, path, favourite scenes), kept by row key while the name stays. */
       const overrides = new Map();
       const rows = new Map();
 
@@ -971,6 +1083,7 @@
           <div class="field"><label></label><input data-field="greeting" /></div>
           <div class="field"><label></label><div class="recipient__path"><div class="prefixed"><span></span><input data-field="path" spellcheck="false" /></div></div></div>
           <p class="hint hint--warn recipient__warn" hidden></p>
+          <details class="recipient__first"><summary></summary></details>
           <div class="recipient__subject-line"><strong></strong> <span class="recipient__subject"></span></div>
           <div class="recipient__body-wrap"><pre class="recipient__body"></pre></div>
           <div class="actions"></div>`;
@@ -1006,6 +1119,15 @@
         el.querySelector(".recipient__path").append(row.copyCode, row.short);
         el.querySelector(".recipient__subject-line").append(row.copySubject);
         el.querySelector(".recipient__body-wrap").append(row.copyBody);
+        const setFirst = (first) => {
+          overrides.set(key, { ...overrides.get(key), first });
+          render();
+        };
+        row.picker = makePicker(el.querySelector(".recipient__first"), setFirst);
+        row.firstReset = makeButton("firstReset", true);
+        row.firstReset.classList.add("picker__reset");
+        row.firstReset.addEventListener("click", () => setFirst(undefined));
+        row.picker.el.append(row.firstReset);
         row.mail = document.createElement("a");
         row.mail.className = "button button--ghost recipient__mail";
         row.mail.dataset.label = "openMail";
@@ -1057,7 +1179,15 @@
         row.short.href = hasShort ? entry.link : "#";
         row.icons.forEach(labelIcon);
         row.mail.textContent = t("openMail");
+        row.picker.update(entry.first);
+        row.firstReset.textContent = t("firstReset");
+        row.firstReset.hidden = !entry.ownFirst;
       };
+
+      const allPicker = makePicker($("favourites"), (list) => {
+        firstForAll = list;
+        render();
+      });
 
       const render = () => {
         const names = $("recipients").value.split("\n").map((n) => n.trim()).filter(Boolean);
@@ -1075,7 +1205,8 @@
           const gender = own.gender ?? person.gender;
           const call = (own.call ?? (form === "ihr" ? "" : person.first)).trim();
           const greeting = own.greeting ?? greetingFor(person, gender, lang, form, $("formula").value);
-          const url = buildLink(person.to, call);
+          const first = own.first ?? firstForAll;
+          const url = buildLink(person.to, call, first);
           let path;
           let taken = false;
           if (own.path !== undefined) {
@@ -1088,10 +1219,11 @@
           }
           if (path && !used.has(path)) used.set(path, url);
           const link = path ? `https://${domain}/s/${path}` : url;
-          const entry = { key, name, url, path, greeting, link, taken, gender, call };
+          const entry = { key, name, url, path, greeting, link, taken, gender, call, first, ownFirst: own.first !== undefined };
           return { ...entry, ...emailFor(entry) };
         });
 
+        allPicker.update(firstForAll);
         const list = $("links");
         const keys = new Set(entries.map((e) => e.key));
         [...rows.keys()].forEach((key) => {

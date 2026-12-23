@@ -191,6 +191,13 @@
     reducedMotion,
     recipient: recipientName, // named on the mushroom quiz list
   });
+  // Favourite scenes picked for this link: they play first, in this order (scenes.js)
+  const sceneNames = new Set(config.favouriteScenes.flatMap((group) => group.scenes.map((s) => s.name)));
+  world.first = Array.isArray(custom.first) ? [...new Set(custom.first)].filter((name) => sceneNames.has(name)) : [];
+  if (reducedMotion && month === 11 && day === 24) {
+    // no scenes with reduced motion: the Santa Claus of Christmas Eve is there from the start
+    world.elves.filter((e) => e.has("santa")).forEach((e) => e.setCostume("santa"));
+  }
   world.today = today; // the card's day (also ?date=…): facts about it in days.js
 
   // The Christmas Eve band (scenes.js) plays the song from the top: it hushes the music for
@@ -295,6 +302,7 @@
         eveHint: "Hinweis auf Heiligabend",
         afterXmas: "Rückblick nach Weihnachten",
         calendarTug: "Elf hängt am Adventskalender",
+        santaSuit: "Weihnachtsmann-Kostüm an/aus (André)",
         lights: "Lichterketten: nächstes Muster",
         fuse: "Sicherung raus (Bäume dunkel)",
         decorHang: "Kugel aufhängen",
@@ -356,6 +364,7 @@
         eveHint: "Hint at Christmas Eve",
         afterXmas: "Looking back after Christmas",
         calendarTug: "Elf dangles from the Advent calendar",
+        santaSuit: "Santa costume on/off (André)",
         lights: "Fairy lights: next pattern",
         fuse: "Blow the fuse (trees go dark)",
         decorHang: "Hang a bauble",

@@ -77,6 +77,14 @@
  *               neighbour calls it off, the calendar is the visitor's (shared calHands
  *               {name}, calHandsNoName), and it lets go (calSorry {name}, calSorryNoName);
  *               an action: admin button "calendarTug"
+ *   santa suit  December 24 of the card's date: soon after the card opens the `santa` elf
+ *               excuses itself, vanishes in a puff of snow and is Santa Claus for the rest of
+ *               the visit; the neighbours have their suspicions, and it leaves a present
+ *               (shared santaBrb, santaHo {name}, santaHoNoName, santaSpot {name}, santaDeny,
+ *               santaTap, santaColleague when the sleigh flies by); an action: admin button
+ *               "santaSuit" dresses it up on any day and changes it back
+ *   favourites  scenes named in the link (`first`, picked in url-generator.html) play one
+ *               after the other before any random scene (favouritesFirst)
  *   afterXmas   January 7 to October 31: now and then two elves look back on Christmas and
  *               count the days to the next (shared afterXmas, "line | answer | line" with
  *               {days}); an action: admin button "afterXmas"
@@ -1486,6 +1494,7 @@
       if (tugIn > 0) return true;
       if (w.stories === 0 && calendarTug(w)) return false;
       tugIn = 1.5;
+      if (w.first.length) return true; // the link's favourites come first: it waits for a gap between them
       return ++tries < 20; // not early any more after half a minute of trying
     });
   };
@@ -3836,14 +3845,120 @@
       if (state.playing) return true;
       state.next -= dt;
       if (state.next > 0) return true;
-      // not into another scene, and encores only while automatic scenes are on (admin switch)
-      if (w.stories > 0 || (state.gigs > 0 && !w.autoScenes) || !startBand(w, null, waited > 20)) {
+      // not before the link's favourites, not into another scene, and encores only while automatic scenes are on (admin switch)
+      if (w.first.length || w.santaDue || w.stories > 0 || (state.gigs > 0 && !w.autoScenes) || !startBand(w, null, waited > 20)) {
         state.next = 1.5;
         waited += 1.5;
         return true;
       }
       waited = 0;
       return true;
+    });
+  };
+
+  // ---- Santa Claus on Christmas Eve ----
+  function* santaStory(w, elf) {
+    enlist([elf]);
+    try {
+      anim(elf, "talk");
+      speak(elf, L(elf, "santaBrb"), 2.6);
+      yield* wait(2.4);
+      anim(elf, "idle");
+      go(elf, hop(elf, 420));
+      yield* wait(0.25);
+      if (lost(elf)) return;
+      w.snow.burst(elf.x, elf.groundY - 60 * elf.scale, { count: 80, speed: 300 });
+      elf.setCostume("santa");
+      yield* sync([elf], 2);
+      anim(elf, "wave");
+      shout(elf, w.recipient ? L(elf, "santaHo", { name: w.recipient }) : L(elf, "santaHoNoName"), 3.6);
+      yield* wait(2.8);
+      const able = (e) => e !== elf && e.visible && !e.dragging && !e.airborne && !e.sleeping;
+      const doubter = nearestTo(w.elves.filter(able), elf.x)[0];
+      if (doubter) respond(doubter, elf, L(doubter, "santaSpot", { name: elf.name }), null);
+      yield* wait(2.4);
+      if (doubter && !lost(elf)) elf.face(doubter.x);
+      anim(elf, "talk");
+      speak(elf, L(elf, "santaDeny"), 3);
+      yield* wait(2.4);
+      if (!lost(elf)) {
+        anim(elf, "throw");
+        const hand = elf.handPoint();
+        w.dropGift(w.clampX(hand.x + elf.facing * 70 * elf.scale, elf), hand.y - 90 * elf.scale);
+        yield* wait(0.6);
+      }
+    } finally {
+      elf.setCostume("santa"); // also when it was dragged off in the middle of it
+      wrap([elf]);
+    }
+  }
+
+  const santaElf = (w) => w.elves.find((e) => e.has("santa"));
+
+  /** Admin: dresses the `santa` elf up, or back into its own clothes. */
+  const santaSuit = (w) => {
+    const elf = santaElf(w);
+    if (!elf || !elf.available) return false;
+    if (elf.costume) {
+      w.snow.burst(elf.x, elf.groundY - 60 * elf.scale, { count: 50, speed: 260 });
+      elf.setCostume(null);
+      return true;
+    }
+    w.story(santaStory(w, elf), "santaSuit");
+    return true;
+  };
+
+  /** December 24: a few seconds in, as soon as the elf has arrived and no scene runs. */
+  const santaOnChristmasEve = (w) => {
+    if (!isChristmasEve(w) || !santaElf(w)) return;
+    w.santaDue = true; // the favourites and the band wait for it
+    let suitIn = 5;
+    let tries = 0;
+    w.every((dt) => {
+      suitIn -= dt;
+      if (suitIn > 0) return true;
+      if (w.stories === 0 && !santaElf(w).costume && santaSuit(w)) w.santaDue = false;
+      // busy for too long (or dressed by hand): the others needn't wait any more
+      if (++tries > 20 || santaElf(w).costume) w.santaDue = false;
+      suitIn = 1;
+      return !santaElf(w).costume && !w.activeStories.some((s) => s.name === "santaSuit");
+    });
+  };
+
+  // ---- Favourite scenes from the link ----
+  /** Short performances that are no stories; a favourite doesn't cut them off. */
+  const ANNOUNCING = new Set(["greet", "calendar", "eveHint", "dayFact"]);
+
+  /**
+   * Plays the scenes in `w.first` (names of scenes, in this order) before any random one. A
+   * scene that can't be cast here (e.g. the screen is too narrow for it) is skipped after a while.
+   */
+  const favouritesFirst = (w) => {
+    if (!w.first.length) return;
+    let startIn = 7;
+    let tries = 0;
+    w.every((dt) => {
+      w.nextScene = Math.max(w.nextScene, 25); // random scenes afterwards
+      if (!w.autoScenes) return true;
+      startIn -= dt;
+      if (startIn > 0) return true;
+      const arriving = w.elves.some((e) => e.visible && !e.dragging && (e.x < 0 || e.x > w.width));
+      if (w.stories > 0 || w.santaDue || arriving || w.elves.some((e) => ANNOUNCING.has(e.task))) {
+        startIn = 2.5;
+        return true;
+      }
+      if (w.trigger(w.first[0])) {
+        w.first.shift();
+        tries = 0;
+        startIn = 4;
+      } else if (++tries >= 5) {
+        w.first.shift();
+        tries = 0;
+        startIn = 0.5;
+      } else {
+        startIn = 1.5;
+      }
+      return w.first.length > 0;
     });
   };
 
@@ -4125,7 +4240,7 @@
     ],
 
     /** Things the admin panel (?admin) can start directly. */
-    actions: { birds, drone, star, greeting, eveHint, afterXmas, calendarTug },
+    actions: { birds, drone, star, greeting, eveHint, afterXmas, calendarTug, santaSuit },
 
     hooks: {
       /** Clicking the snowy floor plants a mushroom there (during a quiz round a click on a mushroom answers). */
@@ -4174,6 +4289,10 @@
         });
         // An elf dangles from the Advent calendar's corner, so the visitor notices it
         tugEarlyOn(w);
+        // December 24: Santa Claus is here
+        santaOnChristmasEve(w);
+        // The scenes picked for this link, before the random ones
+        favouritesFirst(w);
         // December 24: the band, half a minute in
         bandOnChristmasEve(w);
         // The weeks before: now and then an elf wonders what happens here on Christmas Eve
@@ -4186,7 +4305,7 @@
         let factIn = rand(40, 50);
         w.every((dt) => {
           factIn -= dt;
-          if (factIn > 0) return true;
+          if (factIn > 0 || w.first.length) return true; // after the link's favourites
           if (!dayQueue(w).length || dayFact(w)) return false;
           factIn = 2;
           return true;
@@ -4213,6 +4332,11 @@
         if (lead) startFlood(w, lead, "melt");
       },
       sleigh(w, sleigh, talker) {
+        const santa = w.elves.find((e) => e.costume === "santa" && e.visible && !e.dragging);
+        if (santa && chance(0.6)) {
+          w.later(2.6, () => remark(santa, L(santa, "santaColleague"), 3.2));
+          return;
+        }
         const model = w.elves.find((e) => e.has("ai") && e.visible && !e.dragging && e.own("objectDetect"));
         if (model && chance(0.45)) {
           detectSanta(w, sleigh, model);

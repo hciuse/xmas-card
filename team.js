@@ -30,6 +30,7 @@
  *                drums     plays the drums in the Christmas Eve band and counts it in
  *                piano     plays the band's piano       bass      plays its double bass
  *                          (nobody has these two yet: two free elves are picked)
+ *                santa     is Santa Claus on December 24 (shared santaBrb, santaHo, …)
  *                quotes    quotes something now and then (lines.quote, holding quoteProp):
  *                          memes (Maged), mushroom facts (André), game lines (Leonard)
  *   prop       Emoji the elf holds while musing.
@@ -69,7 +70,7 @@ const CARD_TEAM = {
       name: "André",
       file: "andre.jpg",
       moods: ["neutral", "happy", "sad", "concerned"],
-      tags: ["prof", "aachen", "quotes"],
+      tags: ["prof", "aachen", "quotes", "santa"],
       prop: "🎓",
       quoteProp: "🍄",
       museWeight: 2,
@@ -2122,6 +2123,14 @@ const CARD_TEAM = {
         "Was hier wohl an Heiligabend los ist? 🤔",
       ],
       eveMaybe: ["Vielleicht eine Überraschung? 🎁", "Vielleicht eine Überraschung? Am 24. wissen wir mehr! 🤫", "Pssst – vielleicht eine Überraschung! 🤫"],
+      // Christmas Eve: the `santa` elf in costume (scenes.js santaStory)
+      santaBrb: ["Ich muss mal kurz weg … bin gleich wieder da! 🤫", "Äh, ich hab da noch einen Termin … bis gleich! 🤫"],
+      santaHo: ["Ho ho ho! Frohe Weihnachten, {name}! 🎅"],
+      santaHoNoName: ["Ho ho ho! Frohe Weihnachten! 🎅"],
+      santaSpot: ["Moment mal … {name}, bist du das? 🤨", "Der Weihnachtsmann! Aber wo ist {name} hin? 🤔"],
+      santaDeny: ["Ich? Nein, nein – ich bin der Weihnachtsmann! Hier, ein Geschenk! 🎁", "Den kenne ich nicht. Ho ho ho! Hier, ein Geschenk! 🎁"],
+      santaTap: ["Ho ho ho! 🎅", "Warst du auch brav dieses Jahr? 🎅", "Der Bart ist echt! Nicht ziehen! 🎅"],
+      santaColleague: ["Ah, der Kollege mit dem Schlitten! 👋", "Den Außendienst macht der Kollege! 🛷"],
       calPeek: ["Was versteckt sich denn da in der Ecke? 👀", "Oh, da ist ja eine Ecke umgeknickt! 👀"],
       calTug: ["Hnnng … geht … nicht … auf! 😤", "Gleich … hab … ich's! 😤"],
       calHands: ["Hey, das ist der Adventskalender von {name}! Loslassen! ✋"],
@@ -2269,6 +2278,13 @@ const CARD_TEAM = {
         "What might be going on here on Christmas Eve? 🤔",
       ],
       eveMaybe: ["Maybe a surprise? 🎁", "Maybe a surprise? We'll know on the 24th! 🤫", "Shh – maybe a surprise! 🤫"],
+      santaBrb: ["I have to pop out … right back! 🤫", "Er, I have an appointment … see you in a moment! 🤫"],
+      santaHo: ["Ho ho ho! Merry Christmas, {name}! 🎅"],
+      santaHoNoName: ["Ho ho ho! Merry Christmas! 🎅"],
+      santaSpot: ["Wait a minute … {name}, is that you? 🤨", "Santa Claus! But where did {name} go? 🤔"],
+      santaDeny: ["Me? No, no – I'm Santa Claus! Here, a present! 🎁", "Never heard of him. Ho ho ho! Here, a present! 🎁"],
+      santaTap: ["Ho ho ho! 🎅", "Have you been good this year? 🎅", "The beard is real! No pulling! 🎅"],
+      santaColleague: ["Ah, my colleague with the sleigh! 👋", "My colleague does the deliveries! 🛷"],
       calPeek: ["What's hiding in that corner? 👀", "Oh, that corner is folded over! 👀"],
       calTug: ["Hnnng … it … won't … open! 😤", "Almost … got … it! 😤"],
       calHands: ["Hey, that's {name}'s Advent calendar! Let go! ✋"],

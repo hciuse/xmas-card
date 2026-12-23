@@ -82,6 +82,11 @@ and the elf lets go: "Na gut, Anna – dann klick du auf die Ecke!" Once per vis
 not after January 6, and only now and then once the visitor has opened the calendar
 before. Admin button "Elf hängt am Adventskalender".
 
+**Santa Claus.** On December 24, a few seconds after the card opens, André has "noch einen
+Termin", vanishes in a puff of snow and is back as Santa Claus, with beard and red coat, for the
+rest of the visit. The others have their suspicions; he denies everything and leaves a
+present. Admin button "Weihnachtsmann-Kostüm an/aus (André)" on any other day.
+
 **Christmas mode.** From December 24 to January 6 the village is a jazz band (on the
 days after the 24th the call is "Es ist immer noch Weihnachtszeit!"). Half a minute after
 the card opens, Leonard calls everyone together; an upright piano, a double bass
@@ -197,7 +202,11 @@ is remembered; `?ui=en` forces English). It does not change the card.
 1. Enter one name per line. Each name gets its own link, and the name appears on the envelope.
 2. Pick the card's language (Deutsch / English).
 3. Optionally change the texts. Only fields that differ from the defaults go into the link.
-4. Copy single links, or use "Copy all links" to copy all of them.
+4. Optionally pick scenes that play first ("Szenen zuerst"), e.g. the SAR search and the SAREX
+   for someone from search and rescue. They play in the order you click them, then the village goes on
+   at random. The choice at the top applies to all cards; each recipient can have their own.
+   The list of scenes is `favouriteScenes` in `config.js`.
+5. Copy single links, or use "Copy all links" to copy all of them.
 
 The text travels Base64-encoded in `?msg=…`, so an e-mail preview doesn't give
 it away. It is encoded, not encrypted. Links made with last year's generator

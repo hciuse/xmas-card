@@ -212,6 +212,7 @@
             <circle cx="83" cy="73" r="3" class="elf__bell" />
           </g>
           <path class="elf__tunic" d="M32 2 Q50 -3 68 2 L80 50 L73 57 L66 50 L58 57 L50 50 L42 57 L34 50 L27 57 L20 50 Z" />
+          <path class="elf__fur" d="M20 50 L27 57 L34 50 L42 57 L50 50 L58 57 L66 50 L73 57 L80 50" />
           <rect x="24" y="30" width="52" height="8" fill="#23303a" />
           <rect x="44" y="28" width="12" height="12" rx="2" fill="none" stroke="#f5b700" stroke-width="3" />
           <path class="elf__collar" d="M30 0 Q50 -4 70 0 L66 12 L60 4 L54 13 L50 5 L46 13 L40 4 L34 12 Z" />
@@ -223,12 +224,19 @@
           <path class="elf__shoulder-snow" d="M24 4 Q28 -3 35 1 Q41 -4 47 0 Q53 -4 59 0 Q65 -4 70 1 Q76 -2 78 5 Q66 3 50 4 Q36 3 24 4 Z" />
         </svg>
         <span class="elf__face"><img alt="" draggable="false" decoding="async" /><span class="elf__mask"></span></span>
+        <svg class="elf__beard" viewBox="0 0 90 140" aria-hidden="true">
+          <path d="M15 76 Q22 84 30 85 Q45 97 60 85 Q68 84 75 76 Q79 92 71 104 Q66 121 45 129 Q24 121 19 104 Q11 92 15 76 Z" />
+          <path class="elf__beard-curls" d="M28 96 Q32 104 31 111 M39 102 Q42 110 40 118 M51 102 Q48 110 50 118 M62 96 Q58 104 59 111" />
+        </svg>
         <span class="elf__top">
           <span class="elf__lid" aria-hidden="true"><img alt="" draggable="false" decoding="async" /></span>
           <svg class="elf__hat" viewBox="0 0 100 64" aria-hidden="true">
             <path class="elf__hat-cone" d="M14 52 C20 30 34 10 56 6 C70 4 82 10 88 22 C80 18 72 18 66 22 C74 32 80 42 86 52 Z" />
             <circle cx="88" cy="24" r="7" fill="#ffffff" />
             <rect x="8" y="46" width="84" height="16" rx="8" fill="#ffffff" />
+          </svg>
+          <svg class="elf__moustache" viewBox="0 0 90 140" aria-hidden="true">
+            <path d="M45 78 Q36 73 29 79 Q25 83 20 81 Q25 90 35 88 Q42 87 45 82 Q48 87 55 88 Q65 90 70 81 Q65 83 61 79 Q54 73 45 78 Z" />
           </svg>
           <span class="elf__snowpile" aria-hidden="true"></span>
         </span>
@@ -388,6 +396,7 @@
       this.dragging = false;
       this.sleeping = false;
       this.snoring = false; // the mouse is over the sleeping elf
+      this.costume = null; // see setCostume()
       this.cooldown = rand(0.5, 2.5);
       this.walkPhase = Math.random() * 6;
       this.bowledAt = -10;
@@ -538,6 +547,13 @@
     setHeadphones(on) {
       this.headphones = on;
       this.el.classList.toggle("has-headphones", on);
+    }
+
+    /** Dresses the elf up ("santa": red coat, beard, boots; styles.css .elf--santa), or null for the elf's own clothes. */
+    setCostume(name) {
+      if (this.costume) this.el.classList.remove(`elf--${this.costume}`);
+      this.costume = name;
+      if (name) this.el.classList.add(`elf--${name}`);
     }
 
     setMask(on) {
@@ -1155,11 +1171,17 @@
     yield* wait(0.6);
   }
 
+  /** What a tapped elf says: in a costume mostly a line for it (shared `santaTap`), else a personal or general one. */
+  const tapLine = (elf) =>
+    (elf.costume && chance(0.7) && elf.world.sharedLine(`${elf.costume}Tap`)) ||
+    (chance(0.3) && elf.own("tap")) ||
+    pick(elf.world.phrases);
+
   function* poked(elf) {
     const w = elf.world;
     elf.shakeOffSnow();
     elf.setAnim("cheer");
-    elf.say((chance(0.3) && elf.own("tap")) || pick(w.phrases), 3.2, elf.name);
+    elf.say(tapLine(elf), 3.2, elf.name);
     yield* hop(elf, 560);
     elf.setAnim("wave");
     yield* wait(1.4);
@@ -1607,6 +1629,7 @@
       this.quiz = { scores: new Map(), rounds: 0, at: -1e9, active: null, board: null, boardDue: false };
       this.recipient = recipient; // the visitor's name from the link, if any
       this.autoScenes = true;
+      this.first = []; // favourite scenes from the link, still to be played before all others (scenes.js)
       this.activeStories = [];
       this.sayListeners = []; // functions(elf, text) called for everything said out loud
       this.bubbleStyles = []; // functions(elf, text) → extra bubble class or "" (e.g. AI lines, talk.js)
@@ -1991,7 +2014,7 @@
         const wasAsleep = elf.sleeping;
         elf.stop();
         if (this.reducedMotion) {
-          elf.say((chance(0.3) && elf.own("tap")) || pick(this.phrases), 3.2, elf.name);
+          elf.say(tapLine(elf), 3.2, elf.name);
           return;
         }
         elf.run(wasAsleep ? grumpyWake(elf) : poked(elf));

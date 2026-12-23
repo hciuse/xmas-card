@@ -203,6 +203,48 @@ const CARD_CONFIG = {
     },
   },
 
+  /**
+   * Scenes url-generator.html offers as favourites for a link (`first`: they play before the
+   * random ones). `name` is the scene's name in scenes.js.
+   */
+  favouriteScenes: [
+    {
+      de: "SAR & Rettung",
+      en: "SAR & rescue",
+      scenes: [
+        { name: "sar", de: "SAR-Suche mit KI", en: "SAR search with AI" },
+        { name: "sarex", de: "SAREX (NH90 um die Karte)", en: "SAREX (NH90 around the card)" },
+        { name: "heliExercise", de: "SAR-Übung im NH90", en: "SAR exercise in the NH90" },
+        { name: "heli", de: "NH90-Rettung bei Hochwasser", en: "NH90 flood rescue" },
+        { name: "boat", de: "DGzRS-Boot bei Hochwasser", en: "DGzRS boat flood rescue" },
+        { name: "heliRide", de: "Rundflug (NH90)", en: "NH90 joyride" },
+      ],
+    },
+    {
+      de: "Forschung & Lehre",
+      en: "Research & teaching",
+      scenes: [
+        { name: "flood", de: "Hochwasserübung", en: "Flood drill" },
+        { name: "rumour", de: "Gerücht & Faktencheck", en: "Rumour & fact check" },
+        { name: "calibrate", de: "Modell kalibrieren", en: "Calibrate a model" },
+        { name: "lecture", de: "Vorlesung", en: "Lecture" },
+        { name: "usb", de: "USB-Stick (IT-Sicherheit)", en: "USB stick (IT security)" },
+      ],
+    },
+    {
+      de: "Spiel & Spaß",
+      en: "Fun & games",
+      scenes: [
+        { name: "mushroomQuiz", de: "Pilzquiz", en: "Mushroom quiz" },
+        { name: "streusel", de: "Streuselbrötchen (Aachen)", en: "Streuselbrötchen (Aachen)" },
+        { name: "bake", de: "Kekse backen", en: "Baking cookies" },
+        { name: "bowling", de: "Bowling (nicht am Handy)", en: "Bowling (not on phones)" },
+        { name: "quidditch", de: "Marienkäfer-Quidditch (nur breite Bildschirme)", en: "Ladybug Quidditch (wide screens only)" },
+        { name: "band", de: "Band: Jingle Bells", en: "Band: Jingle Bells" },
+      ],
+    },
+  ],
+
   /** Things the elves say when you tap them (one is picked at random). */
   elfPhrases: {
     de: [
